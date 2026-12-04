@@ -38,6 +38,8 @@ export interface Chapter3State {
   reversed: boolean;
   hiss: number;
   number: string;
+  /** Day of October 1995 on the right cassette. */
+  day: number;
 }
 
 /** Keypad position of a digit as its two tone frequencies. */
@@ -103,6 +105,7 @@ export function createChapter3(teamIndex: number, seed: number, fast: number): C
     reversed: r() < 0.5,
     hiss,
     number,
+    day: 33 - fast,
   };
 }
 
@@ -118,8 +121,8 @@ export function viewChapter3(s: Chapter3State, reached: (step: Step) => boolean)
       : null,
     // Physical readings of this team's tape; the deck in the browser reacts to them.
     deck: reached('deck') ? { headHz: Math.round(440 / s.speed), reversed: s.reversed, hiss: s.hiss, solved: reached('number') } : null,
-    dialled: reached('number') ? { tones: [...s.number].map(dtmf), solved: reached('done') } : null,
-    meeting: reached('done') ? TRANSCRIPT.map((l) => ({ ...l })) : null,
+    dialled: reached('number') ? { tones: [...s.number].map(dtmf), solved: reached('pages') } : null,
+    meeting: reached('pages') ? TRANSCRIPT.map((l) => ({ ...l })) : null,
   };
 }
 
@@ -154,7 +157,7 @@ export function actChapter3(team: { step: Step; tapes: Chapter3State }, a: Recor
     case 'number':
       if (team.step !== 'number') return stale;
       if (a.number !== s.number) return wrong('الرقم ده مش موجود في البنك.');
-      team.step = 'done';
+      team.step = 'pages';
       return {
         correct: true,
         note: 'رقم الحساب مظبوط. الشريط كمّل لآخره.',

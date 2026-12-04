@@ -19,7 +19,7 @@ const SHAPE_NAMES: Record<Shape, string> = { triangle: 'مثلث', square: 'مر
 
 type Act = (action: BlackVaultAction) => void;
 
-export function Tapes({ view, act }: { view: BlackVaultView; act: Act }) {
+export function Tapes({ view, act, onNext }: { view: BlackVaultView; act: Act; onNext: () => void }) {
   const { cassette, splice, deck, dialled, meeting } = view;
   const step = view.step;
   return (
@@ -48,7 +48,12 @@ export function Tapes({ view, act }: { view: BlackVaultView; act: Act }) {
               <audio className="intro-audio" controls src={briefing} aria-label="رسالة الناظر الأولى" />
             </figure>
           )}
-          <p className="chapter-end">خلصتوا الفصل التالت. الفصل الرابع لسه بيتبني.</p>
+          <div className="chapter-end">
+            <p>خلصتوا الفصل التالت. تحت السجادة فيه باب في الأرض.</p>
+            <button type="button" className="btn btn-primary" onClick={onNext}>
+              انزلوا البدروم
+            </button>
+          </div>
         </>
       )}
     </div>

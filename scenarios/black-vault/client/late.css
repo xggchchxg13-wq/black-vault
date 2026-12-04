@@ -1,0 +1,274 @@
+/* Hallmark · v2 · direction: custom, extends the scenario theme in tokens.css · shape: app screen · posture: restrained · nav: platform team bar · footer: none during play · hero: the basement map */
+/* Chapters 4 to 7. */
+.scene-stand-in {
+  opacity: 0.5;
+}
+
+.level {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 24px;
+  width: 100%;
+}
+
+.maze {
+  width: min(100%, 39rem);
+  aspect-ratio: 13 / 9;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-1);
+  background: var(--bg-sunk);
+}
+
+.wall {
+  fill: var(--brass-dark);
+}
+
+.floor {
+  fill: var(--bg-raise);
+}
+
+.dim {
+  opacity: 0.4;
+}
+
+.paper-item {
+  fill: var(--paper);
+}
+
+.door {
+  fill: var(--ink-faint);
+  stroke: var(--accent);
+  stroke-width: 0.08;
+}
+
+.chalk {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 0.05;
+  stroke-linecap: round;
+}
+
+.walker {
+  fill: var(--focus);
+  stroke: var(--bg-sunk);
+  stroke-width: 0.08;
+}
+
+.dpad {
+  display: grid;
+  grid-template-areas: '. u .' 'l . r' '. d .';
+  grid-template-columns: repeat(3, 56px);
+  grid-auto-rows: 56px;
+  gap: 4px;
+}
+
+.dpad-U {
+  grid-area: u;
+}
+
+.dpad-L {
+  grid-area: l;
+}
+
+.dpad-R {
+  grid-area: r;
+}
+
+.dpad-D {
+  grid-area: d;
+}
+
+.fuses {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 24px;
+  border: 3px solid var(--brass-dark);
+  border-radius: var(--radius-2);
+  background: var(--bg-raise);
+  list-style: none;
+}
+
+.fuses li {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+}
+
+.lamp {
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--brass);
+  border-radius: 50%;
+  background: var(--bg-sunk);
+}
+
+.lamp-on {
+  background: var(--paper-lit);
+}
+
+.fuse {
+  min-height: 64px;
+}
+
+.crt {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  width: min(100%, 46rem);
+  padding: 16px;
+  border: 10px solid var(--book-black);
+  border-radius: var(--radius-2);
+  background: var(--crt);
+  color: var(--crt-ink);
+  font-family: var(--font-mono);
+}
+
+.crt-out {
+  width: 100%;
+  height: 18rem;
+  margin: 0;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+
+.crt-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.crt-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 1px solid var(--crt-ink);
+  background: transparent;
+  color: var(--crt-ink);
+  font: inherit;
+}
+
+.crt .btn-ghost {
+  color: var(--crt-ink);
+}
+
+.intrusion {
+  padding: 12px 16px;
+  border: 2px solid var(--stamp);
+  border-radius: var(--radius-1);
+  text-align: center;
+}
+
+.evidence {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.evidence li {
+  display: grid;
+}
+
+.clue,
+.claim {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 12px;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+
+.clue {
+  background: var(--paper);
+  color: var(--paper-ink);
+  transition: transform 160ms var(--ease);
+}
+
+.clue-used {
+  border-color: var(--brass-dark);
+  background: var(--brass);
+}
+
+.clue-held {
+  border-color: var(--stamp);
+  transform: translateY(-4px);
+}
+
+.clue:active,
+.claim:active {
+  transform: translateY(1px);
+}
+
+.claims {
+  display: grid;
+  gap: 8px;
+  width: min(100%, 44rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.claim {
+  border-color: var(--line-strong);
+  background: var(--bg-raise);
+  color: var(--ink);
+}
+
+.claim span {
+  color: var(--ink-dim);
+}
+
+.vault-lock {
+  max-width: 100%;
+}
+
+.choice[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.ending {
+  display: grid;
+  gap: 16px;
+  max-width: 40rem;
+  padding: 24px;
+  border-block: 2px solid var(--accent);
+  text-align: center;
+}
+
+.ending-dark {
+  border-color: var(--stamp);
+}
+
+@media (max-width: 560px) {
+  .evidence {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fuses {
+    gap: 4px;
+    padding: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clue {
+    transition: none;
+  }
+}

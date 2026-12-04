@@ -1,6 +1,6 @@
 // Types shared by the server and client halves of BLACK VAULT. Types only: no data, no answers.
 
-export type Step = 'cipher' | 'collate' | 'shelf' | 'drawer' | 'tags' | 'alarm' | 't9' | 'tap' | 'timeline' | 'cassette' | 'splice' | 'deck' | 'number' | 'done';
+export type Step = 'cipher' | 'collate' | 'shelf' | 'drawer' | 'tags' | 'alarm' | 't9' | 'tap' | 'timeline' | 'cassette' | 'splice' | 'deck' | 'number' | 'pages' | 'door' | 'power' | 'login' | 'ledger' | 'trace' | 'board' | 'vault' | 'choice' | 'done';
 
 export type Owner = 'watchmaker' | 'chemist' | 'silent' | 'bookbinder';
 /** The physical mark left on a phone. */
@@ -37,6 +37,31 @@ export interface TapePiece {
   id: string;
   /** Wave heights 0..100 from the left edge to the right edge. */
   points: number[];
+}
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+export interface Plaque extends Point {
+  shape: Shape;
+  /** Chalk tally strokes drawn beside the shape. */
+  count: number;
+}
+
+export interface Transfer {
+  ref: string;
+  date: string;
+  from: string;
+  to: string;
+  amount: number;
+}
+
+export interface Evidence {
+  id: string;
+  kind: 'TAPE' | 'BANK' | 'PHONE' | 'DRAFT' | 'CALL';
+  text: string;
 }
 
 export interface Strip {
@@ -78,6 +103,18 @@ export interface BlackVaultView {
   deck: { headHz: number; reversed: boolean; hiss: number; solved: boolean } | null;
   dialled: { tones: [number, number][]; solved: boolean } | null;
   meeting: { who: 'mansour' | 'handler'; file: string; text: string }[] | null;
+  basement: { map: string[]; pos: Point; spots: (Point & { page: string[] | null })[]; door: Point & { open: boolean }; plaques: Plaque[] } | null;
+  fuses: { switches: boolean[]; solved: boolean } | null;
+  login: { memo: string[] } | null;
+  terminal: {
+    files: { name: string; lines: string[] }[];
+    ledger: Transfer[];
+    sessions: { pid: string; user: string; ext: string; since: string }[] | null;
+    solved: boolean;
+  } | null;
+  board: { claims: { id: string; text: string }[]; evidence: Evidence[]; solved: Record<string, string> | null } | null;
+  vault: { riddle: string[]; open: boolean } | null;
+  ending: { to: 'handler' | 'director'; lines: string[] } | null;
 }
 
 export type BlackVaultAction =
@@ -93,4 +130,13 @@ export type BlackVaultAction =
   | { type: 'cassette'; id: string }
   | { type: 'splice'; order: string[] }
   | { type: 'deck'; speed: number; reversed: boolean; hiss: number }
-  | { type: 'number'; number: string };
+  | { type: 'number'; number: string }
+  | { type: 'pickup'; page: number; path: string }
+  | { type: 'door'; code: string }
+  | { type: 'power'; presses: boolean[] }
+  | { type: 'login'; password: string }
+  | { type: 'flag'; reference: string }
+  | { type: 'kill'; pid: string }
+  | { type: 'board'; links: Record<string, string> }
+  | { type: 'vault'; code: string }
+  | { type: 'send'; to: 'handler' | 'director' };

@@ -164,7 +164,7 @@ export class RoomStore {
       team.wrongOnStep = 0;
       team.cooldownUntil = 0;
     }
-    if (outcome.chapterCompleted) this.advance(room, team.id);
+    if (outcome.chapterCompleted) this.advance(room, team.id, outcome.penaltyMs);
     return outcome;
   }
 
@@ -235,15 +235,17 @@ export class RoomStore {
    * Record that a team cleared a chapter. Phase 3's engine calls this after server-side validation.
    * The first team to clear the last chapter wins; the room ends when every claimed team has finished.
    */
-  advance(room: Room, teamId: string) {
+  advance(room: Room, teamId: string, penaltyMs = 0) {
     if (room.status !== 'running') throw new RoomError('wrong_status');
     const team = this.team(room, teamId);
     if (team.finishedAtMs != null) return;
     team.chapter = Math.min(team.chapter + 1, room.scenario.chapterCount);
     team.chapterAtMs = this.elapsed(room);
     if (team.chapter === room.scenario.chapterCount) {
-      team.finishedAtMs = this.elapsed(room);
-      room.winnerTeamId ??= team.id;
+      team.finishedAtMs = this.elapsed(room) + penaltyMs;
+      // A penalised finish can be overtaken, so the winner is whoever has the lowest finish time.
+      const finished = room.teams.filter((t) => t.finishedAtMs != null);
+      room.winnerTeamId = finished.reduce((a, b) => (b.finishedAtMs! < a.finishedAtMs! ? b : a)).id;
       if (room.teams.filter((t) => t.deviceToken).every((t) => t.finishedAtMs != null)) this.end(room);
     }
   }

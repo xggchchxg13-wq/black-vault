@@ -17,6 +17,8 @@ export interface ActionOutcome {
   note?: string;
   /** Set when this action cleared a chapter. */
   chapterCompleted?: boolean;
+  /** Added to the team's finish time if this action finishes the scenario. */
+  penaltyMs?: number;
   /** Story messages to deliver to this team's pager. */
   pager?: string[];
 }

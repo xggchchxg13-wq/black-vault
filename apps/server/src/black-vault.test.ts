@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { blackVault, type TeamState } from '@bv/scenario-black-vault/server';
 import type { BlackVaultView } from '../../../scenarios/black-vault/shared.ts';
+import { lamps, walk } from '../../../scenarios/black-vault/server/chapter4.ts';
+import type { Point } from '../../../scenarios/black-vault/shared.ts';
 import { RoomError, RoomStore } from './rooms.ts';
 
 const solve = {
@@ -22,6 +24,43 @@ const tapes = {
   number: (s: TeamState) => ({ type: 'number', number: s.tapes.number }),
 };
 const chapter3 = [tapes.cassette, tapes.splice, tapes.deck, tapes.number];
+/** Shortest path over the basement floor, as U/D/L/R moves. */
+function route(map: string[], from: Point, to: Point): string {
+  const queue: [Point, string][] = [[from, '']];
+  const seen = new Set([`${from.x},${from.y}`]);
+  for (const [at, path] of queue) {
+    if (at.x === to.x && at.y === to.y) return path;
+    for (const m of 'UDLR') {
+      const next = walk(map, at, m);
+      if (next && !seen.has(`${next.x},${next.y}`)) {
+        seen.add(`${next.x},${next.y}`);
+        queue.push([next, path + m]);
+      }
+    }
+  }
+  throw new Error('unreachable');
+}
+function fuseSolution(switches: boolean[]): boolean[] {
+  for (let mask = 0; mask < 64; mask++) {
+    const presses = switches.map((_, i) => Boolean(mask & (1 << i)));
+    if (lamps(switches.map((v, i) => v !== presses[i])).every(Boolean)) return presses;
+  }
+  throw new Error('unsolvable');
+}
+const page = (i: number) => (s: TeamState) => ({ type: 'pickup', page: i, path: route(s.cellar.map, s.cellar.pos, s.cellar.spots[i]!) });
+const later = {
+  page0: page(0),
+  page1: page(1),
+  page2: page(2),
+  door: (s: TeamState) => ({ type: 'door', code: s.cellar.code }),
+  power: (s: TeamState) => ({ type: 'power', presses: fuseSolution(s.cellar.switches) }),
+  login: (s: TeamState) => ({ type: 'login', password: s.finale.password }),
+  flag: (s: TeamState) => ({ type: 'flag', reference: s.finale.reference }),
+  kill: (s: TeamState) => ({ type: 'kill', pid: s.finale.mole }),
+  board: (s: TeamState) => ({ type: 'board', links: s.finale.links }),
+  vault: (s: TeamState) => ({ type: 'vault', code: s.finale.code }),
+};
+const finish = Object.values(later);
 const chapter1 = [solve.cipher, solve.collate, solve.pickBook, solve.unlock];
 const chapter2 = [solve.tags, solve.pin, solve.t9, solve.tap, solve.timeline];
 
@@ -59,6 +98,21 @@ test('every team in a room gets different answers, and pinholes spell the drawer
       assert.equal(new Set([joined[0]![0], ...joined.map((p) => p.at(-1))]).size, 8);
       assert.match(number, /^\d{7}$/);
     }
+    for (const t of teams) {
+      const { map, spots, door, plaques, code, switches } = t.cellar;
+      for (const p of [...spots, door, ...plaques]) route(map, { x: 1, y: 1 }, p);
+      assert.equal(new Set([...spots, door, ...plaques].map((p) => `${p.x},${p.y}`)).size, 8);
+      assert.deepEqual(plaques.map((p) => p.count).sort(), [...code].map(Number).sort());
+      fuseSolution(switches);
+      const right = t.finale.ledger.filter((x) => x.to === t.tapes.number && x.date === `${t.tapes.day + 1}.10.95`);
+      assert.deepEqual(right.map((x) => x.ref), [t.finale.reference]);
+      assert.deepEqual(t.finale.sessions.filter((x) => x.ext === t.tapes.number.slice(-3)).map((x) => x.pid), [t.finale.mole]);
+      assert.equal(Object.keys(t.finale.links).length, 4);
+    }
+    for (const key of ['password', 'code'] as const) {
+      assert.equal(new Set(teams.map((t) => t.finale[key])).size, 6, `${key} repeats for seed ${seed}`);
+    }
+    assert.equal(new Set(teams.map((t) => t.cellar.code)).size, 6);
     for (const key of ['speed', 'hiss', 'number'] as const) {
       assert.equal(new Set(teams.map((t) => t.tapes[key])).size, 6, `${key} repeats for seed ${seed}`);
     }
@@ -74,7 +128,7 @@ test('views never leak what is not unlocked, or any answer', () => {
   assert.ok(!json.includes(s.targetBook));
   assert.deepEqual(
     Object.entries(first as object).filter(([, v]) => v === null).map(([k]) => k),
-    ['collate', 'shelf', 'book', 'drawer', 'phones', 'alarm', 't9', 'tap', 'timeline', 'reveal', 'cassette', 'splice', 'deck', 'dialled', 'meeting'],
+    ['collate', 'shelf', 'book', 'drawer', 'phones', 'alarm', 't9', 'tap', 'timeline', 'reveal', 'cassette', 'splice', 'deck', 'dialled', 'meeting', 'basement', 'fuses', 'login', 'terminal', 'board', 'vault', 'ending'],
   );
   for (const step of chapter1) blackVault.act(s, step(s));
   const tagging = blackVault.view(s) as BlackVaultView;
@@ -118,6 +172,20 @@ test('steps cannot be skipped; wrong answers trigger a cooldown; the last lock c
   for (const step of chapter3) assert.equal(store.act(room, 't1', step(a)).correct, true);
   assert.equal(room.teams[0]!.chapter, 3);
   assert.equal(room.teams[0]!.pager.length, 4);
+  assert.equal(store.act(room, 't1', later.vault(a)).correct, false, 'the vault cannot be skipped to');
+  now += 5000;
+  for (const step of finish) assert.equal(store.act(room, 't1', step(a)).correct, true);
+  assert.equal(room.teams[0]!.chapter, 6);
+  assert.equal(store.act(room, 't1', { type: 'send', to: 'director' }).correct, true);
+  assert.equal(room.teams[0]!.chapter, 7);
+  assert.equal(room.winnerTeamId, 't1');
+  // The other team finishes later but honestly; the first team had it right too, so it still wins.
+  now += 60_000;
+  for (const step of [...chapter1, ...chapter2, ...chapter3, ...finish]) assert.equal(store.act(room, 't2', step(b)).correct, true);
+  assert.equal(store.act(room, 't2', { type: 'send', to: 'handler' }).correct, true);
+  assert.ok(room.teams[1]!.finishedAtMs! >= 600_000);
+  assert.equal(room.winnerTeamId, 't1');
+  assert.equal(room.status, 'finished');
 });
 
 test('rooms survive a restart', () => {

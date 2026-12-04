@@ -4,6 +4,8 @@ import type { BlackVaultView, BookColor, BookPage, ShelfBook, Step, Strip } from
 import { BOOK_TITLE, CIPHERS, COLLATIONS, JOURNAL_1, PAGES, SHIFTS, WORDS } from './content.ts';
 import { actChapter2, createChapter2, viewChapter2, type Chapter2State } from './chapter2.ts';
 import { actChapter3, createChapter3, viewChapter3, type Chapter3State } from './chapter3.ts';
+import { actChapter4, createChapter4, viewChapter4, type Chapter4State } from './chapter4.ts';
+import { actFinale, createFinale, viewFinale, type FinaleState } from './finale.ts';
 import { pick, rng, shuffled, type Rng } from './random.ts';
 
 const COLORS: BookColor[] = ['green', 'black', 'brown', 'white', 'olive', 'red'];
@@ -23,6 +25,8 @@ export interface TeamState {
   pages: BookPage[];
   night: Chapter2State;
   tapes: Chapter3State;
+  cellar: Chapter4State;
+  finale: FinaleState;
 }
 
 export function caesar(text: string, shift: number): string {
@@ -82,6 +86,8 @@ function createTeam({ teamIndex, seed }: { teamIndex: number; seed: number }): T
   const drawerWord = shuffled(WORDS, room)[teamIndex % WORDS.length]!;
 
   const night = createChapter2(teamIndex, seed);
+  const tapes = createChapter3(teamIndex, seed, night.fast);
+  const finale = createFinale(teamIndex, seed, { drawerWord, fast: night.fast, account: tapes.number, tapeDay: tapes.day });
   const r = rng(seed + (teamIndex + 1) * 7919);
   const glyphs = `${collation.color.toUpperCase().padEnd(5, ' ')}·S${collation.shelf}`.replace(/ /g, '·').slice(0, 8);
   const ids = shuffled(['k', 'm', 'p', 'r', 't', 'v', 'x', 'z'], r);
@@ -106,11 +112,18 @@ function createTeam({ teamIndex, seed }: { teamIndex: number; seed: number }): T
     drawerWord,
     pages,
     night,
-    tapes: createChapter3(teamIndex, seed, night.fast),
+    tapes,
+    cellar: createChapter4(teamIndex, seed),
+    finale,
   };
 }
 
-const ORDER: Step[] = ['cipher', 'collate', 'shelf', 'drawer', 'tags', 'alarm', 't9', 'tap', 'timeline', 'cassette', 'splice', 'deck', 'number', 'done'];
+const ORDER: Step[] = ['cipher', 'collate', 'shelf', 'drawer', 'tags', 'alarm', 't9', 'tap', 'timeline', 'cassette', 'splice', 'deck', 'number', 'pages', 'door', 'power', 'login', 'ledger', 'trace', 'board', 'vault', 'choice', 'done'];
+
+/** Which module handles the actions of each later chapter. */
+const CHAPTER3 = ['cassette', 'splice', 'deck', 'number'];
+const CHAPTER4 = ['pickup', 'door', 'power'];
+const FINALE = ['login', 'flag', 'kill', 'board', 'vault', 'send'];
 const reached = (s: TeamState, step: Step) => ORDER.indexOf(s.step) >= ORDER.indexOf(step);
 
 function view(s: TeamState): BlackVaultView {
@@ -132,6 +145,8 @@ function view(s: TeamState): BlackVaultView {
     drawer: reached(s, 'tags') ? { journal: JOURNAL_1 } : null,
     ...viewChapter2(s.night, (step) => reached(s, step)),
     ...viewChapter3(s.tapes, (step) => reached(s, step)),
+    ...viewChapter4(s.cellar, (step) => reached(s, step)),
+    ...viewFinale(s.finale, (step) => reached(s, step)),
   };
 }
 
@@ -178,7 +193,10 @@ function act(s: TeamState, raw: unknown): ActionOutcome {
       };
 
     default:
-      return ['cassette', 'splice', 'deck', 'number'].includes(String(a.type)) ? actChapter3(s, a) : actChapter2(s, a);
+      if (CHAPTER3.includes(String(a.type))) return actChapter3(s, a);
+      if (CHAPTER4.includes(String(a.type))) return actChapter4(s, a);
+      if (FINALE.includes(String(a.type))) return actFinale(s, a);
+      return actChapter2(s, a);
   }
 }
 
@@ -287,7 +305,75 @@ const PROGRESS: Record<Step, { label: string; hints: string[] }> = {
       'اقروا النغمات من الشمال لليمين، كل نغمة رقم.',
     ],
   },
-  done: { label: 'خلّصوا الفصل 3', hints: [] },
+  pages: {
+    label: 'الفصل 4: ورق البدروم',
+    hints: [
+      'اتمشّوا في الممرات. فيه تلات ورقات مرمية.',
+      'الورق في آخر الممرات المقفولة غالبًا. ما تسيبوش حتة.',
+      'امشوا ولزقين في الحيطة اللي على يمينكم، هتلفّوا المتاهة كلها.',
+    ],
+  },
+  door: {
+    label: 'الفصل 4: الباب الحديد',
+    hints: [
+      'الورق بيقول أنهي علامة وبأنهي ترتيب.',
+      'على الحيطان علامات طباشير: شكل وجنبه شَرْطات. عدّوا الشَرْطات.',
+      'رتّبوا العدد حسب الورقة الأولى ثم التانية ثم التالتة.',
+    ],
+  },
+  power: {
+    label: 'الفصل 4: لوحة الكهربا',
+    hints: [
+      'كل مفتاح بيقلب لمبته واللمبتين اللي جنبها.',
+      'ابدأوا من الشمال: ظبّطوا كل لمبة بالمفتاح اللي على يمينها.',
+      'لو آخر لمبة فضلت مطفية، غيّروا أول مفتاح وعيدوا من الأول.',
+    ],
+  },
+  login: {
+    label: 'الفصل 5: كلمة سر الجهاز',
+    hints: [
+      'الورقة اللي على الشاشة بتجمع حاجتين من فصول فاتت.',
+      'الأولى كلمة قفل الدرج في المحل، والتانية دقايق ساعة الساعاتي.',
+      'اكتبوا الكلمة ووراها الرقم من خانتين من غير مسافة، زي ABCDE07.',
+    ],
+  },
+  ledger: {
+    label: 'الفصل 5: دفتر الحوالات',
+    hints: [
+      'افتحوا NOTES.TXT واقروه كويس.',
+      'دوّروا على رقم الحساب اللي طلّعتوه من الشريط.',
+      'الحوالة الصح لنفس الحساب، وتاريخها اليوم اللي بعد تاريخ الكاسيت. اكتبوا flag وبعدها رقمها.',
+    ],
+  },
+  trace: {
+    label: 'الفصل 5: قطع جلسة الناظر',
+    hints: [
+      'اكتبوا who علشان تشوفوا مين داخل.',
+      'الملاحظات بتقول رقم التحويلة بتاعته.',
+      'التحويلة = آخر 3 أرقام من الحساب. اكتبوا kill وبعدها الـ PID بتاعها.',
+    ],
+  },
+  board: {
+    label: 'الفصل 6: لوحة التحقيق',
+    hints: [
+      'كل اتهام محتاج دليل واحد بس.',
+      'خلّوا بالكم من التواريخ ورقم الحساب في الكروت المتشابهة.',
+      'شريط بتاريخكم، حوالة لحسابكم، رسالة الكيميائي عن الميعاد، ومسودة الصامت.',
+    ],
+  },
+  vault: {
+    label: 'الفصل 7: كود الخزنة',
+    hints: [
+      'الكود ست أرقام من تلات حاجات انتوا عارفينها.',
+      'يوم الكاسيت، ثم دقايق الساعة، ثم آخر رقمين من الحساب.',
+      'كل واحدة خانتين: لو رقم من خانة واحدة حطّوا صفر قبله.',
+    ],
+  },
+  choice: {
+    label: 'الفصل 7: القرار',
+    hints: ['فكّروا: مين اللي كان بيطلب منكم تبعتوا كل حاجة ليه هو؟'],
+  },
+  done: { label: 'خلّصوا القضية', hints: [] },
 };
 
 export const blackVault: ScenarioServer<TeamState> = {

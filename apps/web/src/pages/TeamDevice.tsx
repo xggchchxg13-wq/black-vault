@@ -116,7 +116,7 @@ export function TeamDevice() {
 
           {room.status === 'finished' && (
             <section className="container stage" aria-labelledby="res-h">
-              <h1 id="res-h">{room.winnerTeamId === team.id ? 'إنتو أول فريق خلّص القضية.' : 'العملية انتهت.'}</h1>
+              <h1 id="res-h">{room.winnerTeamId === team.id ? 'إنتو الفريق الكسبان.' : 'العملية انتهت.'}</h1>
               <ol className="results">
                 {ranking(room).map((t) => (
                   <li key={t.id} style={{ ['--team' as string]: t.color }}>
@@ -129,6 +129,12 @@ export function TeamDevice() {
                 ))}
               </ol>
               <p className="panel-note">{statusText[room.status]}</p>
+              {/* The last team to finish ends the room at the same moment, so its ending is shown here. */}
+              {team.finishedAtMs != null && Game && priv?.view != null && (
+                <Suspense fallback={null}>
+                  <Game view={priv.view} send={send} />
+                </Suspense>
+              )}
             </section>
           )}
         </main>
