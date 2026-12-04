@@ -1,6 +1,11 @@
+import { Suspense, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import type { ActionOutcome } from '@bv/engine';
 import { normalizeCode } from '@bv/engine';
 import { findScenario } from '@bv/catalog';
+import { clients } from '@bv/catalog/clients';
+import { Pager } from '../components/Pager.tsx';
+import { errorText, request } from '../lib/socket.ts';
 import { RoomFrame } from '../components/RoomFrame.tsx';
 import { formatClock, ranking, statusText } from '../lib/format.ts';
 import { useElapsed, useRoom } from '../lib/useRoom.ts';
@@ -11,10 +16,21 @@ import { useElapsed, useRoom } from '../lib/useRoom.ts';
  */
 export function TeamDevice() {
   const code = normalizeCode(useParams().code ?? '');
-  const { room, offset, teamId, error, online, released } = useRoom(code, 'team');
+  const { room, offset, teamId, error, online, released, priv } = useRoom(code, 'team');
+  const [sendError, setSendError] = useState<string | null>(null);
   const elapsed = useElapsed(room, offset);
   const scenario = room ? findScenario(room.scenarioId) : undefined;
   const team = room?.teams.find((t) => t.id === teamId);
+  const Game = scenario ? clients[scenario.id] : undefined;
+
+  async function send(action: unknown): Promise<ActionOutcome | null> {
+    setSendError(null);
+    const r = await request('team:action', { action });
+    if (r.ok) return r.outcome;
+    setSendError(errorText[r.error]);
+    setTimeout(() => setSendError(null), 3500);
+    return null;
+  }
 
   const rejoin = (
     <Link to={`/join/${code}`} className="btn btn-primary">
@@ -75,12 +91,20 @@ export function TeamDevice() {
           )}
 
           {(room.status === 'running' || room.status === 'paused') && (
-            <section className="container stage stage-play">
-              <div className="placeholder-desk">
-                <p className="stage-kicker">02:00 صباحًا</p>
-                <h1>هنا هتبدأ القضية.</h1>
-                <p className="panel-note">واجهة القضية بتتبني في المرحلة الجاية. الاتصال والتايمر والتقدم شغّالين.</p>
-              </div>
+            <section className="play" aria-label="القضية">
+              {Game && priv?.view ? (
+                <Suspense fallback={<p className="panel-note play-loading">بنفتح الملف…</p>}>
+                  <Game view={priv.view} send={send} />
+                </Suspense>
+              ) : (
+                <p className="panel-note play-loading">بنفتح الملف…</p>
+              )}
+              {priv && <Pager messages={priv.pager} />}
+              {sendError && (
+                <p className="play-error" role="alert">
+                  {sendError}
+                </p>
+              )}
               {room.status === 'paused' && (
                 <div className="pause-veil" role="status">
                   <h2>العملية متوقفة مؤقتًا</h2>

@@ -550,6 +550,7 @@
 
 .host-teams {
   display: grid;
+  align-items: start;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: 16px;
 }
@@ -759,6 +760,170 @@
 
 .pause-veil h2 {
   font-size: var(--step-3);
+}
+
+/* ───────── Play area and pager ───────── */
+
+.play {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  padding-bottom: 80px;
+}
+
+.play-loading {
+  justify-self: center;
+}
+
+.play-error {
+  position: fixed;
+  top: 72px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 6;
+  padding: 8px 20px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-1);
+  background: var(--bg-sunk);
+  color: var(--ink);
+}
+
+.pager {
+  position: fixed;
+  bottom: 12px;
+  inset-inline-end: 12px;
+  z-index: 5;
+  display: grid;
+  gap: 8px;
+  width: min(100% - 24px, 400px);
+}
+
+.pager-device {
+  display: grid;
+  gap: 4px;
+  padding: 8px 12px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-2);
+  background: var(--bg-raise);
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 160ms var(--ease);
+}
+
+.pager-device:hover {
+  border-color: var(--ink-dim);
+}
+
+.pager-new {
+  border-color: var(--accent);
+}
+
+.pager-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--step--1);
+  color: var(--ink-dim);
+}
+
+.pager-count {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.pager-screen {
+  overflow: hidden;
+  padding: 4px 12px;
+  border-radius: 4px;
+  background: var(--ok);
+  color: var(--on-ink);
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pager-log {
+  display: grid;
+  gap: 8px;
+  max-height: 46vh;
+  overflow-y: auto;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-2);
+  background: var(--bg-sunk);
+  list-style: none;
+  font-size: var(--step--1);
+}
+
+.pager-log li {
+  padding: 8px 12px;
+  border-radius: var(--radius-1);
+  background: var(--bg-raise);
+}
+
+.pager-log li.is-hint {
+  border: 1px solid var(--accent);
+}
+
+.pager-log .mono {
+  color: var(--ink-dim);
+}
+
+/* ───────── Host live detail ───────── */
+
+.live {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: var(--step--1);
+}
+
+.live-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: var(--ink-dim);
+}
+
+.live-stuck {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.live summary {
+  min-height: 36px;
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.hint-list {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hint-list .btn {
+  width: 100%;
+  min-height: 40px;
+  padding-block: 8px;
+  justify-content: start;
+  text-align: start;
+  font-weight: 400;
+}
+
+.hint-form {
+  display: flex;
+  gap: 8px;
+}
+
+.hint-form .field {
+  min-width: 0;
+  min-height: 40px;
 }
 
 /* ───────── Big screen ───────── */

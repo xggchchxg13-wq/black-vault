@@ -4,6 +4,7 @@ import type { PublicTeam } from '@bv/engine';
 import { normalizeCode } from '@bv/engine';
 import { findScenario } from '@bv/catalog';
 import { Brand } from '../components/Brand.tsx';
+import { HostTeamLive } from '../components/HostTeamLive.tsx';
 import { ScreenIcon } from '../components/Icons.tsx';
 import { RoomFrame } from '../components/RoomFrame.tsx';
 import { formatClock, joinUrl, statusText } from '../lib/format.ts';
@@ -12,7 +13,7 @@ import { useElapsed, useLanHost, useRoom } from '../lib/useRoom.ts';
 
 export function HostPanel() {
   const code = normalizeCode(useParams().code ?? '');
-  const { room, offset, error, online } = useRoom(code, 'host');
+  const { room, offset, error, online, monitor } = useRoom(code, 'host');
   const elapsed = useElapsed(room, offset);
   const lanHost = useLanHost();
   const [actionError, setActionError] = useState<string | null>(null);
@@ -28,11 +29,6 @@ export function HostPanel() {
   async function release(team: PublicTeam) {
     if (!confirm(`تفصل جهاز ${team.name}؟ الفريق هيقدر يدخل تاني من أي جهاز.`)) return;
     const r = await request('host:release-team', { teamId: team.id });
-    if (!r.ok) setActionError(errorText[r.error]);
-  }
-
-  async function devAdvance(team: PublicTeam) {
-    const r = await request('host:dev-advance', { teamId: team.id });
     if (!r.ok) setActionError(errorText[r.error]);
   }
 
@@ -134,15 +130,13 @@ export function HostPanel() {
                     <span>هنتات {t.hintsUsed}</span>
                     {t.finishedAtMs != null && <span className="mono">{formatClock(t.finishedAtMs)}</span>}
                   </p>
+                  {(room.status === 'running' || room.status === 'paused') && (
+                    <HostTeamLive data={monitor.find((m) => m.teamId === t.id)} elapsed={elapsed} />
+                  )}
                   <div className="team-actions">
                     {t.claimed && (
                       <button className="btn btn-ghost btn-sm" onClick={() => release(t)}>
                         افصل الجهاز
-                      </button>
-                    )}
-                    {import.meta.env.DEV && room.status === 'running' && t.claimed && t.finishedAtMs == null && (
-                      <button className="btn btn-ghost btn-sm" onClick={() => devAdvance(t)}>
-                        تجربة: فصل +1
                       </button>
                     )}
                   </div>

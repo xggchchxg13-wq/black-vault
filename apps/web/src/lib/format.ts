@@ -18,7 +18,7 @@ export function ranking(room: PublicRoom): PublicTeam[] {
       if (a.finishedAtMs != null && b.finishedAtMs != null) return a.finishedAtMs - b.finishedAtMs;
       if (a.finishedAtMs != null) return -1;
       if (b.finishedAtMs != null) return 1;
-      return b.chapter - a.chapter;
+      return b.chapter - a.chapter || a.chapterAtMs - b.chapterAtMs;
     });
 }
 

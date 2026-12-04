@@ -4,5 +4,5 @@
     "types": ["node"],
     "lib": ["ES2022"]
   },
-  "include": ["src", "../../packages/engine/src", "../../scenarios/catalog/index.ts", "../../scenarios/*/meta.ts"]
+  "include": ["src", "../../packages/engine/src", "../../scenarios/catalog/index.ts", "../../scenarios/catalog/server.ts", "../../scenarios/*/meta.ts", "../../scenarios/*/server/**/*.ts"]
 }

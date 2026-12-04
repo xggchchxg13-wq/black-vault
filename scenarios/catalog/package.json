@@ -5,6 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./index.ts",
-    "./covers": "./covers.ts"
+    "./covers": "./covers.ts",
+    "./server": "./server.ts",
+    "./clients": "./clients.ts"
   }
 }

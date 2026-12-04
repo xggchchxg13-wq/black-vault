@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 
 /** Platform wordmark. The platform name lives here only, so renaming it is one edit. */
-export const PLATFORM_NAME = 'BLACK VAULT';
+export const PLATFORM_NAME = 'UNSEALED';
 
 export function Brand() {
   return (

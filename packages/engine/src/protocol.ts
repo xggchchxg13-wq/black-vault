@@ -1,3 +1,5 @@
+import type { ActionOutcome, TeamMonitor, TeamPrivate } from './runtime.ts';
+
 /**
  * Wire protocol between browsers and the game server.
  * The server is the single source of truth; clients only send intents.
@@ -17,6 +19,8 @@ export interface PublicTeam {
   /** Elapsed game ms when the team finished, if it did. */
   finishedAtMs: number | null;
   hintsUsed: number;
+  /** Elapsed game time when the latest chapter was cleared; breaks ties in the ranking. */
+  chapterAtMs: number;
 }
 
 export interface PublicRoom {
@@ -47,7 +51,8 @@ export type ErrorCode =
   | 'team_taken'
   | 'team_not_found'
   | 'wrong_status'
-  | 'not_enough_teams';
+  | 'not_enough_teams'
+  | 'cooldown';
 
 export interface ClientToServer {
   'room:create': (p: { scenarioId: string; teamCount: number }, ack: (r: Ack<{ code: string; hostToken: string }>) => void) => void;
@@ -59,11 +64,13 @@ export interface ClientToServer {
   'host:resume': (ack: (r: Ack) => void) => void;
   'host:end': (ack: (r: Ack) => void) => void;
   'host:release-team': (p: { teamId: string }, ack: (r: Ack) => void) => void;
-  /** Development only: advance a team one chapter to exercise the race UI before the engine exists. */
-  'host:dev-advance': (p: { teamId: string }, ack: (r: Ack) => void) => void;
+  /** Deliver a hint to one team's pager: a prepared one or free text. */
+  'host:hint': (p: { teamId: string; text: string }, ack: (r: Ack) => void) => void;
 
   'team:claim': (p: { code: string; teamId: string }, ack: (r: Ack<{ deviceToken: string; teamId: string }>) => void) => void;
   'team:attach': (p: { code: string; deviceToken: string }, ack: (r: Ack<{ teamId: string }>) => void) => void;
+
+  'team:action': (p: { action: unknown }, ack: (r: Ack<{ outcome: ActionOutcome }>) => void) => void;
 
   'screen:attach': (p: { code: string }, ack: (r: Ack) => void) => void;
 
@@ -73,6 +80,10 @@ export interface ClientToServer {
 
 export interface ServerToClient {
   'room:state': (room: PublicRoom) => void;
+  /** Sent only to the owning team's devices. */
+  'team:private': (data: TeamPrivate) => void;
+  /** Sent only to the host. */
+  'host:monitor': (teams: TeamMonitor[]) => void;
   /** Sent to a team device whose claim was released by the host. */
   'team:released': () => void;
 }

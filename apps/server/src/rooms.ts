@@ -1,7 +1,8 @@
-import { randomBytes, randomUUID } from 'node:crypto';
-import type { ErrorCode, PublicRoom, RoomStatus, ScenarioMeta } from '@bv/engine';
+import { randomBytes, randomInt, randomUUID } from 'node:crypto';
+import type { ActionOutcome, ErrorCode, PagerMessage, PublicRoom, RoomStatus, ScenarioMeta, TeamMonitor, TeamPrivate } from '@bv/engine';
 import { isPlayable } from '@bv/engine';
 import { findScenario } from '@bv/catalog';
+import { serverModules } from '@bv/catalog/server';
 
 /** Room state lives only here, on the server. Clients get sanitized snapshots via toPublic(). */
 export interface Team {
@@ -13,6 +14,15 @@ export interface Team {
   chapter: number;
   finishedAtMs: number | null;
   hintsUsed: number;
+  chapterAtMs: number;
+  /** Scenario-owned secret state. */
+  game: unknown;
+  pager: PagerMessage[];
+  stepId: string;
+  stepSinceMs: number;
+  wrongOnStep: number;
+  /** Server time before which further actions are refused, to stop brute forcing. */
+  cooldownUntil: number;
 }
 
 export interface Room {
@@ -38,6 +48,11 @@ export class RoomError extends Error {
 // No 0/O, 1/I/L: codes are read aloud across a room and typed on tablets.
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const ROOM_TTL_MS = 6 * 60 * 60 * 1000;
+const COOLDOWN_MS = 4000;
+const MAX_HINT_LENGTH = 280;
+
+/** What gets written to disk: the room with its scenario reduced to an id. */
+type Saved = Omit<Room, 'scenario'> & { scenarioId: string };
 
 export class RoomStore {
   private rooms = new Map<string, Room>();
@@ -64,6 +79,13 @@ export class RoomStore {
         chapter: 0,
         finishedAtMs: null,
         hintsUsed: 0,
+        chapterAtMs: 0,
+        game: null,
+        pager: [],
+        stepId: '',
+        stepSinceMs: 0,
+        wrongOnStep: 0,
+        cooldownUntil: 0,
       })),
       startedAt: null,
       pausedAt: null,
@@ -111,8 +133,82 @@ export class RoomStore {
   start(room: Room) {
     if (room.status !== 'lobby') throw new RoomError('wrong_status');
     if (room.teams.filter((t) => t.deviceToken).length < 2) throw new RoomError('not_enough_teams');
+    const scenario = this.module(room);
+    const seed = randomInt(1, 2 ** 31);
+    room.teams.forEach((team, teamIndex) => {
+      team.game = scenario.createTeam({ teamIndex, seed });
+      team.stepId = scenario.progress(team.game).stepId;
+    });
     room.status = 'running';
     room.startedAt = this.now();
+    for (const team of room.teams) for (const text of scenario.openingPager) this.page(room, team, 'archive', text);
+  }
+
+  /** Validate and apply one team action. The only way a team makes progress. */
+  act(room: Room, teamId: string, action: unknown): ActionOutcome {
+    if (room.status !== 'running') throw new RoomError('wrong_status');
+    const team = this.team(room, teamId);
+    if (!team.game) throw new RoomError('wrong_status');
+    if (this.now() < team.cooldownUntil) throw new RoomError('cooldown');
+    const scenario = this.module(room);
+    const outcome = scenario.act(team.game, action);
+    if (!outcome.correct) {
+      team.wrongOnStep += 1;
+      team.cooldownUntil = this.now() + COOLDOWN_MS;
+    }
+    for (const text of outcome.pager ?? []) this.page(room, team, 'archive', text);
+    const step = scenario.progress(team.game).stepId;
+    if (step !== team.stepId) {
+      team.stepId = step;
+      team.stepSinceMs = this.elapsed(room);
+      team.wrongOnStep = 0;
+      team.cooldownUntil = 0;
+    }
+    if (outcome.chapterCompleted) this.advance(room, team.id);
+    return outcome;
+  }
+
+  hint(room: Room, teamId: string, text: string) {
+    if (room.status !== 'running' && room.status !== 'paused') throw new RoomError('wrong_status');
+    const clean = text.trim().slice(0, MAX_HINT_LENGTH);
+    if (!clean) throw new RoomError('bad_request');
+    const team = this.team(room, teamId);
+    this.page(room, team, 'hint', clean);
+    team.hintsUsed += 1;
+  }
+
+  teamPrivate(room: Room, teamId: string): TeamPrivate {
+    const team = this.team(room, teamId);
+    return { view: team.game ? this.module(room).view(team.game) : null, pager: team.pager };
+  }
+
+  monitor(room: Room): TeamMonitor[] {
+    return room.teams.map((t) => {
+      const p = t.game ? this.module(room).progress(t.game) : null;
+      return {
+        teamId: t.id,
+        label: p?.label ?? '',
+        hints: p?.hints ?? [],
+        stepSinceMs: t.stepSinceMs,
+        wrongOnStep: t.wrongOnStep,
+        pager: t.pager,
+      };
+    });
+  }
+
+  serialize(): string {
+    const rooms: Saved[] = [...this.rooms.values()].map(({ scenario, ...room }) => ({ ...room, scenarioId: scenario.id }));
+    return JSON.stringify(rooms);
+  }
+
+  /** Reload rooms saved by serialize(). Unknown or no-longer-playable scenarios are dropped. */
+  restore(json: string) {
+    for (const { scenarioId, ...saved } of JSON.parse(json) as Saved[]) {
+      const scenario = findScenario(scenarioId);
+      if (!isPlayable(scenario)) continue;
+      const teams = saved.teams.map((t) => ({ ...t, connected: false }));
+      this.rooms.set(saved.code, { ...saved, teams, scenario });
+    }
   }
 
   pause(room: Room) {
@@ -144,6 +240,7 @@ export class RoomStore {
     const team = this.team(room, teamId);
     if (team.finishedAtMs != null) return;
     team.chapter = Math.min(team.chapter + 1, room.scenario.chapterCount);
+    team.chapterAtMs = this.elapsed(room);
     if (team.chapter === room.scenario.chapterCount) {
       team.finishedAtMs = this.elapsed(room);
       room.winnerTeamId ??= team.id;
@@ -172,6 +269,7 @@ export class RoomStore {
         chapter: t.chapter,
         finishedAtMs: t.finishedAtMs,
         hintsUsed: t.hintsUsed,
+        chapterAtMs: t.chapterAtMs,
       })),
       clock: {
         startedAt: room.startedAt,
@@ -201,6 +299,16 @@ export class RoomStore {
     const team = room.teams.find((t) => t.id === teamId);
     if (!team) throw new RoomError('team_not_found');
     return team;
+  }
+
+  private module(room: Room) {
+    const m = serverModules[room.scenario.id];
+    if (!m) throw new RoomError('scenario_unavailable');
+    return m;
+  }
+
+  private page(room: Room, team: Team, from: PagerMessage['from'], text: string) {
+    team.pager.push({ id: team.pager.length + 1, atMs: this.elapsed(room), from, text });
   }
 
   private freshCode(): string {

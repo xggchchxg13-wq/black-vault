@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { ErrorCode, PublicRoom } from '@bv/engine';
+import type { ErrorCode, PublicRoom, TeamMonitor, TeamPrivate } from '@bv/engine';
 import { elapsedMs } from '@bv/engine';
 import { request, socket } from './socket.ts';
 import { clearToken, readToken } from './storage.ts';
@@ -14,6 +14,10 @@ interface RoomSession {
   error: ErrorCode | null;
   online: boolean;
   released: boolean;
+  /** Team devices only. */
+  priv: TeamPrivate | null;
+  /** Host only. */
+  monitor: TeamMonitor[];
 }
 
 /**
@@ -28,6 +32,8 @@ export function useRoom(code: string, role: Role): RoomSession {
     error: null,
     online: socket.connected,
     released: false,
+    priv: null,
+    monitor: [],
   });
 
   useEffect(() => {
@@ -59,6 +65,8 @@ export function useRoom(code: string, role: Role): RoomSession {
     const onState = (room: PublicRoom) => {
       if (room.code === code) patch({ room, offset: room.serverNow - Date.now() });
     };
+    const onPrivate = (priv: TeamPrivate) => patch({ priv });
+    const onMonitor = (monitor: TeamMonitor[]) => patch({ monitor });
     const onDown = () => patch({ online: false });
     const onReleased = () => {
       clearToken('team', code);
@@ -69,6 +77,8 @@ export function useRoom(code: string, role: Role): RoomSession {
     socket.on('disconnect', onDown);
     socket.on('room:state', onState);
     socket.on('team:released', onReleased);
+    socket.on('team:private', onPrivate);
+    socket.on('host:monitor', onMonitor);
     if (socket.connected) attach();
 
     return () => {
@@ -77,6 +87,8 @@ export function useRoom(code: string, role: Role): RoomSession {
       socket.off('disconnect', onDown);
       socket.off('room:state', onState);
       socket.off('team:released', onReleased);
+      socket.off('team:private', onPrivate);
+      socket.off('host:monitor', onMonitor);
     };
   }, [code, role]);
 

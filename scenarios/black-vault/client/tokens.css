@@ -1,0 +1,36 @@
+/* Hallmark · v2 · direction: custom, scenario theme (tungsten-lit 1997 archive) · shape: app screen · posture: restrained · nav: platform team bar · footer: none during play · hero: the shop scene */
+/* BLACK VAULT theme: tungsten-lit 1997 intelligence archive. Applied to any page with [data-scenario='black-vault']. */
+[data-scenario='black-vault'] {
+  --bg: #0d0a07;
+  --bg-raise: #17120d;
+  --bg-sunk: #080604;
+  --ink: #eadcc4;
+  --ink-dim: #a8977c;
+  --ink-faint: #6e604c;
+  --line: #2b2219;
+  --line-strong: #43362a;
+  --accent: #d6ad6b;
+  --accent-ink: #120d08;
+  --focus: #f1c983;
+  --stamp: #b0412e;
+  --paper: #e3d3b4;
+  --paper-ink: #2a1f14;
+  --paper-lit: #f6dca2;
+  --pinlight: #fffdf2;
+  --brass: #b58d4e;
+  --brass-dark: #4a371d;
+  --book-green: #2f5b41;
+  --book-black: #17171a;
+  --book-brown: #6b4423;
+  --book-white: #cfc4a8;
+  --book-olive: #8a8238;
+  --book-red: #8d2b20;
+  --font-book: Georgia, 'Times New Roman', serif;
+}
+
+[data-scenario='black-vault'] :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+/* Hallmark · dismissed 29 · the lit page is literally backlit by a lamp; the glow is the object, not depth styling */
+/* Hallmark · dismissed 41 · .section-mark is a solid ink block with no text inside */

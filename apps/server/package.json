@@ -11,6 +11,7 @@
   "dependencies": {
     "@bv/catalog": "*",
     "@bv/engine": "*",
+    "@bv/scenario-black-vault": "*",
     "socket.io": "^4.8.3",
     "tsx": "^4.21.0"
   },

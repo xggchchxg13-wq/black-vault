@@ -1,0 +1,7 @@
+// Browser-only: each scenario's game UI, loaded only when that scenario is actually played.
+import { lazy, type ComponentType } from 'react';
+import type { ScenarioClientProps } from '@bv/engine';
+
+export const clients: Record<string, ComponentType<ScenarioClientProps>> = {
+  'black-vault': lazy(() => import('@bv/scenario-black-vault/client')),
+};

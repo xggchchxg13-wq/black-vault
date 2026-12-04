@@ -5,6 +5,7 @@ import type { Ack, ClientToServer, ServerToClient } from '@bv/engine';
 import { normalizeCode } from '@bv/engine';
 import { RoomError, RoomStore, type Room } from './rooms.ts';
 import { serveStatic } from './static.ts';
+import { createSaveFile } from './persist.ts';
 
 interface SocketData {
   code?: string;
@@ -20,6 +21,7 @@ const DEV = process.env.NODE_ENV !== 'production';
 const PORT = Number((DEV ? process.env.GAME_PORT : process.env.PORT) ?? 4000);
 
 const store = new RoomStore();
+const saveFile = createSaveFile(store);
 const http = createServer(DEV ? undefined : serveStatic);
 const io: IO = new Server(http, {
   // Reconnection is handled by clients re-attaching with their stored token on every connect.
@@ -32,8 +34,17 @@ const teamKey = (code: string, teamId: string) => `${code}:${teamId}`;
 
 const channel = (code: string) => `room:${code}`;
 
+const hostChannel = (code: string) => `host:${code}`;
+const teamChannel = (code: string, teamId: string) => `team:${code}:${teamId}`;
+
+/** Push fresh state to everyone, each audience seeing only its own slice, then save. */
 function broadcast(room: Room) {
   io.to(channel(room.code)).emit('room:state', store.toPublic(room));
+  io.to(hostChannel(room.code)).emit('host:monitor', store.monitor(room));
+  for (const t of room.teams) {
+    io.to(teamChannel(room.code, t.id)).emit('team:private', store.teamPrivate(room, t.id));
+  }
+  saveFile.schedule();
 }
 
 /** Run a handler, translating RoomError into a typed ack. Never leaks stack traces to clients. */
@@ -56,10 +67,14 @@ function hostRoom(socket: Sock): Room {
   return store.get(code);
 }
 
+function leaveChannels(socket: Sock) {
+  for (const name of socket.rooms) if (name !== socket.id) socket.leave(name);
+}
+
 function detach(socket: Sock) {
   const { code, role, teamId } = socket.data;
   if (!code) return;
-  socket.leave(channel(code));
+  leaveChannels(socket);
   if (role === 'team' && teamId) {
     const key = teamKey(code, teamId);
     const set = teamSockets.get(key);
@@ -83,10 +98,12 @@ function attach(socket: Sock, room: Room, role: SocketData['role'], teamId?: str
   detach(socket);
   socket.data = { code: room.code, role, teamId };
   socket.join(channel(room.code));
+  if (role === 'host') socket.join(hostChannel(room.code));
   if (role === 'team' && teamId) {
     const key = teamKey(room.code, teamId);
     if (!teamSockets.has(key)) teamSockets.set(key, new Set());
     teamSockets.get(key)!.add(socket.id);
+    socket.join(teamChannel(room.code, teamId));
     const team = room.teams.find((t) => t.id === teamId);
     if (team) team.connected = true;
   }
@@ -160,7 +177,7 @@ io.on('connection', (socket: Sock) => {
         const s = io.sockets.sockets.get(id);
         if (!s) continue;
         s.emit('team:released');
-        s.leave(channel(room.code));
+        leaveChannels(s);
         s.data = {};
       }
       teamSockets.delete(key);
@@ -168,12 +185,22 @@ io.on('connection', (socket: Sock) => {
     }),
   );
 
-  socket.on('host:dev-advance', (p, ack) =>
+  socket.on('host:hint', (p, ack) =>
     handle(ack, () => {
-      if (!DEV) throw new RoomError('not_authorized');
       const room = hostRoom(socket);
-      store.advance(room, String(p?.teamId ?? ''));
+      store.hint(room, String(p?.teamId ?? ''), String(p?.text ?? ''));
       broadcast(room);
+    }),
+  );
+
+  socket.on('team:action', (p, ack) =>
+    handle(ack, () => {
+      const { code, role, teamId } = socket.data;
+      if (!code || role !== 'team' || !teamId) throw new RoomError('not_authorized');
+      const room = store.get(code);
+      const outcome = store.act(room, teamId, p?.action);
+      broadcast(room);
+      return { outcome };
     }),
   );
 

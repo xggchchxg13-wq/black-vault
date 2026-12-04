@@ -35,6 +35,7 @@ export const errorText: Record<ErrorCode, string> = {
   team_taken: 'الفريق ده اتاخد من جهاز تاني.',
   team_not_found: 'الفريق مش موجود.',
   wrong_status: 'مينفعش تعمل كده دلوقتي.',
+  cooldown: 'استنوا ثانيتين قبل المحاولة الجاية.',
   not_enough_teams: 'لازم فريقين على الأقل يدخلوا قبل البداية.',
 };
 

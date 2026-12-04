@@ -2,6 +2,7 @@ node_modules/
 dist/
 .vite/
 *.log
+apps/server/data/
 .env
 .env.*
 
@@ -11,3 +12,4 @@ dist/
 VID/
 VO/
 IMG/
+/*.mp3
