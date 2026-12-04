@@ -1,0 +1,13 @@
+# Render Blueprint: one Node web service that serves the built web app and the game socket.
+services:
+  - type: web
+    name: unsealed
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: '24'

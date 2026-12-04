@@ -16,7 +16,7 @@ interface SocketData {
 type IO = Server<ClientToServer, ServerToClient, {}, SocketData>;
 type Sock = Socket<ClientToServer, ServerToClient, {}, SocketData>;
 
-const DEV = process.env.NODE_ENV !== 'production';
+const DEV = !process.argv.includes('--production') && process.env.NODE_ENV !== 'production';
 // In dev the web server owns PORT (Vite proxies to us on 4000); in production we serve everything on PORT.
 const PORT = Number((DEV ? process.env.GAME_PORT : process.env.PORT) ?? 4000);
 

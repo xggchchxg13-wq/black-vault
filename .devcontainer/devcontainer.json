@@ -1,0 +1,10 @@
+{
+  "name": "UNSEALED",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24",
+  "postCreateCommand": "npm ci --include=dev",
+  "postAttachCommand": "npm run build && npm start",
+  "forwardPorts": [4000],
+  "portsAttributes": {
+    "4000": { "label": "UNSEALED", "onAutoForward": "notify" }
+  }
+}
