@@ -4,12 +4,14 @@ import type { BlackVaultAction, BlackVaultView } from '../shared.ts';
 import { CipherBench } from './CipherBench.tsx';
 import { Collation } from './Collation.tsx';
 import { DrawerLock, OpenDrawer } from './Drawer.tsx';
+import { Phones } from './Phones.tsx';
 import { PinBook } from './PinBook.tsx';
 import { Shelf } from './Shelf.tsx';
 import { sound } from './sound.ts';
 import arcade from '../assets/arcade.webp';
 import shop from '../assets/shop.webp';
 import './game.css';
+import './chapter2.css';
 
 // The Handler's recorded briefing. Optional: the intro shows its text alone until the file exists.
 const briefingAudio = Object.values(
@@ -40,21 +42,22 @@ const LOCKED: Partial<Record<Station, string>> = {
   drawer: 'مفيش حاجة تحت الترابيزة باينة دلوقتي.',
 };
 
-function useEntered(): [boolean, () => void] {
-  const [entered, set] = useState(() => {
+/** A once-per-tab "we've been past this screen" flag. */
+function useSeen(key: string): [boolean, () => void] {
+  const [seen, set] = useState(() => {
     try {
-      return sessionStorage.getItem('bv.ch1.entered') === '1';
+      return sessionStorage.getItem(key) === '1';
     } catch {
       return false;
     }
   });
   return [
-    entered,
+    seen,
     () => {
       try {
-        sessionStorage.setItem('bv.ch1.entered', '1');
+        sessionStorage.setItem(key, '1');
       } catch {
-        /* intro just shows again after a refresh */
+        /* the screen just shows again after a refresh */
       }
       set(true);
     },
@@ -65,7 +68,8 @@ export default function BlackVaultGame({ view: raw, send }: ScenarioClientProps)
   const view = raw as BlackVaultView;
   const [station, setStation] = useState<Station | null>(null);
   const [note, setNote] = useState<{ id: number; text: string; ok: boolean } | null>(null);
-  const [entered, enter] = useEntered();
+  const [entered, enter] = useSeen('bv.ch1.entered');
+  const [tookPhones, takePhones] = useSeen('bv.ch2.started');
 
   useEffect(() => {
     if (!note) return;
@@ -88,15 +92,24 @@ export default function BlackVaultGame({ view: raw, send }: ScenarioClientProps)
     sound.tick();
     const flavor = FLAVOR[id];
     if (flavor) return say(flavor, true);
-    const locked = (id === 'press' && !view.collate) || (id === 'shelf' && !view.shelf) || (id === 'drawer' && view.step !== 'drawer' && view.step !== 'done');
+    const locked = (id === 'press' && !view.collate) || (id === 'shelf' && !view.shelf) || (id === 'drawer' && view.step !== 'drawer');
     if (locked) return say(LOCKED[id]!, false);
     setStation(id);
   }
 
-  if (view.step === 'done' && view.drawer) {
+  if (view.drawer) {
     return (
       <div className="bv-game">
-        <OpenDrawer journal={view.drawer.journal} />
+        {view.step === 'tags' && !tookPhones ? (
+          <OpenDrawer journal={view.drawer.journal} onTake={takePhones} />
+        ) : (
+          <Phones view={view} act={act} />
+        )}
+        {note && (
+          <p key={note.id} className={note.ok ? 'toast toast-fixed' : 'toast toast-fixed toast-wrong'} role="status">
+            {note.text}
+          </p>
+        )}
       </div>
     );
   }

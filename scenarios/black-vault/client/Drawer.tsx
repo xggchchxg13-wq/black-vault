@@ -51,7 +51,7 @@ export function DrawerLock({ onSubmit }: { onSubmit: (word: string) => void }) {
   );
 }
 
-export function OpenDrawer({ journal }: { journal: string[] }) {
+export function OpenDrawer({ journal, onTake }: { journal: string[]; onTake: () => void }) {
   const [title, ...lines] = journal;
   return (
     <div className="drawer-open">
@@ -62,7 +62,12 @@ export function OpenDrawer({ journal }: { journal: string[] }) {
           <p key={l}>{l}</p>
         ))}
       </article>
-      <p className="chapter-end">خلصتوا الفصل الأول. الموبايلات الأربعة مستنياكم في الفصل الجاي، ولسه بيتبني.</p>
+      <div className="chapter-end">
+        <p>خلصتوا الفصل الأول.</p>
+        <button type="button" className="btn btn-primary" onClick={onTake}>
+          خدوا الموبايلات الأربعة
+        </button>
+      </div>
     </div>
   );
 }

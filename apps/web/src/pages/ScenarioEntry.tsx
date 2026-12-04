@@ -4,7 +4,7 @@ import { isPlayable, normalizeCode } from '@bv/engine';
 import { findScenario } from '@bv/catalog';
 import { covers } from '@bv/catalog/covers';
 import { Brand } from '../components/Brand.tsx';
-import { errorText, request } from '../lib/socket.ts';
+import { errorText, isPreview, request } from '../lib/socket.ts';
 import { writeToken } from '../lib/storage.ts';
 import { NotFound } from './NotFound.tsx';
 
@@ -59,6 +59,12 @@ export function ScenarioEntry() {
           <p className="entry-tagline">{scenario.tagline}</p>
         </div>
 
+        {isPreview && (
+          <p className="error-text" role="note">
+            دي نسخة معاينة للشكل بس. اللعب محتاج سيرفر اللعبة شغّال.
+          </p>
+        )}
+
         <div className="entry-actions">
           <section className="panel" aria-labelledby="host-h">
             <h2 id="host-h">افتح روم جديد</h2>
@@ -88,7 +94,7 @@ export function ScenarioEntry() {
               </button>
             </div>
 
-            <button type="button" className="btn btn-primary panel-cta" onClick={createRoom} disabled={busy}>
+            <button type="button" className="btn btn-primary panel-cta" onClick={createRoom} disabled={busy || isPreview}>
               {busy ? 'بيتفتح…' : 'افتح الروم'}
             </button>
             {error && (
@@ -118,7 +124,7 @@ export function ScenarioEntry() {
                 value={code}
                 onChange={(e) => setCode(normalizeCode(e.target.value))}
               />
-              <button type="submit" className="btn btn-ghost" disabled={code.length !== 5}>
+              <button type="submit" className="btn btn-ghost" disabled={code.length !== 5 || isPreview}>
                 دخول
               </button>
             </form>

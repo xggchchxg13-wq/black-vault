@@ -2,6 +2,7 @@
 import type { ActionOutcome, ScenarioServer } from '@bv/engine';
 import type { BlackVaultView, BookColor, BookPage, ShelfBook, Step, Strip } from '../shared.ts';
 import { BOOK_TITLE, CIPHERS, COLLATIONS, JOURNAL_1, PAGES, SHIFTS, WORDS } from './content.ts';
+import { actChapter2, createChapter2, viewChapter2, type Chapter2State } from './chapter2.ts';
 import { pick, rng, shuffled, type Rng } from './random.ts';
 
 const COLORS: BookColor[] = ['green', 'black', 'brown', 'white', 'olive', 'red'];
@@ -19,6 +20,7 @@ export interface TeamState {
   foundBook: string | null;
   drawerWord: string;
   pages: BookPage[];
+  night: Chapter2State;
 }
 
 export function caesar(text: string, shift: number): string {
@@ -100,11 +102,12 @@ function createTeam({ teamIndex, seed }: { teamIndex: number; seed: number }): T
     foundBook: null,
     drawerWord,
     pages,
+    night: createChapter2(teamIndex, seed),
   };
 }
 
-const rank: Record<Step, number> = { cipher: 0, collate: 1, shelf: 2, drawer: 3, done: 4 };
-const reached = (s: TeamState, step: Step) => rank[s.step] >= rank[step];
+const ORDER: Step[] = ['cipher', 'collate', 'shelf', 'drawer', 'tags', 'alarm', 't9', 'tap', 'timeline', 'done'];
+const reached = (s: TeamState, step: Step) => ORDER.indexOf(s.step) >= ORDER.indexOf(step);
 
 function view(s: TeamState): BlackVaultView {
   return {
@@ -122,7 +125,8 @@ function view(s: TeamState): BlackVaultView {
       : null,
     shelf: reached(s, 'shelf') ? { shelves: s.shelves, foundId: s.foundBook } : null,
     book: s.foundBook ? { title: BOOK_TITLE, pages: s.pages } : null,
-    drawer: s.step === 'done' ? { journal: JOURNAL_1 } : null,
+    drawer: reached(s, 'tags') ? { journal: JOURNAL_1 } : null,
+    ...viewChapter2(s.night, (step) => reached(s, step)),
   };
 }
 
@@ -160,7 +164,7 @@ function act(s: TeamState, raw: unknown): ActionOutcome {
     case 'unlock':
       if (s.step !== 'drawer') return stale;
       if (word(a.word) !== s.drawerWord) return wrong('القفل ما اتحركش.');
-      s.step = 'done';
+      s.step = 'tags';
       return {
         correct: true,
         note: 'تِك. الدرج اتفتح.',
@@ -169,7 +173,7 @@ function act(s: TeamState, raw: unknown): ActionOutcome {
       };
 
     default:
-      return stale;
+      return actChapter2(s, a);
   }
 }
 
@@ -206,7 +210,47 @@ const PROGRESS: Record<Step, { label: string; hints: string[] }> = {
       'آخر 5 حروف متخرّمة هي كلمة قفل الدرج.',
     ],
   },
-  done: { label: 'خلّصوا الفصل 1', hints: [] },
+  tags: {
+    label: 'الفصل 2: صاحب كل موبايل',
+    hints: [
+      'كل موبايل عليه أثر من شغل صاحبه.',
+      'صفحة المذكرات الجديدة بتوصف عادة كل واحد. وصّلوا العادة بالأثر.',
+      'الزيت للساعاتي، البقعة الصفرا للكيميائي، الخدوش للصامت، والصمغ ووبر الورق للورّاق.',
+    ],
+  },
+  alarm: {
+    label: 'الفصل 2: موبايل الساعاتي',
+    hints: [
+      'الورقة بتقول: الوقت اللي وقفت فيه. إيه اللي وقف؟',
+      'المنبهات للتمويه. اقروا العقارب اللي على ساعة الجيب المكسورة.',
+      'العقرب القصير للساعة والطويل للدقايق. اكتبوهم 4 أرقام، مثلًا 3:05 تبقى 0305.',
+    ],
+  },
+  t9: {
+    label: 'الفصل 2: موبايل الكيميائي',
+    hints: [
+      'الأرقام اللي في المسودة ضغطات على الزراير، مش رقم تليفون.',
+      'كل مجموعة حرف: الزرار 2 مرة واحدة A، مرتين B، تلاتة C.',
+      'اضغطوا كل مجموعة على الكيبورد زي ما هي، واستنوا ثانية بين الحرف والتاني.',
+    ],
+  },
+  tap: {
+    label: 'الفصل 2: موبايل الصامت',
+    hints: [
+      'الصامت ما بيكتبش. بيرنّ. عدّوا الرنّات.',
+      'اقلبوا الموبايل وافتحوا غطا البطارية.',
+      'كل رقمين حرف: الأول رقم الصف في المربع، والتاني رقم العمود.',
+    ],
+  },
+  timeline: {
+    label: 'الفصل 2: ترتيب ليلة المخزن',
+    hints: [
+      'مش كل ساعات الموبايلات مظبوطة. اقروا الرسايل كويس.',
+      'ساعة الساعاتي مقدّمة، وموبايل الكيميائي لسه صيفي (زيادة ساعة).',
+      'اطرحوا الفرق من رسايل الاتنين دول بس، وبعدين رتّبوا.',
+    ],
+  },
+  done: { label: 'خلّصوا الفصل 2', hints: [] },
 };
 
 export const blackVault: ScenarioServer<TeamState> = {

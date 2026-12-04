@@ -24,7 +24,7 @@
 - **Cell "سين-4"** (planted 1993):
   - **الورّاق** — cover: old-book restorer with a small downtown shop. Methodical, loves puzzles. Built the Black Vault. Missing.
   - **الساعاتي** — locks & timing expert. Killed 1995.
-  - **الكيميائية** — the forger, only woman in the cell. Fate: TBD.
+  - **الكيميائي** — the forger, a man. Fate: TBD.
   - **الصامت** — the guard. Killed 1995.
 
 ## Backstory
@@ -46,5 +46,5 @@
 7. **The vault ~05:4x** — code, contents, final choice → ending.
 
 ## Open questions
-- Fate of الكيميائية and الورّاق (alive? where?).
+- Fate of الكيميائي and الورّاق (alive? where?).
 - Per-team puzzle variants (teams sit near each other → must not be able to overhear answers).

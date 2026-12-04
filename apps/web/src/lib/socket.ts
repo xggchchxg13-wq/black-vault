@@ -2,7 +2,11 @@ import { io, type Socket } from 'socket.io-client';
 import type { Ack, ClientToServer, ErrorCode, ServerToClient } from '@bv/engine';
 
 /** One shared connection per tab. Same origin: Vite proxies /socket.io in dev, the game server serves both in production. */
+export const isPreview = import.meta.env.MODE === 'pages';
+
 export const socket: Socket<ServerToClient, ClientToServer> = io({
+  // The static preview has no game server to talk to.
+  autoConnect: !isPreview,
   transports: ['websocket', 'polling'],
   reconnectionDelayMax: 3000,
 });

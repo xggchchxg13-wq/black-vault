@@ -7,6 +7,7 @@ Real-time team puzzle platform. Players sit in one physical room; each team play
 ## Run
 - `npm run dev` — game server (:4000) + Vite web (:5173, proxies `/socket.io`). Other devices on the Wi-Fi open `http://<LAN-IP>:5173`.
 - `npm test -w @bv/server` — room/engine tests. `npm run typecheck`.
+- GitHub Pages: a static look-around preview (no gameplay) is committed in `site/`; the root `index.html` redirects to it. Rebuild with `npm run build:pages` after UI changes.
 - Production: `npm run build && npm start` — one Node process serves the built web app and the socket server on `PORT`.
 
 ## Layout

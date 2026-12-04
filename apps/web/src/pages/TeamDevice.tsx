@@ -66,7 +66,7 @@ export function TeamDevice() {
               {team.name}
             </p>
             <p className="team-bar-progress">
-              الفصل {team.chapter} من {room.chapterCount}
+              الفصل {Math.min(team.chapter + 1, room.chapterCount)} من {room.chapterCount}
             </p>
             <p className="clock mono">{formatClock(elapsed)}</p>
           </header>

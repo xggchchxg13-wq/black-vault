@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, HashRouter, Route, Routes } from 'react-router-dom';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/app.css';
@@ -13,9 +13,12 @@ import { TeamDevice } from './pages/TeamDevice.tsx';
 import { BigScreen } from './pages/BigScreen.tsx';
 import { NotFound } from './pages/NotFound.tsx';
 
+// GitHub Pages cannot rewrite deep links, so the static preview routes by hash.
+const Router = import.meta.env.MODE === 'pages' ? HashRouter : BrowserRouter;
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
+    <Router>
       <Routes>
         <Route path="/" element={<Lobby />} />
         <Route path="/play/:scenarioId" element={<ScenarioEntry />} />
@@ -26,6 +29,6 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/screen/:code" element={<BigScreen />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
-    </BrowserRouter>
+    </Router>
   </StrictMode>,
 );

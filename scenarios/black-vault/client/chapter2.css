@@ -1,0 +1,431 @@
+/* Hallmark · v2 · direction: custom, extends the scenario theme in tokens.css · shape: app screen · posture: restrained · nav: platform team bar · footer: none during play · hero: the four phones */
+/* Chapter 2: the phones. A flowing desk, not the fixed shop stage. */
+.desk {
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+  width: min(100%, 60rem);
+  min-width: 0;
+  padding-bottom: 96px;
+}
+
+.toast-fixed {
+  position: fixed;
+  top: 72px;
+}
+
+.phone-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  width: 100%;
+  margin: 0;
+  padding: 40px 24px 24px;
+  border-radius: var(--radius-2);
+  background-position: center;
+  background-size: cover;
+  list-style: none;
+}
+
+.phone-slot {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 8px;
+  text-align: center;
+}
+
+.handset {
+  position: relative;
+  display: grid;
+  grid-template-rows: 2fr 3fr;
+  gap: 8px;
+  width: min(100%, 88px);
+  aspect-ratio: 1 / 2;
+  padding: 16px 8px 12px;
+  overflow: hidden;
+  border: 2px solid var(--line-strong);
+  border-radius: 20px;
+  background: var(--book-black);
+}
+
+.handset-screen {
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-1);
+  background: var(--lcd);
+  color: var(--lcd-ink);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.handset-keys {
+  background: radial-gradient(circle, var(--ink-faint) 32%, transparent 36%) 0 0 / 33.33% 25%;
+}
+
+.handset-trace {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.trace-oil .handset-trace {
+  background: radial-gradient(ellipse 60% 18% at 55% 68%, color-mix(in srgb, var(--pinlight) 42%, transparent), transparent 70%);
+}
+
+.trace-stain .handset-trace {
+  background:
+    radial-gradient(circle at 28% 74%, var(--stain) 0 16%, transparent 19%),
+    radial-gradient(circle at 56% 87%, var(--stain) 0 8%, transparent 11%);
+  opacity: 0.75;
+}
+
+.trace-scratch .handset-trace {
+  background:
+    repeating-linear-gradient(63deg, transparent 0 17px, var(--ink-dim) 17px 18px, transparent 18px 29px),
+    repeating-linear-gradient(-38deg, transparent 0 31px, var(--ink-dim) 31px 32px, transparent 32px 43px);
+  opacity: 0.55;
+}
+
+.trace-glue .handset-trace {
+  background:
+    radial-gradient(ellipse 34% 10% at 72% 38%, var(--paper) 0 60%, transparent 70%),
+    repeating-linear-gradient(8deg, transparent 0 9px, var(--paper) 9px 10px, transparent 10px 23px);
+  mask-image: radial-gradient(ellipse 65% 28% at 68% 40%, var(--bg-sunk), transparent);
+}
+
+.trace-text,
+.owner-name {
+  padding: 2px 8px;
+  border-radius: var(--radius-1);
+  background: var(--bg-sunk);
+}
+
+.trace-text {
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+
+.owner-name {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.owner-pick {
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-1);
+  background: var(--bg-raise);
+  color: var(--ink);
+  font: inherit;
+}
+
+.scene {
+  width: min(100%, 44rem);
+  aspect-ratio: 21 / 9;
+  object-fit: cover;
+  border-radius: var(--radius-2);
+}
+
+.desk .journal {
+  width: min(100%, 40rem);
+}
+
+.panel-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 24px;
+  width: 100%;
+}
+
+.panel-row > .answer {
+  flex: 0 1 20rem;
+}
+
+.watch {
+  width: 200px;
+}
+
+.watch-case {
+  fill: var(--brass);
+  stroke: var(--brass-dark);
+  stroke-width: 4;
+}
+
+.watch-face {
+  fill: var(--paper);
+}
+
+.watch-number {
+  fill: var(--paper-ink);
+  font-family: var(--font-book);
+  font-size: 15px;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.watch-hour,
+.watch-minute {
+  stroke: var(--paper-ink);
+  stroke-linecap: round;
+}
+
+.watch-hour {
+  stroke-width: 7;
+}
+
+.watch-minute {
+  stroke-width: 3;
+}
+
+.watch-pin {
+  fill: var(--brass-dark);
+}
+
+.watch-crack {
+  fill: none;
+  stroke: var(--ink-faint);
+  stroke-width: 1;
+}
+
+.screen {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 15rem;
+  padding: 16px;
+  border: 8px solid var(--book-black);
+  border-radius: var(--radius-2);
+  background: var(--lcd);
+  color: var(--lcd-ink);
+  font-family: var(--font-mono);
+}
+
+.screen-title {
+  font-size: 0.8rem;
+}
+
+.alarm-list,
+.calls {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alarm-list {
+  font-size: var(--step-1);
+}
+
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  max-width: 18rem;
+  font-size: var(--step-1);
+}
+
+.calls li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.calls li:nth-child(even) {
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--lcd-ink);
+}
+
+.rings {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ring {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--lcd-ink);
+  border-radius: 2px;
+}
+
+.cover {
+  min-width: 13rem;
+  padding: 96px 8px;
+  text-align: center;
+}
+
+.grid5 {
+  display: grid;
+  grid-template-columns: repeat(6, 44px);
+  grid-auto-rows: 36px;
+  place-items: center;
+}
+
+.grid5-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--lcd-ink);
+}
+
+/* Cells flow into columns 2 to 6; the row number hangs in the empty first column. */
+.grid5-cell:nth-child(5n + 7) {
+  grid-column: 2;
+}
+
+.grid5-row {
+  position: absolute;
+  right: calc(100% + 16px);
+}
+
+.pad-side {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+.pad-out {
+  display: block;
+  min-width: 14rem;
+  min-height: 2.6em;
+  padding: 8px 16px;
+  border-radius: var(--radius-1);
+  background: var(--lcd);
+  color: var(--lcd-ink);
+  font-family: var(--font-mono);
+  font-size: var(--step-1);
+  white-space: pre;
+}
+
+.pad-live {
+  box-shadow: inset 0 -4px 0 var(--lcd-ink);
+}
+
+.pad {
+  display: grid;
+  grid-template-columns: repeat(3, 72px);
+  gap: 8px;
+}
+
+.pad-key {
+  display: grid;
+  place-items: center;
+  min-height: 52px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-2);
+  background: var(--bg-raise);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  cursor: pointer;
+}
+
+.pad-key:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.pad-key:disabled {
+  color: var(--ink-faint);
+  cursor: default;
+}
+
+.night {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.night-list {
+  display: grid;
+  gap: 8px;
+  width: min(100%, 44rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.night-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 16px;
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--paper-ink);
+}
+
+.night-card time {
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.night-moves {
+  display: flex;
+  gap: 4px;
+}
+
+.night-moves .lock-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.draft {
+  display: grid;
+  gap: 8px;
+  padding: 24px;
+  border: 8px solid var(--book-black);
+  border-radius: var(--radius-2);
+  background: var(--lcd);
+  color: var(--lcd-ink);
+  text-align: center;
+}
+
+.draft-label {
+  font-size: 0.8rem;
+}
+
+.draft-text {
+  font-size: var(--step-2);
+  font-weight: 700;
+}
+
+.voice {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: min(100%, 24rem);
+  margin: 0;
+}
+
+.replay {
+  display: grid;
+  gap: 8px;
+  width: min(100%, 24rem);
+  text-align: center;
+}
+
+.replay summary {
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.chapter-end {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+@media (max-width: 560px) {
+  .phone-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

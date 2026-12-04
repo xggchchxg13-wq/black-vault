@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "npm run build -w @bv/web",
+    "build:pages": "npm run build -w @bv/web -- --mode pages",
     "start": "npm run start -w @bv/server",
     "typecheck": "tsc -p apps/web --noEmit && tsc -p apps/server --noEmit"
   },
