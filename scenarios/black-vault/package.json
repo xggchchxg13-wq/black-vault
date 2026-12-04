@@ -1,0 +1,11 @@
+{
+  "name": "@bv/scenario-black-vault",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./meta": "./meta.ts",
+    "./cover": "./client/cover.ts",
+    "./theme.css": "./client/theme.css"
+  }
+}

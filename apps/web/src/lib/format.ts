@@ -1,0 +1,37 @@
+import type { PublicRoom, PublicTeam } from '@bv/engine';
+
+export function formatClock(ms: number): string {
+  const total = Math.floor(ms / 1000);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const mm = String(m).padStart(2, '0');
+  const ss = String(s).padStart(2, '0');
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+/** Finished teams by finish time, then everyone else by chapters cleared. */
+export function ranking(room: PublicRoom): PublicTeam[] {
+  return room.teams
+    .filter((t) => t.claimed)
+    .sort((a, b) => {
+      if (a.finishedAtMs != null && b.finishedAtMs != null) return a.finishedAtMs - b.finishedAtMs;
+      if (a.finishedAtMs != null) return -1;
+      if (b.finishedAtMs != null) return 1;
+      return b.chapter - a.chapter;
+    });
+}
+
+export const statusText: Record<PublicRoom['status'], string> = {
+  lobby: 'في انتظار البداية',
+  running: 'العملية شغّالة',
+  paused: 'متوقفة مؤقتًا',
+  finished: 'انتهت',
+};
+
+/** Join link for other devices. When the host opened the site as localhost, swap in the machine's LAN address. */
+export function joinUrl(code: string, lanHost: string | null = null): string {
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  const origin = local && lanHost ? `${location.protocol}//${lanHost}${location.port ? `:${location.port}` : ''}` : location.origin;
+  return `${origin}/join/${code}`;
+}

@@ -1,0 +1,46 @@
+/* Hallmark · v2 · direction: custom, platform shell "screening room" (warm graphite, bone type; colour comes from each scenario's art and theme) · shape: app screen · posture: restrained · nav: wordmark + join action · footer: wordmark line · hero: the featured scenario card */
+/* critique: one featured card carries the lobby; locked cards stay lit but drained; no animated backgrounds; scenario themes override tokens via [data-scenario]. */
+/* Hallmark · dismissed 3 · the coloured edge is the team's identity colour, the one way teams are told apart at a glance */
+/* Hallmark · dismissed 11 · the user asked for hover effects on the scenario cards; the slow art push is the featured card's feedback */
+/* Hallmark · dismissed F7 · facts, roster and winner chips are compact status tokens on a game screen, not content boxes */
+
+:root {
+  /* Platform shell */
+  --bg: #0b0a09;
+  --bg-raise: #151311;
+  --bg-sunk: #070606;
+  --ink: #ece5d8;
+  --ink-dim: #a69d8f;
+  --ink-faint: #6f675c;
+  --line: #2a2622;
+  --line-strong: #3d3731;
+  --scrim: rgb(7 6 6 / 0.78);
+  --scrim-soft: rgb(7 6 6 / 0.35);
+  --on-ink: #0b0a09;
+  --danger: #d4553f;
+  --ok: #8fb07a;
+  --focus: #f2c879;
+
+  /* Scenario accent — overridden by [data-scenario] themes */
+  --accent: #e6c48a;
+  --accent-ink: #0b0a09;
+
+  /* Type */
+  --font-body: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --font-display: 'Big Shoulders Display', 'IBM Plex Sans Arabic', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: 1.25rem;
+  --step-2: 1.6rem;
+  --step-3: clamp(2rem, 4vw, 2.8rem);
+  --step-4: clamp(3rem, 8vw, 6.5rem);
+
+  /* Space & shape */
+  --gutter: clamp(16px, 4vw, 48px);
+  --container: 1240px;
+  --radius-1: 6px;
+  --radius-2: 14px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}

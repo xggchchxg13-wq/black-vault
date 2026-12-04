@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.vite/
+*.log
+.env
+.env.*
+
+# Raw production media (huge) — optimized copies live inside each scenario's assets/
+*.mov
+*.drp
+VID/
+VO/
+IMG/

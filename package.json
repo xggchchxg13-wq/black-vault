@@ -1,0 +1,19 @@
+{
+  "name": "black-vault-platform",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "scenarios/*"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "npm run build -w @bv/web",
+    "start": "npm run start -w @bv/server",
+    "typecheck": "tsc -p apps/web --noEmit && tsc -p apps/server --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}

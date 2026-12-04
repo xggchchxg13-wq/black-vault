@@ -1,0 +1,23 @@
+# BLACK VAULT platform
+
+Real-time team puzzle platform. Players sit in one physical room; each team plays on ONE shared device (laptop/tablet); a big screen shows the live race; the host runs the game. The user writes in Egyptian Arabic — reply in Egyptian Arabic, keep technical terms in English.
+
+## Run
+- `npm run dev` — game server (:4000) + Vite web (:5173, proxies `/socket.io`). Other devices on the Wi-Fi open `http://<LAN-IP>:5173`.
+- `npm test -w @bv/server` — room/engine tests. `npm run typecheck`.
+- Production: `npm run build && npm start` — one Node process serves the built web app and the socket server on `PORT`.
+
+## Layout
+- `packages/engine` — shared contracts: `ScenarioMeta`, wire protocol (`ClientToServer` / `ServerToClient`), clock helpers. No secrets.
+- `apps/server` — authoritative game server (Socket.IO). `rooms.ts` holds all room state in memory; clients only send intents.
+- `apps/web` — React + Vite, RTL Arabic UI. Pages: lobby, scenario entry, join, host panel, team device, big screen.
+- `scenarios/<id>/` — one folder per scenario: `meta.ts` (public), `client/` (UI, theme.css, art), later `server/` (answers, validators — never imported by web).
+- `scenarios/catalog` — the ordered list the lobby shows. `coming_soon` entries are meta-only and can never open a room (enforced server-side).
+- `design/<scenario>/story.md` — story bible and locked design decisions.
+
+## Rules
+- Server is the source of truth. Never send answers, unopened evidence, or tokens to a client. Every mini-game must output information the server validates.
+- Teams sit near each other: puzzle answers must vary per team (seeded variants).
+- Adding a scenario must not touch other scenarios. Shared systems (rooms, teams, clock, scoring, sync) stay in engine/server.
+- Styling: every colour/font via tokens in `apps/web/src/styles/tokens.css`; scenario themes override tokens under `[data-scenario='<id>']`. No animated backgrounds, no heavy blur. Hallmark lint: `node ~/.claude/skills/hallmark/scripts/sloplint.mjs apps/web/src/styles/*.css --scope app`.
+- Optimize art before committing it (covers ≤ ~150 KB JPEG). Raw media in IMG/VID/VO stays out of the app.
