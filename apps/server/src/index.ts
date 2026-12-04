@@ -204,6 +204,27 @@ io.on('connection', (socket: Sock) => {
     }),
   );
 
+  // TEMPORARY solo test mode.
+  socket.on('solo:create', (p, ack) =>
+    handle(ack, () => {
+      const room = store.createSolo(String(p?.scenarioId ?? ''));
+      const team = room.teams[0]!;
+      attach(socket, room, 'team', team.id);
+      return { code: room.code, deviceToken: team.deviceToken! };
+    }),
+  );
+
+  const soloAction = (ack: unknown, fn: (room: Room) => void) =>
+    handle(ack, () => {
+      const { code, role } = socket.data;
+      if (!code || role !== 'team') throw new RoomError('not_authorized');
+      const room = store.get(code);
+      fn(room);
+      broadcast(room);
+    });
+  socket.on('solo:skip', (ack) => soloAction(ack, (r) => store.skip(r)));
+  socket.on('solo:jump', (p, ack) => soloAction(ack, (r) => store.jump(r, Number(p?.chapter))));
+
   socket.on('server:info', (ack) => handle(ack, () => ({ lanHost: lanAddress() })));
 
   socket.on('disconnect', () => detach(socket));

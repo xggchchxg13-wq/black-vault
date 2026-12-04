@@ -1183,3 +1183,12 @@
     display: none;
   }
 }
+
+/* TEMPORARY: solo test mode. */
+.solo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-block: 8px;
+}

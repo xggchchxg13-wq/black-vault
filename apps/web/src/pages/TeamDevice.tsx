@@ -6,6 +6,7 @@ import { findScenario } from '@bv/catalog';
 import { clients } from '@bv/catalog/clients';
 import { Pager } from '../components/Pager.tsx';
 import { errorText, request } from '../lib/socket.ts';
+import { SoloBar } from '../components/SoloBar.tsx';
 import { RoomFrame } from '../components/RoomFrame.tsx';
 import { formatClock, ranking, statusText } from '../lib/format.ts';
 import { useElapsed, useRoom } from '../lib/useRoom.ts';
@@ -18,6 +19,8 @@ export function TeamDevice() {
   const code = normalizeCode(useParams().code ?? '');
   const { room, offset, teamId, error, online, released, priv } = useRoom(code, 'team');
   const [sendError, setSendError] = useState<string | null>(null);
+  // Solo test mode: remounting the game after a skip drops its stale local state.
+  const [skips, setSkips] = useState(0);
   const elapsed = useElapsed(room, offset);
   const scenario = room ? findScenario(room.scenarioId) : undefined;
   const team = room?.teams.find((t) => t.id === teamId);
@@ -60,16 +63,20 @@ export function TeamDevice() {
     >
       {room && team && (
         <main className="team-main" style={{ ['--team' as string]: team.color }}>
-          <header className="team-bar container">
-            <p className="team-bar-name">
-              <span className="team-swatch" aria-hidden="true" />
-              {team.name}
-            </p>
-            <p className="team-bar-progress">
-              الفصل {Math.min(team.chapter + 1, room.chapterCount)} من {room.chapterCount}
-            </p>
-            <p className="clock mono">{formatClock(elapsed)}</p>
-          </header>
+          <div>
+            <header className="team-bar container">
+              <p className="team-bar-name">
+                <span className="team-swatch" aria-hidden="true" />
+                {team.name}
+              </p>
+              <p className="team-bar-progress">
+                الفصل {Math.min(team.chapter + 1, room.chapterCount)} من {room.chapterCount}
+              </p>
+              <p className="clock mono">{formatClock(elapsed)}</p>
+            </header>
+
+            {room.solo && <SoloBar chapters={room.chapterCount} onSkipped={() => setSkips((n) => n + 1)} />}
+          </div>
 
           {room.status === 'lobby' && (
             <section className="container stage stage-wait" aria-live="polite">
@@ -94,7 +101,7 @@ export function TeamDevice() {
             <section className="play" aria-label="القضية">
               {Game && priv?.view ? (
                 <Suspense fallback={<p className="panel-note play-loading">بنفتح الملف…</p>}>
-                  <Game view={priv.view} send={send} />
+                  <Game key={skips} view={priv.view} send={send} />
                 </Suspense>
               ) : (
                 <p className="panel-note play-loading">بنفتح الملف…</p>

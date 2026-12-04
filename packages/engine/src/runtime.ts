@@ -44,6 +44,8 @@ export interface ScenarioServer<S = unknown> {
   /** Validate an untrusted action and mutate state. */
   act(state: S, action: unknown): ActionOutcome;
   progress(state: S): TeamProgress;
+  /** TEMPORARY (solo test mode): the correct next action, or null if the step cannot be skipped. */
+  autoSolve?(state: S): unknown;
 }
 
 /** What a team device receives, privately. */

@@ -7,6 +7,7 @@ import { actChapter3, createChapter3, viewChapter3, type Chapter3State } from '.
 import { actChapter4, createChapter4, viewChapter4, type Chapter4State } from './chapter4.ts';
 import { actFinale, createFinale, viewFinale, type FinaleState } from './finale.ts';
 import { pick, rng, shuffled, type Rng } from './random.ts';
+import { autoSolve } from './solo.ts';
 
 const COLORS: BookColor[] = ['green', 'black', 'brown', 'white', 'olive', 'red'];
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -383,4 +384,5 @@ export const blackVault: ScenarioServer<TeamState> = {
   view,
   act,
   progress: (s) => ({ stepId: s.step, ...PROGRESS[s.step] }),
+  autoSolve,
 };
