@@ -374,7 +374,8 @@
 }
 
 .night-moves .lock-btn:disabled {
-  opacity: 0.35;
+  background: transparent;
+  color: var(--paper-ink);
   cursor: default;
 }
 

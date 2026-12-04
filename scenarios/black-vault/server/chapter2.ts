@@ -15,6 +15,8 @@ export interface Chapter2State {
   t9Word: string;
   tapWord: string;
   grid: string;
+  /** Minutes the watchmaker's phone runs ahead. */
+  fast: number;
   /** Cards sorted by what the phone clocks claim. */
   cards: NightCard[];
   /** Card ids in true order. */
@@ -84,6 +86,7 @@ export function createChapter2(teamIndex: number, seed: number): Chapter2State {
     t9Word,
     tapWord,
     grid,
+    fast,
     cards: [...night].sort((a, b) => a.shown - b.shown).map((n) => n.card),
     order: night.map((n) => n.card.id),
   };
@@ -115,9 +118,9 @@ export function viewChapter2(s: Chapter2State, reached: (step: Step) => boolean)
       : null,
     tap: reached('tap') ? { grid: s.grid, calls: tapCode(s.tapWord, s.grid), solved: reached('timeline') } : null,
     timeline: reached('timeline')
-      ? { cards: reached('done') ? s.order.map((id) => s.cards.find((c) => c.id === id)!) : s.cards, solved: reached('done') }
+      ? { cards: reached('cassette') ? s.order.map((id) => s.cards.find((c) => c.id === id)!) : s.cards, solved: reached('cassette') }
       : null,
-    reveal: reached('done') ? DRAFT : null,
+    reveal: reached('cassette') ? DRAFT : null,
   };
 }
 
@@ -158,7 +161,7 @@ export function actChapter2(team: { step: Step; night: Chapter2State }, a: Recor
       if (order.length !== s.order.length || !s.order.every((id, i) => order[i] === id)) {
         return wrong('الترتيب ده مستحيل يكون حصل.');
       }
-      team.step = 'done';
+      team.step = 'cassette';
       return {
         correct: true,
         note: 'ظهرت مسودة عمرها ما اتبعتت.',

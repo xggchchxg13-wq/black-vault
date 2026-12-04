@@ -8,10 +8,12 @@ import { Phones } from './Phones.tsx';
 import { PinBook } from './PinBook.tsx';
 import { Shelf } from './Shelf.tsx';
 import { sound } from './sound.ts';
+import { Tapes } from './Tapes.tsx';
 import arcade from '../assets/arcade.webp';
 import shop from '../assets/shop.webp';
 import './game.css';
 import './chapter2.css';
+import './chapter3.css';
 
 // The Handler's recorded briefing. Optional: the intro shows its text alone until the file exists.
 const briefingAudio = Object.values(
@@ -70,6 +72,7 @@ export default function BlackVaultGame({ view: raw, send }: ScenarioClientProps)
   const [note, setNote] = useState<{ id: number; text: string; ok: boolean } | null>(null);
   const [entered, enter] = useSeen('bv.ch1.entered');
   const [tookPhones, takePhones] = useSeen('bv.ch2.started');
+  const [foundTapes, findTapes] = useSeen('bv.ch3.started');
 
   useEffect(() => {
     if (!note) return;
@@ -102,8 +105,10 @@ export default function BlackVaultGame({ view: raw, send }: ScenarioClientProps)
       <div className="bv-game">
         {view.step === 'tags' && !tookPhones ? (
           <OpenDrawer journal={view.drawer.journal} onTake={takePhones} />
+        ) : view.cassette && (view.step !== 'cassette' || foundTapes) ? (
+          <Tapes view={view} act={act} />
         ) : (
-          <Phones view={view} act={act} />
+          <Phones view={view} act={act} onNext={findTapes} />
         )}
         {note && (
           <p key={note.id} className={note.ok ? 'toast toast-fixed' : 'toast toast-fixed toast-wrong'} role="status">

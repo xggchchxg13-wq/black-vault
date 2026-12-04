@@ -1,0 +1,237 @@
+/* Hallmark · v2 · direction: custom, extends the scenario theme in tokens.css · shape: app screen · posture: restrained · nav: platform team bar · footer: none during play · hero: the tape deck */
+/* Chapter 3: the tapes. Uses the flowing desk from chapter 2. */
+.index-card {
+  max-width: 28rem;
+}
+
+.legend {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 16px 24px;
+  border: 2px solid var(--brass-dark);
+  border-radius: var(--radius-2);
+  background: var(--bg-raise);
+  list-style: none;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.shape {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+
+.cassettes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cassette {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding: 12px;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-2);
+  background: var(--book-black);
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 160ms var(--ease);
+}
+
+.cassette:hover {
+  transform: translateY(-2px);
+}
+
+.cassette:active {
+  transform: translateY(1px);
+}
+
+.cassette-held {
+  border-color: var(--accent);
+}
+
+.cassette-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 8px;
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-size: 0.875rem;
+}
+
+.reels {
+  height: 28px;
+  background: radial-gradient(circle, var(--bg-sunk) 0 5px, var(--ink-faint) 6px 10px, transparent 11px) 0 0 / 50% 100%;
+}
+
+.splice {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+  margin: 0;
+  padding: 12px 0;
+  list-style: none;
+}
+
+.piece {
+  display: block;
+  width: 100%;
+  height: 160px;
+  padding: 0;
+  border: 2px solid var(--brass-dark);
+  border-radius: 4px;
+  background: var(--bg-sunk);
+  cursor: pointer;
+  transition: transform 160ms var(--ease);
+}
+
+.piece svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.piece polyline,
+.scope polyline {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.scope polyline {
+  stroke: var(--lcd-ink);
+}
+
+.piece-held {
+  border-color: var(--stamp);
+  transform: translateY(-8px);
+}
+
+.piece:active {
+  transform: translateY(1px);
+}
+
+.deck {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: start;
+  gap: 24px;
+  width: 100%;
+}
+
+.scope {
+  width: min(100%, 22rem);
+}
+
+.scope svg {
+  width: 100%;
+}
+
+.scope meter {
+  width: 100%;
+}
+
+.controls {
+  display: grid;
+  gap: 16px;
+  width: min(100%, 24rem);
+}
+
+.controls label {
+  display: grid;
+  gap: 4px;
+}
+
+.controls input[type='range'] {
+  width: 100%;
+  min-height: 44px;
+  accent-color: var(--accent);
+}
+
+.tones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  max-width: 24rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tones li {
+  display: grid;
+  padding: 4px 8px;
+  border: 1px solid var(--lcd-ink);
+}
+
+.chart {
+  border-collapse: collapse;
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-family: var(--font-mono);
+}
+
+.chart caption {
+  padding: 8px;
+  color: var(--ink-dim);
+  font-size: 0.8rem;
+}
+
+.chart th,
+.chart td {
+  min-width: 56px;
+  padding: 8px;
+  border: 1px solid var(--brass-dark);
+  text-align: center;
+}
+
+.transcript {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 40rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.transcript li {
+  display: grid;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 4px;
+  background: var(--bg-raise);
+}
+
+@media (max-width: 560px) {
+  .cassettes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cassette,
+  .piece {
+    transition: none;
+  }
+}

@@ -1,6 +1,6 @@
 // Types shared by the server and client halves of BLACK VAULT. Types only: no data, no answers.
 
-export type Step = 'cipher' | 'collate' | 'shelf' | 'drawer' | 'tags' | 'alarm' | 't9' | 'tap' | 'timeline' | 'done';
+export type Step = 'cipher' | 'collate' | 'shelf' | 'drawer' | 'tags' | 'alarm' | 't9' | 'tap' | 'timeline' | 'cassette' | 'splice' | 'deck' | 'number' | 'done';
 
 export type Owner = 'watchmaker' | 'chemist' | 'silent' | 'bookbinder';
 /** The physical mark left on a phone. */
@@ -22,6 +22,22 @@ export interface NightCard {
 }
 
 export type BookColor = 'green' | 'black' | 'brown' | 'white' | 'olive' | 'red';
+
+export type Shape = 'triangle' | 'square' | 'circle' | 'cross';
+
+export interface Cassette {
+  id: string;
+  /** Day.month, 1995. */
+  date: string;
+  side: 'A' | 'B';
+  shape: Shape;
+}
+
+export interface TapePiece {
+  id: string;
+  /** Wave heights 0..100 from the left edge to the right edge. */
+  points: number[];
+}
 
 export interface Strip {
   id: string;
@@ -57,6 +73,11 @@ export interface BlackVaultView {
   tap: { grid: string; calls: number[]; solved: boolean } | null;
   timeline: { cards: NightCard[]; solved: boolean } | null;
   reveal: string | null;
+  cassette: { cassettes: Cassette[]; card: string[]; legend: { shape: Shape; who: Owner }[]; solved: boolean } | null;
+  splice: { pieces: TapePiece[]; solved: boolean } | null;
+  deck: { headHz: number; reversed: boolean; hiss: number; solved: boolean } | null;
+  dialled: { tones: [number, number][]; solved: boolean } | null;
+  meeting: { who: 'mansour' | 'handler'; file: string; text: string }[] | null;
 }
 
 export type BlackVaultAction =
@@ -68,4 +89,8 @@ export type BlackVaultAction =
   | { type: 'pin'; pin: string }
   | { type: 't9'; word: string }
   | { type: 'tap'; word: string }
-  | { type: 'timeline'; order: string[] };
+  | { type: 'timeline'; order: string[] }
+  | { type: 'cassette'; id: string }
+  | { type: 'splice'; order: string[] }
+  | { type: 'deck'; speed: number; reversed: boolean; hiss: number }
+  | { type: 'number'; number: string };

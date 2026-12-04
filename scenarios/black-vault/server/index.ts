@@ -3,6 +3,7 @@ import type { ActionOutcome, ScenarioServer } from '@bv/engine';
 import type { BlackVaultView, BookColor, BookPage, ShelfBook, Step, Strip } from '../shared.ts';
 import { BOOK_TITLE, CIPHERS, COLLATIONS, JOURNAL_1, PAGES, SHIFTS, WORDS } from './content.ts';
 import { actChapter2, createChapter2, viewChapter2, type Chapter2State } from './chapter2.ts';
+import { actChapter3, createChapter3, viewChapter3, type Chapter3State } from './chapter3.ts';
 import { pick, rng, shuffled, type Rng } from './random.ts';
 
 const COLORS: BookColor[] = ['green', 'black', 'brown', 'white', 'olive', 'red'];
@@ -21,6 +22,7 @@ export interface TeamState {
   drawerWord: string;
   pages: BookPage[];
   night: Chapter2State;
+  tapes: Chapter3State;
 }
 
 export function caesar(text: string, shift: number): string {
@@ -79,6 +81,7 @@ function createTeam({ teamIndex, seed }: { teamIndex: number; seed: number }): T
   const collation = shuffled(COLLATIONS, room)[teamIndex % COLLATIONS.length]!;
   const drawerWord = shuffled(WORDS, room)[teamIndex % WORDS.length]!;
 
+  const night = createChapter2(teamIndex, seed);
   const r = rng(seed + (teamIndex + 1) * 7919);
   const glyphs = `${collation.color.toUpperCase().padEnd(5, ' ')}·S${collation.shelf}`.replace(/ /g, '·').slice(0, 8);
   const ids = shuffled(['k', 'm', 'p', 'r', 't', 'v', 'x', 'z'], r);
@@ -102,11 +105,12 @@ function createTeam({ teamIndex, seed }: { teamIndex: number; seed: number }): T
     foundBook: null,
     drawerWord,
     pages,
-    night: createChapter2(teamIndex, seed),
+    night,
+    tapes: createChapter3(teamIndex, seed, night.fast),
   };
 }
 
-const ORDER: Step[] = ['cipher', 'collate', 'shelf', 'drawer', 'tags', 'alarm', 't9', 'tap', 'timeline', 'done'];
+const ORDER: Step[] = ['cipher', 'collate', 'shelf', 'drawer', 'tags', 'alarm', 't9', 'tap', 'timeline', 'cassette', 'splice', 'deck', 'number', 'done'];
 const reached = (s: TeamState, step: Step) => ORDER.indexOf(s.step) >= ORDER.indexOf(step);
 
 function view(s: TeamState): BlackVaultView {
@@ -127,6 +131,7 @@ function view(s: TeamState): BlackVaultView {
     book: s.foundBook ? { title: BOOK_TITLE, pages: s.pages } : null,
     drawer: reached(s, 'tags') ? { journal: JOURNAL_1 } : null,
     ...viewChapter2(s.night, (step) => reached(s, step)),
+    ...viewChapter3(s.tapes, (step) => reached(s, step)),
   };
 }
 
@@ -173,7 +178,7 @@ function act(s: TeamState, raw: unknown): ActionOutcome {
       };
 
     default:
-      return actChapter2(s, a);
+      return ['cassette', 'splice', 'deck', 'number'].includes(String(a.type)) ? actChapter3(s, a) : actChapter2(s, a);
   }
 }
 
@@ -250,7 +255,39 @@ const PROGRESS: Record<Step, { label: string; hints: string[] }> = {
       'اطرحوا الفرق من رسايل الاتنين دول بس، وبعدين رتّبوا.',
     ],
   },
-  done: { label: 'خلّصوا الفصل 2', hints: [] },
+  cassette: {
+    label: 'الفصل 3: أنهي شريط',
+    hints: [
+      'كارت الفهرسة بيوصف الشريط: تاريخ ووش وعلامة.',
+      'رقم الدقايق موجود في رسالة الساعاتي في ليلة المخزن. ارجعوا بيه أيام من ٢ نوفمبر (أكتوبر ٣١ يوم).',
+      'العلامة: شوفوا الكارت بيوصف مين، وبعدين علامته من على غطا الصندوق.',
+    ],
+  },
+  splice: {
+    label: 'الفصل 3: لحم الشريط',
+    hints: [
+      'كل حتة ليها بداية ونهاية على ارتفاع معين.',
+      'نهاية كل حتة لازم تبقى على نفس ارتفاع بداية اللي بعدها.',
+      'دوّروا على الحتة اللي بدايتها مش نهاية أي حتة تانية. دي الأولى.',
+    ],
+  },
+  deck: {
+    label: 'الفصل 3: تنضيف الصوت',
+    hints: [
+      'لو شاشة الشريط NO SIGNAL، غيّروا الاتجاه.',
+      'حرّكوا SPEED لحد ما رقم الشريط يبقى 440 زي الشوكة الرنانة (أو أقرب حاجة).',
+      'بعدها حرّكوا TONE لحد ما مقياس الوشّ ينزل للصفر.',
+    ],
+  },
+  number: {
+    label: 'الفصل 3: الرقم اللي اتطلب',
+    hints: [
+      'كل زرار في التليفون بيطلّع ترددين مع بعض.',
+      'في الجدول: الرقم الصغير هو الصف، والرقم الكبير هو العمود.',
+      'اقروا النغمات من الشمال لليمين، كل نغمة رقم.',
+    ],
+  },
+  done: { label: 'خلّصوا الفصل 3', hints: [] },
 };
 
 export const blackVault: ScenarioServer<TeamState> = {

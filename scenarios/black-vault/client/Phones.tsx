@@ -30,7 +30,7 @@ function Voice({ who, autoPlay }: { who: Owner; autoPlay?: boolean }) {
 
 type Act = (action: BlackVaultAction) => void;
 
-export function Phones({ view, act }: { view: BlackVaultView; act: Act }) {
+export function Phones({ view, act, onNext }: { view: BlackVaultView; act: Act; onNext: () => void }) {
   const { phones, alarm, t9, tap, timeline, reveal } = view;
   const [picked, setPicked] = useState<Record<string, Owner>>({});
   if (!phones) return null;
@@ -133,11 +133,16 @@ export function Phones({ view, act }: { view: BlackVaultView; act: Act }) {
             <p className="draft-text">{reveal}</p>
           </article>
           <Voice who="bookbinder" autoPlay />
-          <p className="chapter-end">خلصتوا الفصل التاني. الفصل التالت لسه بيتبني.</p>
+          <div className="chapter-end">
+            <p>خلصتوا الفصل التاني.</p>
+            <button type="button" className="btn btn-primary" onClick={onNext}>
+              ورا الرف فيه حاجة. دوّروا.
+            </button>
+          </div>
         </>
       )}
 
-      {(view.step === 'tap' || view.step === 'timeline' || view.step === 'done') && (
+      {(view.step === 'tap' || view.step === 'timeline' || view.step === 'cassette') && (
         <details className="replay">
           <summary>الرسايل الصوتية القديمة</summary>
           <Voice who="watchmaker" />

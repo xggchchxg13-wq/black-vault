@@ -15,6 +15,13 @@ const solve = {
   tap: (s: TeamState) => ({ type: 'tap', word: s.night.tapWord }),
   timeline: (s: TeamState) => ({ type: 'timeline', order: s.night.order }),
 };
+const tapes = {
+  cassette: (s: TeamState) => ({ type: 'cassette', id: s.tapes.target }),
+  splice: (s: TeamState) => ({ type: 'splice', order: s.tapes.order }),
+  deck: (s: TeamState) => ({ type: 'deck', speed: s.tapes.speed, reversed: s.tapes.reversed, hiss: s.tapes.hiss }),
+  number: (s: TeamState) => ({ type: 'number', number: s.tapes.number }),
+};
+const chapter3 = [tapes.cassette, tapes.splice, tapes.deck, tapes.number];
 const chapter1 = [solve.cipher, solve.collate, solve.pickBook, solve.unlock];
 const chapter2 = [solve.tags, solve.pin, solve.t9, solve.tap, solve.timeline];
 
@@ -39,6 +46,21 @@ test('every team in a room gets different answers, and pinholes spell the drawer
       const read = [...tapWord].map((_, i) => grid[(calls[2 * i]! - 1) * 5 + calls[2 * i + 1]! - 1]).join('');
       assert.equal(read, tapWord);
       assert.notDeepEqual(cards.map((c) => c.id), order);
+      // The card must single out one cassette, dated by the watchmaker's offset, and the splice must have one solution.
+      const { cassettes, target, card, legend, pieces, order: splice, number } = t.tapes;
+      assert.equal(new Set(cassettes.map((c) => `${c.date}${c.side}${c.shape}`)).size, 8);
+      const found = cassettes.find((c) => c.id === target)!;
+      const day = 33 - t.night.fast;
+      assert.equal(found.date, `${day}.10`);
+      assert.ok(card[2]!.includes(found.side));
+      assert.equal(legend.length, 4);
+      const joined = splice.map((id) => pieces.find((p) => p.id === id)!.points);
+      joined.slice(1).forEach((p, i) => assert.equal(p[0], joined[i]!.at(-1)));
+      assert.equal(new Set([joined[0]![0], ...joined.map((p) => p.at(-1))]).size, 8);
+      assert.match(number, /^\d{7}$/);
+    }
+    for (const key of ['speed', 'hiss', 'number'] as const) {
+      assert.equal(new Set(teams.map((t) => t.tapes[key])).size, 6, `${key} repeats for seed ${seed}`);
     }
   }
 });
@@ -52,7 +74,7 @@ test('views never leak what is not unlocked, or any answer', () => {
   assert.ok(!json.includes(s.targetBook));
   assert.deepEqual(
     Object.entries(first as object).filter(([, v]) => v === null).map(([k]) => k),
-    ['collate', 'shelf', 'book', 'drawer', 'phones', 'alarm', 't9', 'tap', 'timeline', 'reveal'],
+    ['collate', 'shelf', 'book', 'drawer', 'phones', 'alarm', 't9', 'tap', 'timeline', 'reveal', 'cassette', 'splice', 'deck', 'dialled', 'meeting'],
   );
   for (const step of chapter1) blackVault.act(s, step(s));
   const tagging = blackVault.view(s) as BlackVaultView;
@@ -91,6 +113,11 @@ test('steps cannot be skipped; wrong answers trigger a cooldown; the last lock c
   for (const step of chapter2) assert.equal(store.act(room, 't1', step(a)).correct, true);
   assert.equal(room.teams[0]!.chapter, 2);
   assert.equal(room.teams[0]!.pager.length, 3);
+  assert.equal(store.act(room, 't1', tapes.number(a)).correct, false, 'chapter 3 cannot be skipped');
+  now += 5000;
+  for (const step of chapter3) assert.equal(store.act(room, 't1', step(a)).correct, true);
+  assert.equal(room.teams[0]!.chapter, 3);
+  assert.equal(room.teams[0]!.pager.length, 4);
 });
 
 test('rooms survive a restart', () => {
