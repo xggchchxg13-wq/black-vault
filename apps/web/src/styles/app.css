@@ -1182,3 +1182,10 @@
     display: none;
   }
 }
+
+.install-help {
+  flex-basis: 100%;
+  text-align: center;
+  color: var(--ink-dim);
+  font-size: var(--step--1);
+}

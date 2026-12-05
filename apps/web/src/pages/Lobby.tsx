@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { catalog } from '@bv/catalog';
 import { PLATFORM_NAME } from '../components/Brand.tsx';
+import { InstallApp } from '../components/InstallApp.tsx';
 import { ScenarioCard } from '../components/ScenarioCard.tsx';
 import logo from '../assets/logo.webp';
 
@@ -14,6 +15,7 @@ export function Lobby() {
         <Link to="/join" className="btn btn-ghost btn-sm">
           معاك كود؟ ادخل الروم
         </Link>
+        <InstallApp />
       </header>
 
       <main className="container">
