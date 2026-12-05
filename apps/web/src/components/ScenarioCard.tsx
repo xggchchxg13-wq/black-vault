@@ -29,18 +29,14 @@ export function ScenarioCard({ scenario, featured = false }: Props) {
       </div>
 
       <div className="card-body">
-        {playable ? (
-          <p className="card-state card-state-open">متاحة دلوقتي</p>
-        ) : (
-          <p className="card-state card-state-locked">COMING SOON</p>
-        )}
+        {playable && <p className="card-state card-state-open">متاحة دلوقتي</p>}
 
         <h2 id={titleId} className="card-title">
           {scenario.title}
         </h2>
-        <p className="card-tagline">{scenario.tagline}</p>
+        {playable && <p className="card-tagline">{scenario.tagline}</p>}
 
-        {scenario.facts.length > 0 && (
+        {playable && scenario.facts.length > 0 && (
           <ul className="card-facts" aria-label="عن القضية">
             {scenario.facts.map((f) => (
               <li key={f}>{f}</li>
@@ -57,7 +53,7 @@ export function ScenarioCard({ scenario, featured = false }: Props) {
       </div>
 
       {!playable && (
-        <div className="card-lock" aria-hidden="true">
+        <div className="card-lock" role="img" aria-label="مقفولة">
           <LockIcon size={34} />
         </div>
       )}

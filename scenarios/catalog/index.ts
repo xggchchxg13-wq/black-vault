@@ -6,12 +6,12 @@ import { meta as blackVault } from '@bv/scenario-black-vault/meta';
  * To add a scenario: create scenarios/<id>/ with a meta.ts, then add it here.
  * Coming-soon entries are metadata only: they have no game module and can never start a room.
  */
-const comingSoon = (id: string, title: string, tagline: string, facts: string[]): ScenarioMeta => ({
+const comingSoon = (id: string, title: string): ScenarioMeta => ({
   id,
   status: 'coming_soon',
   title,
-  tagline,
-  facts,
+  tagline: '',
+  facts: [],
   chapterCount: 0,
   teams: { min: 0, max: 0 },
   teamSlots: [],
@@ -19,8 +19,8 @@ const comingSoon = (id: string, title: string, tagline: string, facts: string[])
 
 export const catalog: ScenarioMeta[] = [
   blackVault,
-  comingSoon('case-02', 'CASE 02', 'جريمة في بيت مقفول من جوه، وكل اللي كانوا فيه عندهم سبب.', ['تحقيق جنائي']),
-  comingSoon('case-03', 'CASE 03', 'مكتبة قديمة، ومخطوطة ناقصة صفحة واحدة.', ['لغز تاريخي']),
+  comingSoon('case-02', 'CASE 02'),
+  comingSoon('case-03', 'CASE 03'),
 ];
 
 export function findScenario(id: string): ScenarioMeta | undefined {

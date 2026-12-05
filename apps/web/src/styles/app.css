@@ -204,10 +204,6 @@
   color: var(--accent);
 }
 
-.card-state-locked {
-  color: var(--ink-dim);
-}
-
 .card-title {
   font-family: var(--font-display);
   font-weight: 800;
