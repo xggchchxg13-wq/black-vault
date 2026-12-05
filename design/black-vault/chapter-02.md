@@ -1,6 +1,6 @@
 # Chapter 2 — الموبايلات الأربعة — v1.0 (approved, built)
 
-**Story clock:** 02:40 → 03:20 · **Target:** 15–20 min · **Role:** reconstruct the night of 1995; the doubt about الناظر grows.
+**Story clock:** 02:40 → 03:20 · **Target:** 15–20 min · **Role:** reconstruct the night of 1995; the doubt about القائد grows.
 
 ## Puzzle chain
 
@@ -24,7 +24,7 @@ Variant: word and grid keyword.
 All messages become cards. Phone clocks disagree: الساعاتي's is deliberately 7 minutes fast, الكيميائي's is still on summer time. Evidence of each offset is inside the messages. Drag the cards into true order. Server validates the order.
 Variant: offsets and message times.
 
-**Reveal:** once ordered, الصامت's final unsent draft appears: "الناظر بس اللي كان عارف إحنا فين."
+**Reveal:** once ordered, الصامت's final unsent draft appears: "القائد بس اللي كان عارف إحنا فين."
 Pager: "الأرشيف: التليفونات دي متلاعب فيها. اقفلوها وابعتوهالي."
 
 ## Server rules

@@ -128,7 +128,7 @@ export function HostPanel() {
                       الفصل {t.chapter} من {room.chapterCount}
                     </span>
                     <span>هنتات {t.hintsUsed}</span>
-                    {t.finishedAtMs != null && <span className="mono">{formatClock(t.finishedAtMs)}</span>}
+                    {t.finishedAtMs != null && <span className="mono">{t.lost ? 'خسرت' : formatClock(t.finishedAtMs)}</span>}
                   </p>
                   {(room.status === 'running' || room.status === 'paused') && (
                     <HostTeamLive data={monitor.find((m) => m.teamId === t.id)} elapsed={elapsed} />

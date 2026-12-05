@@ -499,3 +499,10 @@
   font-family: var(--font-body);
   letter-spacing: normal;
 }
+
+.film {
+  width: min(100%, 56rem);
+  aspect-ratio: 16 / 9;
+  background: var(--bg-sunk);
+  border-radius: var(--radius-2);
+}

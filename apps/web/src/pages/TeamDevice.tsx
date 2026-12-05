@@ -7,7 +7,7 @@ import { clients } from '@bv/catalog/clients';
 import { Pager } from '../components/Pager.tsx';
 import { errorText, request } from '../lib/socket.ts';
 import { RoomFrame } from '../components/RoomFrame.tsx';
-import { formatClock, ranking, statusText } from '../lib/format.ts';
+import { formatClock, teamScore, ranking, statusText } from '../lib/format.ts';
 import { useElapsed, useRoom } from '../lib/useRoom.ts';
 
 /**
@@ -116,14 +116,14 @@ export function TeamDevice() {
 
           {room.status === 'finished' && (
             <section className="container stage" aria-labelledby="res-h">
-              <h1 id="res-h">{room.winnerTeamId === team.id ? 'إنتو الفريق الكسبان.' : 'العملية انتهت.'}</h1>
+              <h1 id="res-h">{team.lost ? 'خسرتوا.' : room.winnerTeamId === team.id ? 'مبروك، إنتو الفريق الكسبان.' : 'العملية انتهت.'}</h1>
               <ol className="results">
                 {ranking(room).map((t) => (
                   <li key={t.id} style={{ ['--team' as string]: t.color }}>
                     <span className="team-swatch" aria-hidden="true" />
                     <span>{t.name}</span>
                     <span className="mono">
-                      {t.finishedAtMs != null ? formatClock(t.finishedAtMs) : `${t.chapter}/${room.chapterCount}`}
+                      {teamScore(t, room.chapterCount)}
                     </span>
                   </li>
                 ))}

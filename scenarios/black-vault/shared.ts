@@ -115,7 +115,7 @@ export interface BlackVaultView {
   } | null;
   board: { claims: { id: string; text: string }[]; evidence: Evidence[]; solved: Record<string, string> | null } | null;
   vault: { riddle: string[]; open: boolean } | null;
-  ending: { to: 'handler' | 'director'; lines: string[] } | null;
+  ending: { to: 'handler' | 'director' | 'obeyed'; lines: string[] } | null;
 }
 
 export type BlackVaultAction =
@@ -140,4 +140,6 @@ export type BlackVaultAction =
   | { type: 'kill'; pid: string }
   | { type: 'board'; links: Record<string, string> }
   | { type: 'vault'; code: string }
-  | { type: 'send'; to: 'handler' | 'director' };
+  | { type: 'send'; to: 'handler' | 'director' }
+  /** Do what the Handler says during the trace: shut the computer down. */
+  | { type: 'obey' };

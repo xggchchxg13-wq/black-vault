@@ -179,13 +179,33 @@ test('steps cannot be skipped; wrong answers trigger a cooldown; the last lock c
   assert.equal(store.act(room, 't1', { type: 'send', to: 'director' }).correct, true);
   assert.equal(room.teams[0]!.chapter, 7);
   assert.equal(room.winnerTeamId, 't1');
-  // The other team finishes later but honestly; the first team had it right too, so it still wins.
+  // Handing the proof to the mole is a defeat, not a finish.
   now += 60_000;
   for (const step of [...chapter1, ...chapter2, ...chapter3, ...finish]) assert.equal(store.act(room, 't2', step(b)).correct, true);
   assert.equal(store.act(room, 't2', { type: 'send', to: 'handler' }).correct, true);
-  assert.ok(room.teams[1]!.finishedAtMs! >= 600_000);
+  assert.equal(room.teams[1]!.lost, true);
   assert.equal(room.winnerTeamId, 't1');
   assert.equal(room.status, 'finished');
+});
+
+test('shutting the computer down ends that team in defeat, and only during the trace', () => {
+  const store = new RoomStore();
+  const room = store.create('black-vault', 2);
+  store.claimTeam(room, 't1');
+  store.claimTeam(room, 't2');
+  store.start(room);
+  const team = room.teams[0]!;
+  assert.equal(store.act(room, 't1', { type: 'obey' }).correct, false);
+  // Jump the saved state straight to the trace.
+  (team.game as TeamState).step = 'trace';
+  team.cooldownUntil = 0;
+  assert.equal(store.act(room, 't1', { type: 'obey' }).correct, true);
+  assert.equal(team.lost, true);
+  assert.equal(room.winnerTeamId, null);
+  assert.equal(room.status, 'running');
+  const view = store.teamPrivate(room, 't1').view as BlackVaultView;
+  assert.equal(view.ending?.to, 'obeyed');
+  assert.equal(view.board, null);
 });
 
 test('rooms survive a restart', () => {

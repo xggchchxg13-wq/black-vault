@@ -6,7 +6,6 @@ import { sound } from './sound.ts';
 type Act = (action: BlackVaultAction) => void;
 
 export function Finale({ view, act }: { view: BlackVaultView; act: Act }) {
-  if (view.ending) return <Ending data={view.ending} />;
   if (view.vault) {
     return (
       <div className="desk">
@@ -121,7 +120,7 @@ function Vault({ riddle, act }: { riddle: string[]; act: Act }) {
 
 function Choice({ act }: { act: Act }) {
   const [to, setTo] = useState<'handler' | 'director' | null>(null);
-  const names = { handler: 'الناظر', director: 'مدير الأرشيف' };
+  const names = { handler: 'القائد', director: 'مدير الأرشيف' };
   return (
     <section className="night">
       <p className="station-note">
@@ -140,22 +139,5 @@ function Choice({ act }: { act: Act }) {
         </button>
       )}
     </section>
-  );
-}
-
-function Ending({ data }: { data: NonNullable<BlackVaultView['ending']> }) {
-  const good = data.to === 'director';
-  return (
-    <div className="desk">
-      <Scene name={good ? 'ending-true' : 'ending-dark'} alt={good ? 'فجر على القاهرة' : 'مكتب فاضي ومروحة شغالة في الضلمة'} />
-      <section className={good ? 'ending' : 'ending ending-dark'}>
-        <h2>{good ? 'الخزنة اتفتحت للي يستاهل.' : 'سلّمتوا المفتاح للخاين.'}</h2>
-        {data.lines.map((l) => (
-          <p key={l}>{l}</p>
-        ))}
-      </section>
-      <VoiceNote file={good ? 'director-end' : 'handler-dark'} label={good ? 'مكالمة من مدير الأرشيف' : 'رسالة من الناظر'} />
-      {good && <VoiceNote file="bookbinder-end" label="رسالة سابها الورّاق" auto={false} />}
-    </div>
   );
 }

@@ -44,8 +44,8 @@ export function Tapes({ view, act, onNext }: { view: BlackVaultView; act: Act; o
           </ol>
           {briefing && (
             <figure className="voice">
-              <figcaption>الرسالة اللي صحّتكم من النوم، بصوت الناظر:</figcaption>
-              <audio className="intro-audio" controls src={briefing} aria-label="رسالة الناظر الأولى" />
+              <figcaption>الرسالة اللي صحّتكم من النوم، بصوت القائد:</figcaption>
+              <audio className="intro-audio" controls src={briefing} aria-label="رسالة القائد الأولى" />
             </figure>
           )}
           <div className="chapter-end">

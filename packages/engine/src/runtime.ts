@@ -19,6 +19,8 @@ export interface ActionOutcome {
   chapterCompleted?: boolean;
   /** Added to the team's finish time if this action finishes the scenario. */
   penaltyMs?: number;
+  /** The team is out of the game: its run ends here and it cannot win. */
+  lost?: boolean;
   /** Story messages to deliver to this team's pager. */
   pager?: string[];
 }

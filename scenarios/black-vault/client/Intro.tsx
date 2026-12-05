@@ -23,10 +23,10 @@ export function Intro({ onEnter }: { onEnter: () => void }) {
         <img className="station-bg" src={arcade} alt="ممر في وسط البلد بالليل، ومحل واحد بابه نص مفتوح" />
         <div className="intro-text">
           <p className="intro-time">
-            القاهرة، 2:00 بالليل. الناظر بيكلمكم ({at + 1} من {PARTS.length})
+            القاهرة، 2:00 بالليل. القائد بيكلمكم ({at + 1} من {PARTS.length})
           </p>
           <p aria-live="polite">{PARTS[at]}</p>
-          {voice && <audio className="intro-audio" controls autoPlay src={voice} aria-label="رسالة الناظر الصوتية" />}
+          {voice && <audio className="intro-audio" controls autoPlay src={voice} aria-label="رسالة القائد الصوتية" />}
           <div className="book-controls">
             {at > 0 && (
               <button type="button" className="btn btn-ghost" onClick={() => setAt(at - 1)}>

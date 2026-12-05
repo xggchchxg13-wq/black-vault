@@ -6,7 +6,7 @@ const art = import.meta.glob<string>('../assets/{basement,terminal,board,vault,e
   query: '?url',
   import: 'default',
 });
-const voices = import.meta.glob<string>('../assets/{handler-interrupt,handler-dark,director-end,bookbinder-end}.mp3', {
+const voices = import.meta.glob<string>('../assets/{handler-interrupt,handler-dark,handler-obey,director-end,bookbinder-end}.mp3', {
   eager: true,
   query: '?url',
   import: 'default',

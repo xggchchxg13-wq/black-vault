@@ -13,12 +13,30 @@ export function Terminal({ view, act }: { view: BlackVaultView; act: Act }) {
       {view.step === 'trace' && (
         <>
           <p className="intrusion" role="alert">
-            الناظر على الخط: "اقفلوا الجهاز. إنتوا مش فاهمين إنتوا بتفتحوا إيه."
+            القائد على الخط: "اقفلوا الجهاز. إنتوا مش فاهمين إنتوا بتفتحوا إيه."
           </p>
           <VoiceNote file="handler-interrupt" label="صوت من السماعة" />
+          <ShutDown act={act} />
         </>
       )}
       {view.terminal ? <Shell data={view.terminal} act={act} /> : view.login && <Login memo={view.login.memo} act={act} />}
+    </div>
+  );
+}
+
+/** Obeying the Handler. Asks twice, because there is no way back. */
+function ShutDown({ act }: { act: Act }) {
+  const [asked, setAsked] = useState(false);
+  return (
+    <div className="book-controls">
+      <button type="button" className="btn btn-ghost" aria-expanded={asked} onClick={() => setAsked(!asked)}>
+        {asked ? 'لأ، سيبوه شغال' : 'اسمعوا كلامه'}
+      </button>
+      {asked && (
+        <button type="button" className="btn btn-primary" onClick={() => act({ type: 'obey' })}>
+          اقفلوا الجهاز، ومفيش رجوع
+        </button>
+      )}
     </div>
   );
 }

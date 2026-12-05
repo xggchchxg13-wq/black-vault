@@ -15,11 +15,18 @@ export function ranking(room: PublicRoom): PublicTeam[] {
   return room.teams
     .filter((t) => t.claimed)
     .sort((a, b) => {
+      if (a.lost !== b.lost) return a.lost ? 1 : -1;
       if (a.finishedAtMs != null && b.finishedAtMs != null) return a.finishedAtMs - b.finishedAtMs;
       if (a.finishedAtMs != null) return -1;
       if (b.finishedAtMs != null) return 1;
       return b.chapter - a.chapter || a.chapterAtMs - b.chapterAtMs;
     });
+}
+
+/** A team's line in a results list. */
+export function teamScore(t: PublicTeam, chapterCount: number): string {
+  if (t.lost) return 'خسرت';
+  return t.finishedAtMs != null ? formatClock(t.finishedAtMs) : `${t.chapter}/${chapterCount}`;
 }
 
 export const statusText: Record<PublicRoom['status'], string> = {

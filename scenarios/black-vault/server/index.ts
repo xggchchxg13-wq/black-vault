@@ -123,7 +123,7 @@ const ORDER: Step[] = ['cipher', 'collate', 'shelf', 'drawer', 'tags', 'alarm', 
 /** Which module handles the actions of each later chapter. */
 const CHAPTER3 = ['cassette', 'splice', 'deck', 'number'];
 const CHAPTER4 = ['pickup', 'door', 'power'];
-const FINALE = ['login', 'flag', 'kill', 'board', 'vault', 'send'];
+const FINALE = ['login', 'flag', 'kill', 'obey', 'board', 'vault', 'send'];
 const reached = (s: TeamState, step: Step) => ORDER.indexOf(s.step) >= ORDER.indexOf(step);
 
 function view(s: TeamState): BlackVaultView {
@@ -346,7 +346,7 @@ const PROGRESS: Record<Step, { label: string; hints: string[] }> = {
     ],
   },
   trace: {
-    label: 'الفصل 5: قطع جلسة الناظر',
+    label: 'الفصل 5: قطع جلسة القائد',
     hints: [
       'بصّوا على عمود EXT.',
       'خدوا آخر 3 أرقام من رقم الحساب.',

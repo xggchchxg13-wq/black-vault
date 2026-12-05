@@ -13,6 +13,7 @@ export interface Team {
   connected: boolean;
   chapter: number;
   finishedAtMs: number | null;
+  lost?: boolean;
   hintsUsed: number;
   chapterAtMs: number;
   /** Scenario-owned secret state. */
@@ -164,7 +165,8 @@ export class RoomStore {
       team.wrongOnStep = 0;
       team.cooldownUntil = 0;
     }
-    if (outcome.chapterCompleted) this.advance(room, team.id, outcome.penaltyMs);
+    if (outcome.lost) this.eliminate(room, team.id);
+    else if (outcome.chapterCompleted) this.advance(room, team.id, outcome.penaltyMs);
     return outcome;
   }
 
@@ -244,11 +246,26 @@ export class RoomStore {
     team.chapterAtMs = this.elapsed(room);
     if (team.chapter === room.scenario.chapterCount) {
       team.finishedAtMs = this.elapsed(room) + penaltyMs;
-      // A penalised finish can be overtaken, so the winner is whoever has the lowest finish time.
-      const finished = room.teams.filter((t) => t.finishedAtMs != null);
-      room.winnerTeamId = finished.reduce((a, b) => (b.finishedAtMs! < a.finishedAtMs! ? b : a)).id;
-      if (room.teams.filter((t) => t.deviceToken).every((t) => t.finishedAtMs != null)) this.end(room);
+      this.settle(room);
     }
+  }
+
+  /** A team's run ends in defeat. */
+  eliminate(room: Room, teamId: string) {
+    if (room.status !== 'running') throw new RoomError('wrong_status');
+    const team = this.team(room, teamId);
+    if (team.finishedAtMs != null) return;
+    team.lost = true;
+    team.finishedAtMs = this.elapsed(room);
+    this.settle(room);
+  }
+
+  /** The winner is the surviving finisher with the lowest time; the room ends when nobody is still playing. */
+  private settle(room: Room) {
+    // A penalised finish can be overtaken.
+    const winners = room.teams.filter((t) => t.finishedAtMs != null && !t.lost).sort((a, b) => a.finishedAtMs! - b.finishedAtMs!);
+    room.winnerTeamId = winners[0]?.id ?? null;
+    if (room.teams.filter((t) => t.deviceToken).every((t) => t.finishedAtMs != null)) this.end(room);
   }
 
   elapsed(room: Room): number {
@@ -271,6 +288,7 @@ export class RoomStore {
         connected: t.connected,
         chapter: t.chapter,
         finishedAtMs: t.finishedAtMs,
+        lost: !!t.lost,
         hintsUsed: t.hintsUsed,
         chapterAtMs: t.chapterAtMs,
       })),

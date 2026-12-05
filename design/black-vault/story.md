@@ -6,7 +6,7 @@
 | # | Decision | Choice |
 |---|---|---|
 | Setting | Cairo, autumn 1997 (downtown, Azbakeya book market, Alexandria port). The agency itself is fictional. | 1-A |
-| Twist | The handler "الناظر" is the mole; the players are being used by him. | 2-A |
+| Twist | The handler "القائد" is the mole; the players are being used by him. | 2-A |
 | Endings | Two endings decided by the final choice (send to Handler = dark ending + penalty / expose him = true ending). | 3-B |
 | Play setup | All players in the same physical place, sitting near each other. | — |
 | Devices | ONE device per team (laptop or tablet), the whole team plays together on it. No per-player phones. UI must work with mouse AND touch. | 4 (revised) |
@@ -20,7 +20,7 @@
 - **منصور** — the biggest antiquities & arms smuggler working the port.
 
 ## Characters
-- **الناظر (The Handler)** — the cell's handler and the briefing voice. Secretly sells agents to Mansour. Antagonist hiding in plain sight.
+- **القائد (The Handler)** — the cell's handler and the briefing voice. Secretly sells agents to Mansour. Antagonist hiding in plain sight.
 - **Cell "سين-4"** (planted 1993):
   - **الورّاق** — cover: old-book restorer with a small downtown shop. Methodical, loves puzzles. Built the Black Vault. Missing.
   - **الساعاتي** — locks & timing expert. Killed 1995.

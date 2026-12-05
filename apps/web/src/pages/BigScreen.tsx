@@ -4,7 +4,7 @@ import { normalizeCode } from '@bv/engine';
 import { findScenario } from '@bv/catalog';
 import { covers } from '@bv/catalog/covers';
 import { RoomFrame } from '../components/RoomFrame.tsx';
-import { formatClock, joinUrl, ranking } from '../lib/format.ts';
+import { formatClock, teamScore, joinUrl, ranking } from '../lib/format.ts';
 import { useElapsed, useLanHost, useRoom } from '../lib/useRoom.ts';
 
 /** Projector view for the whole room: join code before the game, the live race during it, the podium after. No answers ever. */
@@ -70,7 +70,7 @@ export function BigScreen() {
                       ))}
                     </div>
                     <p className="lane-count mono">
-                      {t.finishedAtMs != null ? formatClock(t.finishedAtMs) : `${t.chapter}/${room.chapterCount}`}
+                      {teamScore(t, room.chapterCount)}
                     </p>
                   </div>
                 ))}
@@ -87,7 +87,7 @@ export function BigScreen() {
                     <span className="podium-rank mono">{i + 1}</span>
                     <span className="podium-name">{t.name}</span>
                     <span className="mono">
-                      {t.finishedAtMs != null ? formatClock(t.finishedAtMs) : `${t.chapter}/${room.chapterCount}`}
+                      {teamScore(t, room.chapterCount)}
                     </span>
                   </li>
                 ))}
@@ -113,12 +113,13 @@ function useChapterAnnouncements(room: ReturnType<typeof useRoom>['room']) {
     if (!room) return;
     for (const t of room.teams) {
       const before = prev.current.get(t.id);
-      if (before != null && t.chapter > before) {
+      if (before != null && (t.chapter > before || (t.lost && before >= 0))) {
         const text =
-          t.finishedAtMs != null ? `${t.name} خلّصت القضية.` : `${t.name} عدّت الفصل ${t.chapter}.`;
+          t.lost ? `${t.name} خسرت.` : t.finishedAtMs != null ? `${t.name} خلّصت القضية.` : `${t.name} عدّت الفصل ${t.chapter}.`;
         setMsg({ id: Date.now(), text });
       }
-      prev.current.set(t.id, t.chapter);
+      // -1 marks a defeat that has already been announced.
+      prev.current.set(t.id, t.lost ? -1 : t.chapter);
     }
   }, [room]);
 

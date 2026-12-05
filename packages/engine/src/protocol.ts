@@ -18,6 +18,8 @@ export interface PublicTeam {
   chapter: number;
   /** Elapsed game ms when the team finished, if it did. */
   finishedAtMs: number | null;
+  /** The team's run ended in defeat; finishedAtMs is when. */
+  lost: boolean;
   hintsUsed: number;
   /** Elapsed game time when the latest chapter was cleared; breaks ties in the ranking. */
   chapterAtMs: number;

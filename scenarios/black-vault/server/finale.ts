@@ -3,9 +3,6 @@ import type { ActionOutcome } from '@bv/engine';
 import type { BlackVaultView, Evidence, Step, Transfer } from '../shared.ts';
 import { rng, shuffled } from './random.ts';
 
-/** Time added to a team's finish for handing the proof to the mole. */
-export const BETRAYAL_PENALTY_MS = 10 * 60 * 1000;
-
 export interface FinaleInput {
   drawerWord: string;
   fast: number;
@@ -24,7 +21,8 @@ export interface FinaleState {
   evidence: Evidence[];
   links: Record<string, string>;
   code: string;
-  sentTo: 'handler' | 'director' | null;
+  /** How the run ended: where the fax went, or 'obeyed' if the team shut the computer down. */
+  sentTo: 'handler' | 'director' | 'obeyed' | null;
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -70,7 +68,7 @@ export function createFinale(teamIndex: number, seed: number, from: FinaleInput)
     { id: '', kind: 'BANK', text: `${refs[3]}: 250,000 from Mansour to account ${ledger.find((t) => t.ref === refs[3])!.to}.` },
     { id: '', kind: 'PHONE', text: 'الكيميائي: الميعاد اتغيّر ومحدش قالّي مين غيّره.', claim: 'changed' },
     { id: '', kind: 'PHONE', text: 'الساعاتي: أنا قدام المخزن. المكان هادي زيادة.' },
-    { id: '', kind: 'DRAFT', text: 'الصامت: الناظر بس اللي كان عارف إحنا فين.', claim: 'knew' },
+    { id: '', kind: 'DRAFT', text: 'الصامت: القائد بس اللي كان عارف إحنا فين.', claim: 'knew' },
     { id: '', kind: 'CALL', text: 'الصامت: رنّة واحدة للورّاق.' },
   ];
   const ids = shuffled(['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8'], r);
@@ -84,7 +82,7 @@ export function createFinale(teamIndex: number, seed: number, from: FinaleInput)
     sessions,
     mole: pids[0]!,
     claims: [
-      { id: 'met', text: 'الناظر قابل منصور بنفسه.' },
+      { id: 'met', text: 'القائد قابل منصور بنفسه.' },
       { id: 'paid', text: 'وقبض تمن الخلية.' },
       { id: 'changed', text: 'ميعاد المخزن اتغيّر من ورا الخلية.' },
       { id: 'knew', text: 'ومحدش غيره كان يعرف مكانهم.' },
@@ -99,20 +97,28 @@ export function createFinale(teamIndex: number, seed: number, from: FinaleInput)
 type FinaleView = Pick<BlackVaultView, 'login' | 'terminal' | 'board' | 'vault' | 'ending'>;
 
 const ENDINGS = {
+  obeyed: [
+    'قفلتوا الجهاز زي ما القائد أمر. الشاشة اسودّت، والنور قطع.',
+    'خطوات على السلم... وبعدها ولا صوت.',
+    'تم قتلكم.',
+  ],
   handler: [
-    'الفاكس راح للناظر. رد بكلمة واحدة: "شاطرين."',
-    'الساعة ٦ ما حصلش حاجة. الساعة ٦ وربع، أسماء كل العملا كانت عند منصور.',
-    'اتضافت على وقتكم ١٠ دقايق. والناظر لسه على مكتبه.',
+    'الفاكس راح للقائد. رد بكلمة واحدة: "شاطرين."',
+    'فجأة حد من ورا لبّسكم كيس أسود على وشكم.',
+    'تم قتلكم. والساعة ٦، أسماء كل العملا كانت عند منصور.',
   ],
   director: [
-    'الفاكس وصل لمدير الأرشيف قبل الساعة ٦.',
-    'الناظر اتقبض عليه وهو بيحرق ورق في مكتبه.',
+    'مبروك! الفاكس وصل لمدير الأرشيف قبل الساعة ٦.',
+    'القائد اتقبض عليه وهو بيحرق ورق في مكتبه.',
     'وعلى البيجر رسالة من رقم مقفول من سنتين: "كنت عارف إنكم هتسألوا. — الورّاق"',
   ],
 };
 
 export function viewFinale(s: FinaleState | undefined, reached: (step: Step) => boolean): FinaleView {
-  if (!s) return { login: null, terminal: null, board: null, vault: null, ending: null };
+  const none = { login: null, terminal: null, board: null, vault: null, ending: null };
+  if (!s) return none;
+  // A team that shut the computer down unlocked nothing past it.
+  if (s.sentTo === 'obeyed') return { ...none, ending: { to: s.sentTo, lines: ENDINGS.obeyed } };
   return {
     login: reached('login')
       ? { memo: ['كلمة السر = الكلمة اللي فتحت درجي،', 'وبعدها الدقايق اللي ساعة صاحبه كانت مقدّماها (رقمين).'] }
@@ -161,6 +167,11 @@ export function actFinale(team: { step: Step; finale: FinaleState }, a: Record<s
       if (a.pid !== s.mole) return wrong('قطعتوا جلسة غلط. هو لسه شايفكم.');
       team.step = 'board';
       return { correct: true, note: 'جلسته اتقطعت. رتّبوا القضية.', chapterCompleted: true };
+    case 'obey':
+      if (team.step !== 'trace') return stale;
+      s.sentTo = 'obeyed';
+      team.step = 'done';
+      return { correct: true, note: 'الجهاز اتقفل.', lost: true };
     case 'board': {
       if (team.step !== 'board') return stale;
       const given = (a.links && typeof a.links === 'object' ? a.links : {}) as Record<string, unknown>;
@@ -182,12 +193,9 @@ export function actFinale(team: { step: Step; finale: FinaleState }, a: Record<s
       if (team.step !== 'choice' || (a.to !== 'handler' && a.to !== 'director')) return stale;
       s.sentTo = a.to;
       team.step = 'done';
-      return {
-        correct: true,
-        note: 'الفاكس اتبعت.',
-        chapterCompleted: true,
-        penaltyMs: a.to === 'handler' ? BETRAYAL_PENALTY_MS : 0,
-      };
+      return a.to === 'handler'
+        ? { correct: true, note: 'الفاكس اتبعت.', lost: true }
+        : { correct: true, note: 'الفاكس اتبعت.', chapterCompleted: true };
     default:
       return stale;
   }

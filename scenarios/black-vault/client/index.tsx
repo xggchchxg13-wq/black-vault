@@ -5,6 +5,7 @@ import { Basement } from './Basement.tsx';
 import { CipherBench } from './CipherBench.tsx';
 import { Collation } from './Collation.tsx';
 import { DrawerLock, OpenDrawer } from './Drawer.tsx';
+import { Ending } from './Ending.tsx';
 import { Finale } from './Finale.tsx';
 import { Intro } from './Intro.tsx';
 import { Phones } from './Phones.tsx';
@@ -98,6 +99,15 @@ export default function BlackVaultGame({ view: raw, send }: ScenarioClientProps)
     const locked = (id === 'press' && !view.collate) || (id === 'shelf' && !view.shelf) || (id === 'drawer' && view.step !== 'drawer');
     if (locked) return say(LOCKED[id]!, false);
     setStation(id);
+  }
+
+  // An ending replaces everything, wherever the run stopped.
+  if (view.ending) {
+    return (
+      <div className="bv-game">
+        <Ending data={view.ending} />
+      </div>
+    );
   }
 
   if (view.drawer) {

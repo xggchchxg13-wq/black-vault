@@ -32,8 +32,8 @@ export const NIGHT: { from: Owner; text: string }[] = [
   { from: 'watchmaker', text: 'أنا قدام المخزن. المكان هادي زيادة عن اللزوم.' },
   { from: 'chemist', text: 'موبايلي لسه على التوقيت الصيفي، ما رجّعتوش الساعة اللي زادت. المهم: الميعاد اتغيّر ومحدش قالّي مين غيّره.' },
   { from: 'bookbinder', text: 'ما تدخلوش. العربيات دي مش بتاعتنا.' },
-  { from: 'silent', text: 'مكالمة صادرة للناظر. ما ردّش.' },
+  { from: 'silent', text: 'مكالمة صادرة للقائد. ما ردّش.' },
   { from: 'watchmaker', text: 'الباب بيتفتح من جوه.' },
 ];
 
-export const DRAFT = 'الناظر بس اللي كان عارف إحنا فين.';
+export const DRAFT = 'القائد بس اللي كان عارف إحنا فين.';

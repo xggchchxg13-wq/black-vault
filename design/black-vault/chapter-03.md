@@ -1,6 +1,6 @@
 # Chapter 3 — الشرايط (The Tapes) — v1.0 (approved, built)
 
-**Story clock:** 03:20 → 04:00 · **Target:** 15–20 min · **Role:** midpoint reveal: the man on Mansour's tape is الناظر.
+**Story clock:** 03:20 → 04:00 · **Target:** 15–20 min · **Role:** midpoint reveal: the man on Mansour's tape is القائد.
 
 ## Setting
 A hidden listening corner behind the shop shelves: a reel/cassette deck, headphones, a box of cassettes, a tuning fork, an old phone-exchange chart.
@@ -33,11 +33,11 @@ Validated: cassette, splice order, deck settings (with tolerance), account numbe
 ## Voice lines (ElevenLabs, Egyptian Arabic)
 Handler: same Meisam voice as the briefing. Mansour: a different, rough male voice.
 1. منصور: "اتأخرت. أنا ما بحبش أستنى."
-2. الناظر: "اللي معايا يستاهل الاستنى. المخزن، ليلة الخميس. كلهم هيكونوا هناك."
+2. القائد: "اللي معايا يستاهل الاستنى. المخزن، ليلة الخميس. كلهم هيكونوا هناك."
 3. منصور: "والتمن؟"
-4. الناظر: "على نفس الحساب. استنى، هتأكدلك من البنك."
+4. القائد: "على نفس الحساب. استنى، هتأكدلك من البنك."
 5. (dial tones are added by the game)
-6. الناظر: "وصل. والورّاق... سيبه ليا. أنا وبس."
+6. القائد: "وصل. والورّاق... سيبه ليا. أنا وبس."
 
 Files: `mansour-1`, `handler-2`, `mansour-3`, `handler-4`, `handler-6` (mp3).
 
