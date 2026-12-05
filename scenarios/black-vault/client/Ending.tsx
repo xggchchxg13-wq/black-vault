@@ -40,8 +40,8 @@ export function Ending({ data }: { data: NonNullable<BlackVaultView['ending']> }
           <p key={l}>{l}</p>
         ))}
       </section>
-      <VoiceNote file={end.voice} label={end.label} />
-      {good && <VoiceNote file="bookbinder-end" label="رسالة سابها الورّاق" auto={false} />}
+      {/* The films carry their own voices; the recording only fills in when there is no film. */}
+      {!film.length && <VoiceNote file={end.voice} label={end.label} />}
     </div>
   );
 }
