@@ -6,23 +6,18 @@ import { CipherBench } from './CipherBench.tsx';
 import { Collation } from './Collation.tsx';
 import { DrawerLock, OpenDrawer } from './Drawer.tsx';
 import { Finale } from './Finale.tsx';
+import { Intro } from './Intro.tsx';
 import { Phones } from './Phones.tsx';
 import { PinBook } from './PinBook.tsx';
 import { Shelf } from './Shelf.tsx';
 import { sound } from './sound.ts';
 import { Tapes } from './Tapes.tsx';
 import { Terminal } from './Terminal.tsx';
-import arcade from '../assets/arcade.webp';
 import shop from '../assets/shop.webp';
 import './game.css';
 import './chapter2.css';
 import './chapter3.css';
 import './late.css';
-
-// The Handler's recorded briefing. Optional: the intro shows its text alone until the file exists.
-const briefingAudio = Object.values(
-  import.meta.glob<string>('../assets/handler-briefing.mp3', { eager: true, query: '?url', import: 'default' }),
-)[0];
 
 type Station = 'bench' | 'press' | 'shelf' | 'book' | 'drawer' | 'radio' | 'calendar';
 
@@ -130,23 +125,7 @@ export default function BlackVaultGame({ view: raw, send }: ScenarioClientProps)
     );
   }
 
-  if (!entered && view.step === 'cipher') {
-    return (
-      <div className="bv-game">
-        <div className="bv-stage bv-intro">
-          <img className="station-bg" src={arcade} alt="ممر في وسط البلد بالليل، ومحل واحد بابه نص مفتوح" />
-          <div className="intro-text">
-            <p className="intro-time">القاهرة، 2:00 بالليل</p>
-            <p>"صحّيتكم من النوم عارف. مفيش وقت للاعتذار. الورّاق، واحد من رجالتنا، طلع خاين. اختفى، وساب وراه جهاز هيبعت أسماء كل عميل عندنا الساعة ستة الصبح. محله قدامكم، وكسرنا لكم القفل. الراجل ده بيحب الألغاز، فما تصدّقوش أي حاجة من أول نظرة. وأي حاجة تلاقوها، تبلّغوني أنا. أنا وبس."</p>
-            {briefingAudio && <audio className="intro-audio" controls autoPlay src={briefingAudio} aria-label="رسالة الناظر الصوتية" />}
-            <button type="button" className="btn btn-primary" onClick={enter}>
-              ادخلوا المحل
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  if (!entered && view.step === 'cipher') return <Intro onEnter={enter} />;
 
   const available = HOTSPOTS.filter((h) => h.id !== 'book' || view.book);
 

@@ -580,3 +580,26 @@
     transition: none;
   }
 }
+
+/* Narrow screens: the briefing sits under the picture so none of it is clipped. */
+@media (max-width: 700px) {
+  .bv-stage.bv-intro {
+    height: auto;
+    aspect-ratio: auto;
+    overflow: visible;
+  }
+
+  .bv-intro .station-bg {
+    position: static;
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+
+  .intro-text {
+    position: static;
+    width: 100%;
+    padding: 16px;
+    background: var(--bg);
+    font-size: 1rem;
+  }
+}
