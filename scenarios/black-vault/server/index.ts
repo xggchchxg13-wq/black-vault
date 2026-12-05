@@ -7,7 +7,7 @@ import { actChapter3, createChapter3, viewChapter3, type Chapter3State } from '.
 import { actChapter4, createChapter4, viewChapter4, type Chapter4State } from './chapter4.ts';
 import { actFinale, createFinale, viewFinale, type FinaleState } from './finale.ts';
 import { pick, rng, shuffled, type Rng } from './random.ts';
-import { autoSolve } from './solo.ts';
+import { autoSolve, soloAnswer } from './solo.ts';
 
 const COLORS: BookColor[] = ['green', 'black', 'brown', 'white', 'olive', 'red'];
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -341,17 +341,17 @@ const PROGRESS: Record<Step, { label: string; hints: string[] }> = {
   ledger: {
     label: 'الفصل 5: دفتر الحوالات',
     hints: [
-      'افتحوا NOTES.TXT واقروه كويس.',
-      'دوّروا على رقم الحساب اللي طلّعتوه من الشريط.',
-      'الحوالة الصح لنفس الحساب، وتاريخها اليوم اللي بعد تاريخ الكاسيت. اكتبوا flag وبعدها رقمها.',
+      'الورقة اللي جنب الشاشة فيها رقم الحساب وتاريخ الشريط.',
+      'دوّروا في عمود TO على الحساب ده.',
+      'من السطور اللي لنفس الحساب، اختاروا اللي تاريخه اليوم اللي بعد الشريط.',
     ],
   },
   trace: {
     label: 'الفصل 5: قطع جلسة الناظر',
     hints: [
-      'اكتبوا who علشان تشوفوا مين داخل.',
-      'الملاحظات بتقول رقم التحويلة بتاعته.',
-      'التحويلة = آخر 3 أرقام من الحساب. اكتبوا kill وبعدها الـ PID بتاعها.',
+      'بصّوا على عمود EXT.',
+      'خدوا آخر 3 أرقام من رقم الحساب.',
+      'اختاروا الجلسة اللي الـ EXT بتاعها هو الأرقام دي، واقطعوها.',
     ],
   },
   board: {
@@ -385,4 +385,5 @@ export const blackVault: ScenarioServer<TeamState> = {
   act,
   progress: (s) => ({ stepId: s.step, ...PROGRESS[s.step] }),
   autoSolve,
+  soloAnswer,
 };

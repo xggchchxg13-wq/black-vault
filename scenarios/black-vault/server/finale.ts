@@ -16,7 +16,6 @@ export interface FinaleInput {
 
 export interface FinaleState {
   password: string;
-  files: { name: string; lines: string[] }[];
   ledger: Transfer[];
   reference: string;
   sessions: { pid: string; user: string; ext: string; since: string }[];
@@ -80,20 +79,6 @@ export function createFinale(teamIndex: number, seed: number, from: FinaleInput)
 
   return {
     password: `${drawerWord}${pad(fast)}`,
-    files: [
-      {
-        name: 'README.TXT',
-        lines: ['ARCHIVE REMOTE NODE 3', 'Files: LEDGER.DAT  NOTES.TXT', 'Type: cat <file>   flag <reference>'],
-      },
-      {
-        name: 'NOTES.TXT',
-        lines: [
-          'The money moved the day AFTER the tape was recorded.',
-          `Only one account matters: the one dialled on the tape.`,
-          'If anyone is watching you: his sessions come from the extension that matches the LAST 3 DIGITS of that account.',
-        ],
-      },
-    ],
     ledger,
     reference: refs[0]!,
     sessions,
@@ -130,10 +115,13 @@ export function viewFinale(s: FinaleState | undefined, reached: (step: Step) => 
   if (!s) return { login: null, terminal: null, board: null, vault: null, ending: null };
   return {
     login: reached('login')
-      ? { memo: ['PASSWORD = the word that opened my drawer', '+ the minutes his friend\'s watch ran fast (2 digits).'] }
+      ? { memo: ['كلمة السر = الكلمة اللي فتحت درجي،', 'وبعدها الدقايق اللي ساعة صاحبه كانت مقدّماها (رقمين).'] }
       : null,
     terminal: reached('ledger')
-      ? { files: s.files, ledger: s.ledger, sessions: reached('trace') ? s.sessions : null, solved: reached('board') }
+      ? {
+          // Both were already found by the team; the code starts with the tape's day.
+          known: { account: s.ledger.find((t) => t.ref === s.reference)!.to, tape: `${s.code.slice(0, 2)}.10.95` },
+          ledger: s.ledger, sessions: reached('trace') ? s.sessions : null, solved: reached('board') }
       : null,
     board: reached('board') ? { claims: s.claims, evidence: s.evidence, solved: reached('vault') ? s.links : null } : null,
     vault: reached('vault')

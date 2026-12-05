@@ -5,7 +5,7 @@ Every answer is validated by the server and differs per team.
 | Ch | Story clock | Puzzles |
 |---|---|---|
 | 4 البدروم | 04:00 → 04:40 | Walk a dark top-down maze and collect 3 journal pages; read chalk tallies in the order the pages give (4-digit steel door); 6-switch fuse board where each switch flips its neighbours. |
-| 5 الجهاز | 04:40 → 05:15 | Password = chapter 1 drawer word + chapter 2 watch minutes; find the transfer to the chapter 3 account dated the day after the tape; kill the Handler's session (extension = last 3 digits of the account). |
+| 5 الجهاز | 04:40 → 05:15 | Password = chapter 1 drawer word + chapter 2 watch minutes; tap the transfer to the chapter 3 account dated the day after the tape, then the Handler's session (extension = last 3 digits of the account). The screen shows the account and tape date; no typed commands. |
 | 6 اللوحة | 05:15 → 05:35 | Link 4 accusations to the right 4 of 8 evidence cards (decoys differ by date, reference, speaker). |
 | 7 الخزنة | 05:35 → 05:47 | 6-digit code: tape day, watch minutes, last 2 digits of the account. Final choice: fax the Handler (dark ending, +10 minutes) or the Director (true ending). |
 

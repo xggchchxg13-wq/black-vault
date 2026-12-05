@@ -33,14 +33,52 @@
   opacity: 0.4;
 }
 
+.slab {
+  fill: var(--line);
+}
+
+.crack {
+  fill: none;
+  stroke: var(--ink-faint);
+  stroke-width: 0.03;
+}
+
+.brick {
+  fill: var(--brick);
+}
+
+.mortar {
+  fill: none;
+  stroke: var(--bg-sunk);
+  stroke-width: 0.04;
+}
+
 .paper-item {
   fill: var(--paper);
+}
+
+.paper-fold {
+  fill: var(--brass);
+}
+
+.paper-text {
+  stroke: var(--paper-ink);
+  stroke-width: 0.035;
 }
 
 .door {
   fill: var(--ink-faint);
   stroke: var(--accent);
-  stroke-width: 0.08;
+  stroke-width: 0.07;
+}
+
+.door-band {
+  stroke: var(--bg-sunk);
+  stroke-width: 0.07;
+}
+
+.door-knob {
+  fill: var(--paper-lit);
 }
 
 .chalk {
@@ -51,9 +89,126 @@
 }
 
 .walker {
-  fill: var(--focus);
+  transition: transform 160ms linear;
+}
+
+.glow {
+  fill: var(--paper-lit);
+  opacity: 0.1;
+}
+
+.shadow {
+  fill: var(--bg-sunk);
+  opacity: 0.7;
+}
+
+.coat {
+  fill: var(--coat);
   stroke: var(--bg-sunk);
+  stroke-width: 0.035;
+  stroke-linejoin: round;
+}
+
+.shirt {
+  fill: var(--paper);
+}
+
+.seam,
+.hat-band {
+  fill: none;
+  stroke: var(--coat-dark);
+  stroke-width: 0.035;
+}
+
+.skin {
+  fill: var(--skin);
+}
+
+.hair,
+.eye {
+  fill: var(--bg-sunk);
+}
+
+.hat {
+  fill: var(--coat);
+  stroke: var(--bg-sunk);
+  stroke-width: 0.03;
+}
+
+.brim,
+.arm,
+.trouser,
+.shoe {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.brim {
+  stroke: var(--coat);
+  stroke-width: 0.07;
+}
+
+.arm {
+  stroke: var(--coat-dark);
+  stroke-width: 0.09;
+}
+
+.trouser {
+  stroke: var(--coat-dark);
+  stroke-width: 0.1;
+}
+
+.shoe {
+  stroke: var(--ink-dim);
   stroke-width: 0.08;
+}
+
+.lantern {
+  fill: var(--paper-lit);
+  stroke: var(--brass);
+  stroke-width: 0.025;
+}
+
+.lantern-frame {
+  fill: none;
+  stroke: var(--brass);
+  stroke-width: 0.025;
+}
+
+.walking {
+  animation: bob 240ms ease-out;
+}
+
+.walking .leg-a {
+  animation: stride-a 240ms ease-in-out;
+}
+
+.walking .leg-b {
+  animation: stride-b 240ms ease-in-out;
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-0.05px);
+  }
+}
+
+@keyframes stride-a {
+  35% {
+    transform: rotate(32deg);
+  }
+  70% {
+    transform: rotate(-22deg);
+  }
+}
+
+@keyframes stride-b {
+  35% {
+    transform: rotate(-32deg);
+  }
+  70% {
+    transform: rotate(22deg);
+  }
 }
 
 .dpad {
@@ -126,16 +281,6 @@
   font-family: var(--font-mono);
 }
 
-.crt-out {
-  width: 100%;
-  height: 18rem;
-  margin: 0;
-  overflow: auto;
-  font-family: var(--font-mono);
-  font-size: 0.875rem;
-  line-height: 1.7;
-}
-
 .crt-line {
   display: flex;
   align-items: center;
@@ -154,8 +299,79 @@
   font: inherit;
 }
 
-.crt .btn-ghost {
+.crt-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  padding: 0 8px;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.crt-ar {
+  font-family: var(--font-body);
+}
+
+.crt-title {
+  justify-self: stretch;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.crt-head {
+  padding-block-end: 8px;
+  border-block-end: 2px solid var(--crt-ink);
+  font-family: var(--font-body);
+  font-size: 1rem;
+}
+
+.desk .brief {
+  font-size: 1.125rem;
+}
+
+.brief-task {
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+.brief-facts {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  align-items: baseline;
+  gap: 8px 24px;
+  margin: 0;
+}
+
+.brief-facts dd {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+.crt-pick {
+  align-items: center;
+  min-height: 44px;
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--crt-ink);
+  font-family: var(--font-mono);
+  text-align: start;
+  cursor: pointer;
+}
+
+.crt-pick:hover {
+  border-color: var(--crt-ink);
+}
+
+.crt-pick[aria-pressed='true'] {
+  background: var(--crt-ink);
+  color: var(--crt);
+}
+
+.crt-pick:active {
+  transform: translateY(1px);
 }
 
 .intrusion {
@@ -268,7 +484,18 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .clue {
+  .clue,
+  .walker {
     transition: none;
   }
+
+  .walking,
+  .walking .leg {
+    animation: none;
+  }
+}
+
+.crt .btn.crt-ar {
+  font-family: var(--font-body);
+  letter-spacing: normal;
 }

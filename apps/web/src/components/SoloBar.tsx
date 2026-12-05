@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { errorText, request } from '../lib/socket.ts';
 
-export function SoloBar({ chapters, onSkipped }: { chapters: number; onSkipped: () => void }) {
+export function SoloBar({ chapters, solution, onSkipped }: { chapters: number; solution?: string[]; onSkipped: () => void }) {
   const [error, setError] = useState<string | null>(null);
 
   async function skip() {
@@ -35,6 +35,16 @@ export function SoloBar({ chapters, onSkipped }: { chapters: number; onSkipped: 
         </button>
       ))}
       {error && <span role="alert">{error}</span>}
+      {!!solution?.length && (
+        <details className="solo-answer" open>
+          <summary>الحل</summary>
+          {solution.map((line) => (
+            <p key={line} dir="auto">
+              {line}
+            </p>
+          ))}
+        </details>
+      )}
     </nav>
   );
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { BlackVaultAction, BlackVaultView, Point, Shape } from '../shared.ts';
+import { type Facing, IronDoor, PaperSheet, Tile, Walker } from './BasementArt.tsx';
 import { Scene } from './media.tsx';
 import { sound } from './sound.ts';
 
@@ -28,6 +29,7 @@ function Level({ data, step, act }: { data: Data; step: BlackVaultView['step']; 
   const [at, setAt] = useState<Point>(data.pos);
   const [seen, setSeen] = useState<Set<string>>(() => new Set());
   const [reading, setReading] = useState<number | null>(null);
+  const [walk, setWalk] = useState<{ facing: Facing; step: number }>({ facing: 'D', step: 0 });
   const path = useRef('');
   const here = useRef<Point>(data.pos);
 
@@ -46,8 +48,11 @@ function Level({ data, step, act }: { data: Data; step: BlackVaultView['step']; 
     (m: Move) => {
       const [dx, dy] = MOVES[m];
       const next = { x: here.current.x + dx, y: here.current.y + dy };
+      // Turn even when a wall blocks the way.
+      setWalk((w) => ({ facing: m, step: w.step }));
       if (data.map[next.y]?.[next.x] !== '.') return;
       here.current = next;
+      setWalk((w) => ({ facing: m, step: w.step + 1 }));
       // Walking straight back cancels the last move, so the path stays short.
       path.current = path.current.endsWith(BACK[m]) ? path.current.slice(0, -1) : path.current + m;
       setAt(next);
@@ -93,24 +98,12 @@ function Level({ data, step, act }: { data: Data; step: BlackVaultView['step']; 
           {data.map.flatMap((row, y) =>
             [...row].map((c, x) =>
               seen.has(`${x},${y}`) ? (
-                <rect
-                  key={`${x},${y}`}
-                  className={`${c === '#' ? 'wall' : 'floor'}${near(at, { x, y }, SIGHT) ? '' : ' dim'}`}
-                  x={x}
-                  y={y}
-                  width="1.02"
-                  height="1.02"
-                />
+                <Tile key={`${x},${y}`} x={x} y={y} wall={c === '#'} face={data.map[y + 1]?.[x] === '.'} lit={near(at, { x, y }, SIGHT)} />
               ) : null,
             ),
           )}
-          {data.spots.map(
-            (s, i) =>
-              !s.page && seen.has(`${s.x},${s.y}`) && <rect key={i} className="paper-item" x={s.x + 0.28} y={s.y + 0.2} width="0.44" height="0.6" />,
-          )}
-          {seen.has(`${data.door.x},${data.door.y}`) && (
-            <rect className="door" x={data.door.x + 0.15} y={data.door.y + 0.05} width="0.7" height="0.9" />
-          )}
+          {data.spots.map((s, i) => !s.page && seen.has(`${s.x},${s.y}`) && <PaperSheet key={i} x={s.x} y={s.y} />)}
+          {seen.has(`${data.door.x},${data.door.y}`) && <IronDoor x={data.door.x} y={data.door.y} />}
           {data.plaques.map(
             (p) =>
               seen.has(`${p.x},${p.y}`) && (
@@ -121,7 +114,7 @@ function Level({ data, step, act }: { data: Data; step: BlackVaultView['step']; 
                 </g>
               ),
           )}
-          <circle className="walker" cx={at.x + 0.5} cy={at.y + 0.5} r="0.26" />
+          <Walker at={at} facing={walk.facing} step={walk.step} />
         </svg>
         <div className="dpad" dir="ltr">
           {(['U', 'L', 'R', 'D'] as const).map((m) => (

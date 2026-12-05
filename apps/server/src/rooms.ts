@@ -214,7 +214,10 @@ export class RoomStore {
 
   teamPrivate(room: Room, teamId: string): TeamPrivate {
     const team = this.team(room, teamId);
-    return { view: team.game ? this.module(room).view(team.game) : null, pager: team.pager };
+    const view = team.game ? this.module(room).view(team.game) : null;
+    // TEMPORARY: answers leave the server only for a solo test room.
+    const solution = room.solo && team.game ? this.module(room).soloAnswer?.(team.game) : undefined;
+    return { view, pager: team.pager, ...(solution && { solution }) };
   }
 
   monitor(room: Room): TeamMonitor[] {

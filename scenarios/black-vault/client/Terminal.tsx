@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import type { BlackVaultAction, BlackVaultView } from '../shared.ts';
 import { Scene, VoiceNote } from './media.tsx';
 import { sound } from './sound.ts';
@@ -27,7 +27,7 @@ function Login({ memo, act }: { memo: string[]; act: Act }) {
   const [password, setPassword] = useState('');
   return (
     <>
-      <article className="journal" dir="ltr">
+      <article className="journal">
         {memo.map((l) => (
           <p key={l}>{l}</p>
         ))}
@@ -41,82 +41,104 @@ function Login({ memo, act }: { memo: string[]; act: Act }) {
         }}
       >
         <p>ARCHIVE REMOTE NODE 3</p>
-        <p>USER: WARRAQ</p>
+        <p className="crt-ar" dir="rtl">المستخدم: الورّاق</p>
         <label className="crt-line">
-          PASSWORD:
+          <span className="crt-ar">كلمة السر</span>
           <input className="crt-input" autoComplete="off" spellCheck={false} maxLength={20} value={password} onChange={(e) => setPassword(e.target.value.toUpperCase())} />
         </label>
-        <button type="submit" className="btn btn-primary btn-sm" disabled={!password}>
-          LOGIN
+        <button type="submit" className="btn btn-primary btn-sm crt-ar" disabled={!password}>
+          دخول
         </button>
       </form>
     </>
   );
 }
 
-function run(command: string, data: Data, act: Act): string[] {
-  const [verb = '', arg = ''] = command.trim().toUpperCase().split(/\s+/);
-  if (verb === 'HELP') return ['ls   cat <file>   who   flag <reference>   kill <pid>'];
-  if (verb === 'LS') return [[...data.files.map((f) => f.name), 'LEDGER.DAT'].join('   ')];
-  if (verb === 'CAT') {
-    if (arg === 'LEDGER.DAT') return ['REF       DATE       FROM              TO        EGP', ...data.ledger.map((t) => `${t.ref}   ${t.date}   ${t.from}   ${t.to}   ${t.amount}`)];
-    return data.files.find((f) => f.name === arg)?.lines ?? ['FILE NOT FOUND'];
-  }
-  if (verb === 'WHO') {
-    if (!data.sessions) return ['PID   USER     EXT', '--- no remote sessions ---'];
-    return ['PID   USER       EXT   SINCE', ...data.sessions.map((s) => `${s.pid}   ${s.user.padEnd(8)}   ${s.ext}   ${s.since}`)];
-  }
-  if (verb === 'FLAG' && arg) {
-    act({ type: 'flag', reference: arg });
-    return [`FLAGGING ${arg}...`];
-  }
-  if (verb === 'KILL' && arg) {
-    act({ type: 'kill', pid: arg });
-    return [`KILL ${arg}...`];
-  }
-  return ['UNKNOWN COMMAND. TYPE help'];
+function Shell({ data, act }: { data: Data; act: Act }) {
+  const tracing = data.sessions !== null;
+  return (
+    <>
+      <article className="journal brief">
+        <h3>المطلوب دلوقتي</h3>
+        <p className="brief-task">{tracing ? 'اقطعوا جلسة اللي داخل على الجهاز معاكم.' : 'علّموا الحوالة اللي راحت لحساب الراجل.'}</p>
+        <dl className="brief-facts">
+          <dt>رقم الحساب اللي اتطلب في الشريط</dt>
+          <dd>
+            <bdi>{data.known.account}</bdi>
+          </dd>
+          {tracing ? (
+            <>
+              <dt>جلسته جاية من تحويلة رقمها</dt>
+              <dd>آخر 3 أرقام من الحساب</dd>
+            </>
+          ) : (
+            <>
+              <dt>تاريخ الشريط</dt>
+              <dd>
+                <bdi>{data.known.tape}</bdi>
+              </dd>
+              <dt>الحوالة اتعملت</dt>
+              <dd>تاني يوم بعد الشريط</dd>
+            </>
+          )}
+        </dl>
+      </article>
+      {data.sessions ? (
+        <Picker
+          key="sessions"
+          title="الأجهزة اللي داخلة دلوقتي"
+          head={['رقم الجلسة', 'المستخدم', 'التحويلة', 'من الساعة']}
+          rows={data.sessions.map((s) => [s.pid, s.user, s.ext, s.since])}
+          button="اقطعوا الجلسة"
+          onPick={(pid) => act({ type: 'kill', pid })}
+        />
+      ) : (
+        <Picker
+          key="ledger"
+          title="دفتر حوالات شركة منصور"
+          head={['رقم الحوالة', 'التاريخ', 'لحساب', 'المبلغ (جنيه)']}
+          rows={data.ledger.map((t) => [t.ref, t.date, t.to, String(t.amount)])}
+          button="علّموا الحوالة"
+          onPick={(reference) => act({ type: 'flag', reference })}
+        />
+      )}
+    </>
+  );
 }
 
-function Shell({ data, act }: { data: Data; act: Act }) {
-  const [lines, setLines] = useState<string[]>(['ACCESS GRANTED', 'TYPE help']);
-  const [command, setCommand] = useState('');
-  const out = useRef<HTMLPreElement>(null);
-  useEffect(() => {
-    out.current?.scrollTo(0, out.current.scrollHeight);
-  }, [lines]);
-
-  function exec(c: string) {
-    sound.tick();
-    // run() sends actions, so it stays outside the state updater, which React may call twice.
-    const output = run(c, data, act);
-    setLines((all) => [...all, `> ${c}`, ...output].slice(-80));
-  }
-
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    if (command.trim()) exec(command);
-    setCommand('');
-  }
-
+/** A table on the green screen: tap a row, then confirm. The first column identifies the row. */
+function Picker(props: { title: string; head: string[]; rows: string[][]; button: string; onPick: (id: string) => void }) {
+  const [held, setHeld] = useState<string | null>(null);
   return (
-    <div className="crt" dir="ltr">
-      <pre ref={out} className="crt-out" aria-live="polite" tabIndex={0}>
-        {lines.join('\n')}
-      </pre>
-      <div className="book-controls">
-        {['ls', 'cat README.TXT', 'cat NOTES.TXT', 'cat LEDGER.DAT', 'who'].map((c) => (
-          <button key={c} type="button" className="btn btn-ghost btn-sm" onClick={() => exec(c)}>
-            {c}
+    <>
+      <div className="crt" dir="ltr">
+        <p className="crt-ar crt-title" dir="rtl">{props.title}</p>
+        <p className="crt-row crt-head" aria-hidden="true">
+          {props.head.map((h) => (
+            <span key={h}>{h}</span>
+          ))}
+        </p>
+        {props.rows.map((cells) => (
+          <button
+            key={cells[0]}
+            type="button"
+            className="crt-row crt-pick"
+            aria-pressed={held === cells[0]}
+            aria-label={props.head.map((h, i) => `${h} ${cells[i]}`).join(', ')}
+            onClick={() => {
+              sound.tick();
+              setHeld(cells[0]!);
+            }}
+          >
+            {cells.map((c, i) => (
+              <span key={i}>{c}</span>
+            ))}
           </button>
         ))}
       </div>
-      <form className="crt-line" onSubmit={submit}>
-        <label htmlFor="cmd">&gt;</label>
-        <input id="cmd" className="crt-input" autoComplete="off" spellCheck={false} maxLength={40} value={command} onChange={(e) => setCommand(e.target.value)} />
-        <button type="submit" className="btn btn-primary btn-sm">
-          ENTER
-        </button>
-      </form>
-    </div>
+      <button type="button" className="btn btn-primary" disabled={!held} onClick={() => props.onPick(held!)}>
+        {props.button}
+      </button>
+    </>
   );
 }

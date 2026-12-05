@@ -107,7 +107,8 @@ export interface BlackVaultView {
   fuses: { switches: boolean[]; solved: boolean } | null;
   login: { memo: string[] } | null;
   terminal: {
-    files: { name: string; lines: string[] }[];
+    /** What the team already worked out in chapter 3, so nobody is stuck on memory. */
+    known: { account: string; tape: string };
     ledger: Transfer[];
     sessions: { pid: string; user: string; ext: string; since: string }[] | null;
     solved: boolean;

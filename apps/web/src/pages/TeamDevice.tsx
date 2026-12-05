@@ -75,7 +75,7 @@ export function TeamDevice() {
               <p className="clock mono">{formatClock(elapsed)}</p>
             </header>
 
-            {room.solo && <SoloBar chapters={room.chapterCount} onSkipped={() => setSkips((n) => n + 1)} />}
+            {room.solo && <SoloBar chapters={room.chapterCount} solution={priv?.solution} onSkipped={() => setSkips((n) => n + 1)} />}
           </div>
 
           {room.status === 'lobby' && (

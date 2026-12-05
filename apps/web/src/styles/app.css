@@ -1192,3 +1192,23 @@
   gap: 8px;
   padding-block: 8px;
 }
+
+.solo-answer {
+  position: fixed;
+  z-index: 20;
+  right: 12px;
+  bottom: 12px;
+  width: min(22rem, calc(100% - 24px));
+  max-height: 40vh;
+  overflow: auto;
+  padding: 8px 12px;
+  border: 2px dashed var(--accent);
+  border-radius: var(--radius-1);
+  background: var(--bg-raise);
+  color: var(--ink);
+}
+
+.solo-answer summary {
+  min-height: 32px;
+  cursor: pointer;
+}

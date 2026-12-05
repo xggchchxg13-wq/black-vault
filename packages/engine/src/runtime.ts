@@ -46,12 +46,16 @@ export interface ScenarioServer<S = unknown> {
   progress(state: S): TeamProgress;
   /** TEMPORARY (solo test mode): the correct next action, or null if the step cannot be skipped. */
   autoSolve?(state: S): unknown;
+  /** TEMPORARY (solo test mode): the current step's solution in words. */
+  soloAnswer?(state: S): string[];
 }
 
 /** What a team device receives, privately. */
 export interface TeamPrivate {
   view: unknown;
   pager: PagerMessage[];
+  /** TEMPORARY: only ever filled in a solo test room. */
+  solution?: string[];
 }
 
 /** Host-only live detail per team. */
