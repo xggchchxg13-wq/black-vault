@@ -1,15 +1,16 @@
 import { Link } from 'react-router-dom';
 import { catalog } from '@bv/catalog';
-import { Brand, PLATFORM_NAME } from '../components/Brand.tsx';
+import { PLATFORM_NAME } from '../components/Brand.tsx';
 import { ScenarioCard } from '../components/ScenarioCard.tsx';
+import logo from '../assets/logo.webp';
 
 export function Lobby() {
   const [featured, ...rest] = catalog;
 
   return (
     <div className="lobby">
-      <header className="topbar container">
-        <Brand />
+      <header className="topbar topbar-lobby container">
+        <img className="lobby-logo" src={logo} alt={PLATFORM_NAME} width={885} height={262} />
         <Link to="/join" className="btn btn-ghost btn-sm">
           معاك كود؟ ادخل الروم
         </Link>
