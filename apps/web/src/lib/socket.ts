@@ -1,15 +1,20 @@
 import { io, type Socket } from 'socket.io-client';
 import type { Ack, ClientToServer, ErrorCode, ServerToClient } from '@bv/engine';
+import { onlineRequest, onlineSocket } from './online.ts';
+import { SUPABASE_URL } from './online-config.ts';
 
 /** One shared connection per tab. Same origin: Vite proxies /socket.io in dev, the game server serves both in production. */
-export const isPreview = import.meta.env.MODE === 'pages';
+const online = SUPABASE_URL !== '';
+export const isPreview = import.meta.env.MODE === 'pages' && !online;
 
-export const socket: Socket<ServerToClient, ClientToServer> = io({
-  // The static preview has no game server to talk to.
-  autoConnect: !isPreview,
-  transports: ['websocket', 'polling'],
-  reconnectionDelayMax: 3000,
-});
+export const socket: Socket<ServerToClient, ClientToServer> = online
+  ? (onlineSocket as unknown as Socket<ServerToClient, ClientToServer>)
+  : io({
+      // The static preview has no game server to talk to.
+      autoConnect: !isPreview,
+      transports: ['websocket', 'polling'],
+      reconnectionDelayMax: 3000,
+    });
 
 type Payload<E extends keyof ClientToServer> = Parameters<ClientToServer[E]> extends [infer P, unknown] ? P : never;
 type Reply<E extends keyof ClientToServer> = Parameters<ClientToServer[E]> extends [...unknown[], (r: infer R) => void]
@@ -21,6 +26,7 @@ export function request<E extends keyof ClientToServer>(
   event: E,
   ...args: Payload<E> extends never ? [] : [Payload<E>]
 ): Promise<Reply<E>> {
+  if (online) return onlineRequest(event, args[0]) as Promise<Reply<E>>;
   return new Promise((resolve) => {
     const s = socket.timeout(8000) as unknown as {
       emit: (e: string, ...a: unknown[]) => void;

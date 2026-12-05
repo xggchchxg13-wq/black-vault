@@ -40,5 +40,6 @@ export const statusText: Record<PublicRoom['status'], string> = {
 export function joinUrl(code: string, lanHost: string | null = null): string {
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
   const origin = local && lanHost ? `${location.protocol}//${lanHost}${location.port ? `:${location.port}` : ''}` : location.origin;
-  return `${origin}/join/${code}`;
+  // GitHub Pages serves one file, so its routes live after the #.
+  return import.meta.env.MODE === 'pages' ? `${origin}${location.pathname}#/join/${code}` : `${origin}/join/${code}`;
 }

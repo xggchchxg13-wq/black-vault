@@ -9,6 +9,7 @@ Real-time team puzzle platform. Players sit in one physical room; each team play
 - `npm test -w @bv/server` — room/engine tests. `npm run typecheck`.
 - GitHub Pages: a static look-around preview (no gameplay) is committed in `site/`; the root `index.html` redirects to it. Rebuild with `npm run build:pages` after UI changes.
 - GitHub Codespaces: `.devcontainer/` builds and starts the server; steps in `design/play-codespaces.md`.
+- Supabase hosting (no long-running server): `apps/server/src/online.ts` runs RoomStore per request; `supabase/` + `node scripts/bundle-function.mjs` produce the files in `deploy/`; steps in `design/deploy-supabase.md`. Re-bundle after any server or scenario change.
 - Online hosting: Render Blueprint in `render.yaml`; steps in `design/deploy-render.md`.
 - Production: `npm run build && npm start` — one Node process serves the built web app and the socket server on `PORT`.
 
