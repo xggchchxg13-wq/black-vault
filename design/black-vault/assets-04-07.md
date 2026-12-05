@@ -17,3 +17,6 @@ Shared image style (append to every prompt): cinematic photo, Cairo 1997, warm t
 | handler-dark.mp3 | الناظر | شاطرين. بصراحة ما كنتش فاكر إنكم هتجيبوهالي لحد عندي بإيديكم. الأسامي وصلت. روحوا ناموا... لو عرفتوا. |
 | director-end.mp3 | مدير الأرشيف | أنا مدير الأرشيف. الفاكس وصلني قبل ستة. الناظر اتمسك في مكتبه وهو بيحرق ورقه. إنتوا أنقذتوا ناس عمرهم ما هيعرفوا أساميكم. |
 | bookbinder-end.mp3 | الورّاق | لو بتسمعوا ده، يبقى ما سمعتوش كلام أول واحد أمركم. كنت عارف إنكم هتسألوا. خلّوا بالكم من نفسكم... وما تدوّروش عليّا. |
+
+## Phone photos (chapter 2)
+`phone-oil.jpg`, `phone-stain.jpg`, `phone-scratch.jpg`, `phone-glue.jpg` in `scenarios/black-vault/assets/`, portrait 2:3, blank screen. Missing files fall back to the drawn handset.

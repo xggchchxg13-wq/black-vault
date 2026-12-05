@@ -17,6 +17,9 @@ const TRACES: Record<Trace, string> = {
 // Recorded voice notes. Optional: a phone stays silent until its file exists.
 const voices = import.meta.glob<string>('../assets/{watchmaker,chemist,bookbinder}.mp3', { eager: true, query: '?url', import: 'default' });
 
+// Photos of the four handsets, one per trace. Optional: a drawn handset stands in until the file exists.
+const photos = import.meta.glob<string>('../assets/phone-{oil,stain,scratch,glue}.jpg', { eager: true, query: '?url', import: 'default' });
+
 function Voice({ who, autoPlay }: { who: Owner; autoPlay?: boolean }) {
   const src = voices[`../assets/${who}.mp3`];
   if (!src) return null;
@@ -47,13 +50,20 @@ export function Phones({ view, act, onNext }: { view: BlackVaultView; act: Act; 
       <ul className="phone-row" style={{ backgroundImage: `url(${clothArt})` }}>
         {phones.list.map((p, i) => (
           <li key={p.id} className="phone-slot">
-            <div className={`handset trace-${p.trace}`} role="img" aria-label={`موبايل ${i + 1}: ${TRACES[p.trace]}`}>
-              <span className="handset-screen" dir="ltr">
-                {p.owner ? (open[p.owner] ? 'OPEN' : 'LOCKED') : '?'}
-              </span>
-              <span className="handset-keys" />
-              <span className="handset-trace" />
-            </div>
+            {photos[`../assets/phone-${p.trace}.jpg`] ? (
+              <figure className="handset-photo">
+                <img src={photos[`../assets/phone-${p.trace}.jpg`]} alt={`موبايل ${i + 1}: ${TRACES[p.trace]}`} />
+                <figcaption dir="ltr">{p.owner ? (open[p.owner] ? 'OPEN' : 'LOCKED') : '?'}</figcaption>
+              </figure>
+            ) : (
+              <div className={`handset trace-${p.trace}`} role="img" aria-label={`موبايل ${i + 1}: ${TRACES[p.trace]}`}>
+                <span className="handset-screen" dir="ltr">
+                  {p.owner ? (open[p.owner] ? 'OPEN' : 'LOCKED') : '?'}
+                </span>
+                <span className="handset-keys" />
+                <span className="handset-trace" />
+              </div>
+            )}
             <p className="trace-text">{TRACES[p.trace]}</p>
             {p.owner ? (
               <p className="owner-name">{NAMES[p.owner]}</p>

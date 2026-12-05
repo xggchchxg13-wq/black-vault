@@ -11,7 +11,6 @@ import { Join } from './pages/Join.tsx';
 import { HostPanel } from './pages/HostPanel.tsx';
 import { TeamDevice } from './pages/TeamDevice.tsx';
 import { BigScreen } from './pages/BigScreen.tsx';
-import { Solo } from './pages/Solo.tsx';
 import { NotFound } from './pages/NotFound.tsx';
 
 // GitHub Pages cannot rewrite deep links, so the static preview routes by hash.
@@ -28,7 +27,6 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/host/:code" element={<HostPanel />} />
         <Route path="/team/:code" element={<TeamDevice />} />
         <Route path="/screen/:code" element={<BigScreen />} />
-        <Route path="/solo" element={<Solo />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Router>

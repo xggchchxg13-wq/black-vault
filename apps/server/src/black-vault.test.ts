@@ -202,34 +202,3 @@ test('rooms survive a restart', () => {
   assert.deepEqual(next.teamPrivate(again, 't1'), store.teamPrivate(room, 't1'));
   assert.equal(again.teams[0]!.hintsUsed, 1);
 });
-
-test('solo mode skips to any chapter, and real rooms cannot be skipped', () => {
-  const store = new RoomStore();
-  const solo = store.createSolo('black-vault');
-  assert.equal(solo.status, 'running');
-  for (let chapter = 1; chapter <= 7; chapter++) {
-    store.jump(solo, chapter);
-    assert.equal(solo.teams[0]!.chapter, chapter - 1);
-  }
-  store.skip(solo);
-  assert.equal((solo.teams[0]!.game as TeamState).step, 'choice');
-  assert.throws(() => store.skip(solo), (e) => e instanceof RoomError && e.code === 'wrong_status');
-  const real = store.create('black-vault', 2);
-  assert.throws(() => store.skip(real), (e) => e instanceof RoomError && e.code === 'not_authorized');
-  assert.throws(() => store.jump(real, 3), (e) => e instanceof RoomError && e.code === 'not_authorized');
-});
-
-test('solutions are sent to solo rooms only, for every step', () => {
-  const store = new RoomStore();
-  const solo = store.createSolo('black-vault');
-  for (let n = 0; n < 40 && (solo.teams[0]!.game as TeamState).step !== 'choice'; n++) {
-    assert.ok(store.teamPrivate(solo, 't1').solution!.length, (solo.teams[0]!.game as TeamState).step);
-    store.skip(solo);
-  }
-  assert.equal((solo.teams[0]!.game as TeamState).step, 'choice');
-  const real = store.create('black-vault', 2);
-  store.claimTeam(real, 't1');
-  store.claimTeam(real, 't2');
-  store.start(real);
-  assert.equal(store.teamPrivate(real, 't1').solution, undefined);
-});

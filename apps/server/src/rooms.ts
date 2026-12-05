@@ -37,8 +37,6 @@ export interface Room {
   endedAt: number | null;
   winnerTeamId: string | null;
   lastActivity: number;
-  /** TEMPORARY: one-player test room. */
-  solo?: boolean;
 }
 
 export class RoomError extends Error {
@@ -134,7 +132,7 @@ export class RoomStore {
 
   start(room: Room) {
     if (room.status !== 'lobby') throw new RoomError('wrong_status');
-    if (room.teams.filter((t) => t.deviceToken).length < (room.solo ? 1 : 2)) throw new RoomError('not_enough_teams');
+    if (room.teams.filter((t) => t.deviceToken).length < 2) throw new RoomError('not_enough_teams');
     const scenario = this.module(room);
     const seed = randomInt(1, 2 ** 31);
     room.teams.forEach((team, teamIndex) => {
@@ -144,39 +142,6 @@ export class RoomStore {
     room.status = 'running';
     room.startedAt = this.now();
     for (const team of room.teams) for (const text of scenario.openingPager) this.page(room, team, 'archive', text);
-  }
-
-  /** TEMPORARY solo test mode: a started room with a single claimed team. */
-  createSolo(scenarioId: string): Room {
-    const scenario = findScenario(scenarioId);
-    if (!isPlayable(scenario)) throw new RoomError('scenario_unavailable');
-    const room = this.create(scenarioId, scenario.teams.min);
-    room.teams.length = 1;
-    room.solo = true;
-    this.claimTeam(room, 't1');
-    this.start(room);
-    return room;
-  }
-
-  /** TEMPORARY: solve the current step. Only ever allowed in a solo room. */
-  skip(room: Room) {
-    if (!room.solo) throw new RoomError('not_authorized');
-    const team = room.teams[0]!;
-    const action = team.game ? this.module(room).autoSolve?.(team.game) : null;
-    if (!action) throw new RoomError('wrong_status');
-    team.cooldownUntil = 0;
-    this.act(room, team.id, action);
-  }
-
-  /** TEMPORARY: restart a solo room at the beginning of a chapter. */
-  jump(room: Room, chapter: number) {
-    if (!room.solo) throw new RoomError('not_authorized');
-    if (!Number.isInteger(chapter) || chapter < 1 || chapter > room.scenario.chapterCount) throw new RoomError('bad_request');
-    Object.assign(room, { status: 'lobby', startedAt: null, pausedAt: null, pausedTotalMs: 0, endedAt: null, winnerTeamId: null });
-    const team = room.teams[0]!;
-    Object.assign(team, { chapter: 0, finishedAtMs: null, chapterAtMs: 0, pager: [], stepSinceMs: 0, wrongOnStep: 0, cooldownUntil: 0 });
-    this.start(room);
-    while (team.chapter < chapter - 1) this.skip(room);
   }
 
   /** Validate and apply one team action. The only way a team makes progress. */
@@ -215,9 +180,7 @@ export class RoomStore {
   teamPrivate(room: Room, teamId: string): TeamPrivate {
     const team = this.team(room, teamId);
     const view = team.game ? this.module(room).view(team.game) : null;
-    // TEMPORARY: answers leave the server only for a solo test room.
-    const solution = room.solo && team.game ? this.module(room).soloAnswer?.(team.game) : undefined;
-    return { view, pager: team.pager, ...(solution && { solution }) };
+    return { view, pager: team.pager };
   }
 
   monitor(room: Room): TeamMonitor[] {
@@ -318,7 +281,6 @@ export class RoomStore {
         endedAt: room.endedAt,
       },
       winnerTeamId: room.winnerTeamId,
-      solo: room.solo,
       serverNow: this.now(),
     };
   }

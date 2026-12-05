@@ -37,7 +37,6 @@ server.stdout.on('data', (chunk) => {
 
  This computer:
   http://localhost:${PORT}
-  http://localhost:${PORT}/solo   (solo test)
 
  Other devices on the same Wi-Fi:
 ${lan.join('\n') || '  No network found. Connect to Wi-Fi and start again.'}

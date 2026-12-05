@@ -37,8 +37,6 @@ export interface PublicRoom {
     endedAt: number | null;
   };
   winnerTeamId: string | null;
-  /** TEMPORARY: a one-player test room with skip controls. */
-  solo?: boolean;
   /** Server Date.now() when this snapshot was sent, for client clock offset. */
   serverNow: number;
 }
@@ -73,11 +71,6 @@ export interface ClientToServer {
   'team:attach': (p: { code: string; deviceToken: string }, ack: (r: Ack<{ teamId: string }>) => void) => void;
 
   'team:action': (p: { action: unknown }, ack: (r: Ack<{ outcome: ActionOutcome }>) => void) => void;
-
-  /** TEMPORARY solo test mode. */
-  'solo:create': (p: { scenarioId: string }, ack: (r: Ack<{ code: string; deviceToken: string }>) => void) => void;
-  'solo:skip': (ack: (r: Ack) => void) => void;
-  'solo:jump': (p: { chapter: number }, ack: (r: Ack) => void) => void;
 
   'screen:attach': (p: { code: string }, ack: (r: Ack) => void) => void;
 
