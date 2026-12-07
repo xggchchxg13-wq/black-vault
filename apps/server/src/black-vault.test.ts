@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { blackVault, type TeamState } from '@bv/scenario-black-vault/server';
 import type { BlackVaultView } from '../../../scenarios/black-vault/shared.ts';
-import { lamps, walk } from '../../../scenarios/black-vault/server/chapter4.ts';
+import { ROUTE_AIM, ROUTE_SLACK, fewestPresses, lamps, route as routeLength, walk } from '../../../scenarios/black-vault/server/chapter4.ts';
 import { LOCK_MS } from '../../../scenarios/black-vault/server/finale.ts';
 import type { Point } from '../../../scenarios/black-vault/shared.ts';
 import { RoomError, RoomStore } from './rooms.ts';
@@ -275,4 +275,25 @@ test('rooms survive a restart', () => {
   assert.equal(again.status, 'running');
   assert.deepEqual(next.teamPrivate(again, 't1'), store.teamPrivate(room, 't1'));
   assert.equal(again.teams[0]!.hintsUsed, 1);
+});
+
+test('every team gets the same amount of work in the basement and on the fuse panel', () => {
+  for (let seed = 1; seed <= 200; seed++) {
+    for (let teamIndex = 0; teamIndex < 6; teamIndex++) {
+      const { cellar } = blackVault.createTeam({ teamIndex, seed: seed * 7919 });
+      const length = routeLength(cellar.map, { x: 1, y: 1 }, cellar.spots, [...cellar.plaques, cellar.door]);
+      assert.ok(Math.abs(length - ROUTE_AIM) <= ROUTE_SLACK, `route ${length} for seed ${seed}, team ${teamIndex}`);
+      assert.ok([3, 4].includes(fewestPresses(cellar.switches)));
+    }
+  }
+});
+
+test("only the Handler's extension appears anywhere inside the account number", () => {
+  for (let seed = 1; seed <= 200; seed++) {
+    for (let teamIndex = 0; teamIndex < 6; teamIndex++) {
+      const t = blackVault.createTeam({ teamIndex, seed: seed * 7919 });
+      const inside = t.finale.sessions.filter((s) => t.tapes.number.includes(s.ext)).map((s) => s.pid);
+      assert.deepEqual(inside, [t.finale.mole]);
+    }
+  }
 });

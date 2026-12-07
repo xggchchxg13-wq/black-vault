@@ -56,6 +56,53 @@ export function walk(map: string[], from: Point, path: string): Point | null {
   return { x, y };
 }
 
+/** Fewest switch presses that light every lamp. */
+export function fewestPresses(switches: boolean[]): number {
+  let best = Infinity;
+  for (let k = 0; k < 1 << switches.length; k++) {
+    const presses = switches.map((_, i) => !!(k & (1 << i)));
+    if (lamps(switches.map((v, i) => v !== presses[i])).every(Boolean)) best = Math.min(best, presses.filter(Boolean).length);
+  }
+  return best;
+}
+
+/** Target length of the shortest full basement route, and how far a team's may stray from it. */
+export const ROUTE_AIM = 34;
+export const ROUTE_SLACK = 2;
+/** How far the lamp lets a team see, in cells; the client draws the same radius. */
+export const SIGHT = 2.6;
+
+/**
+ * Shortest walk from `start` that steps on every page spot and comes within sight of every mark.
+ * Breadth-first over (cell, goals met): the basement is small enough to search exactly.
+ */
+export function route(map: string[], start: Point, spots: Point[], marks: Point[]): number {
+  const goals = [
+    ...spots.map((p) => (x: number, y: number) => x === p.x && y === p.y),
+    ...marks.map((p) => (x: number, y: number) => Math.hypot(x - p.x, y - p.y) <= SIGHT),
+  ];
+  const full = (1 << goals.length) - 1;
+  const met = (x: number, y: number) => goals.reduce((m, g, i) => (g(x, y) ? m | (1 << i) : m), 0);
+  const key = (x: number, y: number, m: number) => (y * MAP_W + x) * 1024 + m;
+  const first = { x: start.x, y: start.y, m: met(start.x, start.y), d: 0 };
+  const seen = new Set([key(first.x, first.y, first.m)]);
+  const queue = [first];
+  for (let h = 0; h < queue.length; h++) {
+    const { x, y, m, d } = queue[h]!;
+    if (m === full) return d;
+    for (const [dx, dy] of Object.values(MOVES)) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (map[ny]?.[nx] !== '.') continue;
+      const nm = m | met(nx, ny);
+      if (seen.has(key(nx, ny, nm))) continue;
+      seen.add(key(nx, ny, nm));
+      queue.push({ x: nx, y: ny, m: nm, d: d + 1 });
+    }
+  }
+  return Infinity;
+}
+
 /** Which lamps are lit after flipping these switches: each switch toggles itself and its neighbours. */
 export function lamps(switches: boolean[]): boolean[] {
   return switches.map((_, i) => [i - 1, i, i + 1].filter((j) => switches[j]).length % 2 === 1);
@@ -65,15 +112,27 @@ export function createChapter4(teamIndex: number, seed: number): Chapter4State {
   const room = rng(seed ^ 0x4d4d);
   const code = shuffled(DOORS, room)[teamIndex % DOORS.length]!;
   const r = rng(seed + (teamIndex + 1) * 32452843);
-  const map = carve(r).map((row) => row.join(''));
   const start = { x: 1, y: 1 };
   const floor: Point[] = [];
   for (let y = 1; y < MAP_H; y += 2) for (let x = 1; x < MAP_W; x += 2) if (x + y > 4) floor.push({ x, y });
-  const places = shuffled(floor, r);
-  const [door, ...rest] = places as [Point, ...Point[]];
-  const spots = rest.slice(0, 3);
+  // Every team gets a basement whose shortest full route sits in the same band, so no team walks twice as far.
+  let layout: { map: string[]; door: Point; spots: Point[]; marks: Point[] } | null = null;
+  let best = Infinity;
+  for (let tries = 0; tries < 300; tries++) {
+    const map = carve(r).map((row) => row.join(''));
+    const [door, ...rest] = shuffled(floor, r) as [Point, ...Point[]];
+    const spots = rest.slice(0, 3);
+    const marks = rest.slice(3, 7);
+    const off = Math.abs(route(map, start, spots, [...marks, door]) - ROUTE_AIM);
+    if (off < best) {
+      best = off;
+      layout = { map, door, spots, marks };
+    }
+    if (off <= ROUTE_SLACK) break;
+  }
+  const { map, door, spots, marks } = layout!;
   const order = shuffled(SHAPES, r);
-  const plaques = rest.slice(3, 7).map((p, i) => ({ ...p, shape: order[i]!, count: 0 }));
+  const plaques = marks.map((p, i) => ({ ...p, shape: order[i]!, count: 0 }));
   const name: Record<Shape, string> = { triangle: 'المثلث', square: 'المربع', circle: 'الدايرة', cross: 'الصليب' };
   const asked = shuffled(plaques, r);
   asked.forEach((p, i) => (p.count = Number(code[i])));
@@ -84,8 +143,9 @@ export function createChapter4(teamIndex: number, seed: number): Chapter4State {
     ['آخر ورقة', `ورابع رقم عند ${d}. لو وصلتوا لهنا، يبقى إنتوا مش بتوعه.`],
   ];
   let switches: boolean[];
+  // Same effort for every team: the panel always needs three or four presses, never one lucky tap.
   do switches = Array.from({ length: 6 }, () => r() < 0.5);
-  while (lamps(switches).filter(Boolean).length > 4);
+  while (lamps(switches).filter(Boolean).length > 4 || ![3, 4].includes(fewestPresses(switches)));
 
   return { map, pos: start, spots, door, plaques, pages, found: [false, false, false], code, switches };
 }
