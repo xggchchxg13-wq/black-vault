@@ -4,12 +4,11 @@ import type { BlackVaultView } from '../shared.ts';
 import { Scene, VoiceNote } from './media.tsx';
 
 // Optional clips, played in file-name order: ending-true-1.mp4, ending-true-2.mp4, and so on.
-const clips = import.meta.glob<string>('../assets/ending-{true,dark,obey}-*.mp4', { eager: true, query: '?url', import: 'default' });
+const clips = import.meta.glob<string>('../assets/ending-{true,dark}-*.mp4', { eager: true, query: '?url', import: 'default' });
 
 const ENDINGS = {
   director: { film: 'true', title: 'الخزنة اتفتحت للي يستاهل.', voice: 'director-end', label: 'مكالمة من مدير الأرشيف' },
-  handler: { film: 'dark', title: 'خسرتوا. سلّمتوا المفتاح للخاين.', voice: 'handler-dark', label: 'رسالة من القائد' },
-  obeyed: { film: 'obey', title: 'خسرتوا. سمعتوا كلام الخاين.', voice: 'handler-obey', label: 'رسالة من القائد' },
+  late: { film: 'dark', title: 'خسرتوا. الساعة جت ٦.', voice: 'handler-dark', label: 'رسالة من القائد' },
 };
 
 export function Ending({ data }: { data: NonNullable<BlackVaultView['ending']> }) {

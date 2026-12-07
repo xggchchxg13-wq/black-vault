@@ -24,7 +24,7 @@ export function Terminal({ view, act }: { view: BlackVaultView; act: Act }) {
   );
 }
 
-/** Obeying the Handler. Asks twice, because there is no way back. */
+/** Obeying the Handler. Asks twice; it costs the team five minutes. */
 function ShutDown({ act }: { act: Act }) {
   const [asked, setAsked] = useState(false);
   return (
@@ -33,8 +33,8 @@ function ShutDown({ act }: { act: Act }) {
         {asked ? 'لأ، سيبوه شغال' : 'اسمعوا كلامه'}
       </button>
       {asked && (
-        <button type="button" className="btn btn-primary" onClick={() => act({ type: 'obey' })}>
-          اقفلوا الجهاز، ومفيش رجوع
+        <button type="button" className="btn btn-primary" onClick={() => { act({ type: 'obey' }); setAsked(false); }}>
+          اقفلوا الجهاز
         </button>
       )}
     </div>

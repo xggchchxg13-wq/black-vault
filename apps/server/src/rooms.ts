@@ -246,6 +246,16 @@ export class RoomStore {
     team.chapterAtMs = this.elapsed(room);
     if (team.chapter === room.scenario.chapterCount) {
       team.finishedAtMs = this.elapsed(room) + penaltyMs;
+      // A scenario with a time-up ending stops everyone else the moment a team wins.
+      const scenario = this.module(room);
+      if (scenario.timeUp) {
+        for (const other of room.teams) {
+          if (other === team || !other.deviceToken || !other.game || other.finishedAtMs != null) continue;
+          scenario.timeUp(other.game);
+          other.lost = true;
+          other.finishedAtMs = this.elapsed(room);
+        }
+      }
       this.settle(room);
     }
   }

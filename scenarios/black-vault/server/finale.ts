@@ -21,9 +21,13 @@ export interface FinaleState {
   evidence: Evidence[];
   links: Record<string, string>;
   code: string;
-  /** How the run ended: where the fax went, or 'obeyed' if the team shut the computer down. */
-  sentTo: 'handler' | 'director' | 'obeyed' | null;
+  /** How the run ended: the fax reached the director, or another team won first and time ran out. */
+  sentTo: 'director' | 'late' | null;
+  /** Wrong calls (obeying the handler, faxing him): each adds WRONG_CALL_MS to the finish time. */
+  wrongCalls: number;
 }
+
+export const WRONG_CALL_MS = 5 * 60 * 1000;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -91,21 +95,17 @@ export function createFinale(teamIndex: number, seed: number, from: FinaleInput)
     links,
     code: `${pad(tapeDay)}${pad(fast)}${account.slice(-2)}`,
     sentTo: null,
+    wrongCalls: 0,
   };
 }
 
 type FinaleView = Pick<BlackVaultView, 'login' | 'terminal' | 'board' | 'vault' | 'ending'>;
 
 const ENDINGS = {
-  obeyed: [
-    'قفلتوا الجهاز زي ما القائد أمر. الشاشة اسودّت، والنور قطع.',
-    'خطوات على السلم... وبعدها ولا صوت.',
-    'تم قتلكم.',
-  ],
-  handler: [
-    'الفاكس راح للقائد. رد بكلمة واحدة: "شاطرين."',
-    'فجأة حد من ورا لبّسكم كيس أسود على وشكم.',
-    'تم قتلكم. والساعة ٦، أسماء كل العملا كانت عند منصور.',
+  late: [
+    'الساعة جت ٦، وإنتوا اتأخرتوا.',
+    'القائد وصل للخزنة قبلكم، وكل اللي فيها اتبعت لمنصور.',
+    'وأسماء كل العملا بقت عنده.',
   ],
   director: [
     'مبروك! الفاكس وصل لمدير الأرشيف قبل الساعة ٦.',
@@ -116,8 +116,8 @@ const ENDINGS = {
 export function viewFinale(s: FinaleState | undefined, reached: (step: Step) => boolean): FinaleView {
   const none = { login: null, terminal: null, board: null, vault: null, ending: null };
   if (!s) return none;
-  // A team that shut the computer down unlocked nothing past it.
-  if (s.sentTo === 'obeyed') return { ...none, ending: { to: s.sentTo, lines: ENDINGS.obeyed } };
+  // Another team won first: time is up, whatever this team had reached.
+  if (s.sentTo === 'late') return { ...none, ending: { to: 'late', lines: ENDINGS.late } };
   return {
     login: reached('login')
       ? { memo: ['كلمة السر = الكلمة اللي فتحت درجي،', 'وبعدها الدقايق اللي ساعة صاحبه كانت مقدّماها (رقمين).'] }
@@ -168,9 +168,12 @@ export function actFinale(team: { step: Step; finale: FinaleState }, a: Record<s
       return { correct: true, note: 'جلسته اتقطعت. رتّبوا القضية.', chapterCompleted: true };
     case 'obey':
       if (team.step !== 'trace') return stale;
-      s.sentTo = 'obeyed';
-      team.step = 'done';
-      return { correct: true, note: 'الجهاز اتقفل.', lost: true };
+      s.wrongCalls = (s.wrongCalls ?? 0) + 1;
+      return {
+        correct: false,
+        note: 'قفلتوا الجهاز، وبعد شوية رجع اشتغل لوحده: الورّاق كان مأمّنه. خسرتوا ٥ دقايق، والقائد لسه على الخط.',
+        pager: ['الأرشيف: برافو. بتسمعوا الكلام. خليكم مكانكم.'],
+      };
     case 'board': {
       if (team.step !== 'board') return stale;
       const given = (a.links && typeof a.links === 'object' ? a.links : {}) as Record<string, unknown>;
@@ -190,11 +193,16 @@ export function actFinale(team: { step: Step; finale: FinaleState }, a: Record<s
       return { correct: true, note: 'الخزنة اتفتحت.', pager: ['الأرشيف: ابعتوا كل اللي جواها لفاكسي أنا. دلوقتي.'] };
     case 'send':
       if (team.step !== 'choice' || (a.to !== 'handler' && a.to !== 'director')) return stale;
-      s.sentTo = a.to;
+      if (a.to === 'handler') {
+        s.wrongCalls = (s.wrongCalls ?? 0) + 1;
+        return {
+          correct: false,
+          note: 'الفاكس راح للقائد، ورد بكلمة واحدة: "شاطرين." بس الورّاق كان سايب نسخة تانية في الخزنة. خسرتوا ٥ دقايق.',
+        };
+      }
+      s.sentTo = 'director';
       team.step = 'done';
-      return a.to === 'handler'
-        ? { correct: true, note: 'الفاكس اتبعت.', lost: true }
-        : { correct: true, note: 'الفاكس اتبعت.', chapterCompleted: true };
+      return { correct: true, note: 'الفاكس اتبعت.', chapterCompleted: true, penaltyMs: (s.wrongCalls ?? 0) * WRONG_CALL_MS };
     default:
       return stale;
   }

@@ -115,7 +115,7 @@ export interface BlackVaultView {
   } | null;
   board: { claims: { id: string; text: string }[]; evidence: Evidence[]; solved: Record<string, string> | null } | null;
   vault: { riddle: string[]; open: boolean } | null;
-  ending: { to: 'handler' | 'director' | 'obeyed'; lines: string[] } | null;
+  ending: { to: 'director' | 'late'; lines: string[] } | null;
 }
 
 export type BlackVaultAction =

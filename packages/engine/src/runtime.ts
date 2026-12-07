@@ -46,6 +46,8 @@ export interface ScenarioServer<S = unknown> {
   /** Validate an untrusted action and mutate state. */
   act(state: S, action: unknown): ActionOutcome;
   progress(state: S): TeamProgress;
+  /** Another team won: end this unfinished team's run with the scenario's time-up ending. */
+  timeUp?(state: S): void;
 }
 
 /** What a team device receives, privately. */

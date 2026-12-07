@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { blackVault, type TeamState } from '@bv/scenario-black-vault/server';
 import type { BlackVaultView } from '../../../scenarios/black-vault/shared.ts';
 import { lamps, walk } from '../../../scenarios/black-vault/server/chapter4.ts';
+import { WRONG_CALL_MS } from '../../../scenarios/black-vault/server/finale.ts';
 import type { Point } from '../../../scenarios/black-vault/shared.ts';
 import { RoomError, RoomStore } from './rooms.ts';
 
@@ -179,33 +180,39 @@ test('steps cannot be skipped; wrong answers trigger a cooldown; the last lock c
   assert.equal(store.act(room, 't1', { type: 'send', to: 'director' }).correct, true);
   assert.equal(room.teams[0]!.chapter, 7);
   assert.equal(room.winnerTeamId, 't1');
-  // Handing the proof to the mole is a defeat, not a finish.
-  now += 60_000;
-  for (const step of [...chapter1, ...chapter2, ...chapter3, ...finish]) assert.equal(store.act(room, 't2', step(b)).correct, true);
-  assert.equal(store.act(room, 't2', { type: 'send', to: 'handler' }).correct, true);
+  // The moment t1 wins, time is up for t2: it is out, and sees the late ending.
   assert.equal(room.teams[1]!.lost, true);
-  assert.equal(room.winnerTeamId, 't1');
   assert.equal(room.status, 'finished');
+  assert.equal((store.teamPrivate(room, 't2').view as BlackVaultView).ending?.to, 'late');
 });
 
-test('shutting the computer down ends that team in defeat, and only during the trace', () => {
-  const store = new RoomStore();
+test('a wrong call costs five minutes and the team plays on', () => {
+  let now = 1_000_000;
+  const store = new RoomStore(() => now);
   const room = store.create('black-vault', 2);
   store.claimTeam(room, 't1');
   store.claimTeam(room, 't2');
   store.start(room);
   const team = room.teams[0]!;
+  const s = team.game as TeamState;
   assert.equal(store.act(room, 't1', { type: 'obey' }).correct, false);
-  // Jump the saved state straight to the trace.
-  (team.game as TeamState).step = 'trace';
+  assert.equal(s.finale.wrongCalls, 0, 'obeying only counts during the trace');
+  s.step = 'trace';
   team.cooldownUntil = 0;
-  assert.equal(store.act(room, 't1', { type: 'obey' }).correct, true);
-  assert.equal(team.lost, true);
-  assert.equal(room.winnerTeamId, null);
-  assert.equal(room.status, 'running');
-  const view = store.teamPrivate(room, 't1').view as BlackVaultView;
-  assert.equal(view.ending?.to, 'obeyed');
-  assert.equal(view.board, null);
+  assert.equal(store.act(room, 't1', { type: 'obey' }).correct, false);
+  assert.equal(team.lost, undefined);
+  assert.equal(s.step, 'trace');
+  s.step = 'choice';
+  team.chapter = 6;
+  team.cooldownUntil = 0;
+  assert.equal(store.act(room, 't1', { type: 'send', to: 'handler' }).correct, false);
+  assert.equal(s.step, 'choice');
+  team.cooldownUntil = 0;
+  now += 60_000;
+  assert.equal(store.act(room, 't1', { type: 'send', to: 'director' }).correct, true);
+  assert.equal(team.finishedAtMs, 60_000 + 2 * WRONG_CALL_MS);
+  assert.equal(room.winnerTeamId, 't1');
+  assert.equal(room.teams[1]!.lost, true);
 });
 
 test('rooms survive a restart', () => {

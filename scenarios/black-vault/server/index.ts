@@ -383,4 +383,8 @@ export const blackVault: ScenarioServer<TeamState> = {
   view,
   act,
   progress: (s) => ({ stepId: s.step, ...PROGRESS[s.step] }),
+  timeUp(s) {
+    s.finale.sentTo = 'late';
+    s.step = 'done';
+  },
 };

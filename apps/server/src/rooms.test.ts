@@ -60,17 +60,14 @@ test('start needs two claimed teams; pause freezes the clock', () => {
   assert.equal(store.elapsed(room), 15_000);
 });
 
-test('first team through the last chapter wins; room ends when all claimed teams finish', () => {
-  const { store, clock } = setup();
+test('first team through the last chapter wins; time is up for everyone still playing', () => {
+  const { store } = setup();
   const room = store.create('black-vault', 3);
   store.claimTeam(room, 't1');
   store.claimTeam(room, 't2');
   store.start(room);
   for (let i = 0; i < 7; i++) store.advance(room, 't2');
   assert.equal(room.winnerTeamId, 't2');
-  assert.equal(room.status, 'running');
-  clock.tick(1000);
-  for (let i = 0; i < 7; i++) store.advance(room, 't1');
-  assert.equal(room.winnerTeamId, 't2');
+  assert.equal(room.teams[0]!.lost, true);
   assert.equal(room.status, 'finished');
 });
