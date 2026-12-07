@@ -12,6 +12,7 @@
     "@bv/catalog": "*",
     "@bv/engine": "*",
     "@bv/scenario-black-vault": "*",
+    "@bv/scenario-last-train": "*",
     "socket.io": "^4.8.3",
     "tsx": "^4.21.0"
   },

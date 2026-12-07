@@ -14,19 +14,13 @@ interface Props {
  * only `available` scenarios render a link; `coming_soon` renders no interactive element at all.
  */
 export function ScenarioCard({ scenario, featured = false }: Props) {
-  const { soloPath } = scenario;
   const playable = isPlayable(scenario);
-  // A single-device version opens the card without a room. The Pages copy lives one folder below the repo root.
-  const solo = !playable && soloPath
-    ? (import.meta.env.MODE === 'pages' ? '../' : '/') + soloPath
-    : undefined;
-  const open = playable || !!solo;
   const cover = covers[scenario.id];
   const titleId = `card-${scenario.id}`;
 
   return (
     <article
-      className={`card ${featured ? 'card-featured' : ''} ${open ? 'card-open' : 'card-locked'}`}
+      className={`card ${featured ? 'card-featured' : ''} ${playable ? 'card-open' : 'card-locked'}`}
       aria-labelledby={titleId}
       data-scenario={playable ? scenario.id : undefined}
     >
@@ -36,7 +30,6 @@ export function ScenarioCard({ scenario, featured = false }: Props) {
 
       <div className="card-body">
         {playable && <p className="card-state card-state-open">متاحة دلوقتي</p>}
-        {solo && <p className="card-state card-state-open">تجربة على جهاز واحد</p>}
 
         <h2 id={titleId} className="card-title">
           {scenario.title}
@@ -48,15 +41,9 @@ export function ScenarioCard({ scenario, featured = false }: Props) {
             <ArrowIcon />
           </Link>
         )}
-        {solo && (
-          <a href={solo} className="btn btn-primary card-cta">
-            <span>العب دلوقتي</span>
-            <ArrowIcon />
-          </a>
-        )}
       </div>
 
-      {!open && (
+      {!playable && (
         <div className="card-lock" role="img" aria-label="مقفولة">
           <LockIcon size={34} />
         </div>

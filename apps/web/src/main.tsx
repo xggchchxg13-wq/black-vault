@@ -5,6 +5,7 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/app.css';
 import '@bv/scenario-black-vault/theme.css';
+import '@bv/scenario-last-train/theme.css';
 import { Lobby } from './pages/Lobby.tsx';
 import { ScenarioEntry } from './pages/ScenarioEntry.tsx';
 import { Join } from './pages/Join.tsx';

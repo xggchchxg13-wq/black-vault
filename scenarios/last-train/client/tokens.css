@@ -1,0 +1,49 @@
+/* Hallmark · v2 · direction: custom, scenario theme (1998 night sleeper, brass and lamplight) · shape: app screen · posture: restrained · nav: platform team bar · footer: none during play · hero: the 3D sleeper car */
+/* Critique: the scene is the page; panels stay dark, brass marks the one action per step, paper is only for evidence. */
+/* The Last Train theme. Applied to any page with [data-scenario='last-train']. */
+[data-scenario='last-train'] {
+  --bg: #05070a;
+  --bg-raise: #0b0e13;
+  --bg-sunk: #030406;
+  --ink: #f1e6cf;
+  --ink-dim: #b3a68c;
+  --ink-faint: #6d6555;
+  --line: rgb(241 230 207 / 0.14);
+  --line-strong: rgb(241 230 207 / 0.26);
+  --scrim: rgb(5 7 10 / 0.78);
+  --scrim-soft: rgb(5 7 10 / 0.55);
+  --accent: #d2a862;
+  --accent-ink: #120d08;
+  --focus: #e2bd78;
+  --ok: #8fd19e;
+  --danger: #ff5a48;
+
+  --brass: #d2a862;
+  --brass-dim: #7d6338;
+  --brass-lit: #e2bd78;
+  --brass-glow: rgb(210 168 98 / 0.35);
+  --brass-wash: rgb(210 168 98 / 0.1);
+  --signal: #ff5a48;
+  --desk: rgb(10 12 16 / 0.95);
+  --veil: rgb(5 7 10 / 0.6);
+  --shade: rgb(0 0 0 / 0.62);
+  --shadow: rgb(0 0 0 / 0.45);
+  --well: rgb(255 255 255 / 0.04);
+  --paper: #e8dcc1;
+  --paper-ink: #2a1f14;
+  --paper-dim: #6b5a44;
+  --ticket: #d9c9a3;
+  --ticket-edge: #8a7550;
+  --ticket-lit: #3a2e1d;
+  --hole: rgb(42 31 20 / 0.14);
+  --hole-lit: #ffd68a;
+  --hole-glow: #ffb050;
+  --ink-red: rgb(150 40 30 / 0.55);
+  --ink-faded: rgb(42 31 20 / 0.55);
+  --font-paper: Georgia, 'Times New Roman', 'Segoe UI', serif;
+}
+
+[data-scenario='last-train'] :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}

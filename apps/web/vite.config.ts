@@ -9,7 +9,6 @@ export default defineConfig(({ mode }) => ({
     port: 5173,
     proxy: {
       '/socket.io': { target: 'http://localhost:4000', ws: true },
-      '/scenario-proposals/prototype': 'http://localhost:4000',
     },
   },
 }));

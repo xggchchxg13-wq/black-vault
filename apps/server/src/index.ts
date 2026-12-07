@@ -4,7 +4,7 @@ import { Server, type Socket } from 'socket.io';
 import type { Ack, ClientToServer, ServerToClient } from '@bv/engine';
 import { normalizeCode } from '@bv/engine';
 import { RoomError, RoomStore, type Room } from './rooms.ts';
-import { serveSolo, serveStatic } from './static.ts';
+import { serveStatic } from './static.ts';
 import { createSaveFile } from './persist.ts';
 
 interface SocketData {
@@ -22,10 +22,7 @@ const PORT = Number((DEV ? process.env.GAME_PORT : process.env.PORT) ?? 4000);
 
 const store = new RoomStore();
 const saveFile = createSaveFile(store);
-// In dev, Vite proxies the train game's files here; everything else is Vite's.
-const http = createServer(
-  DEV ? (req, res) => { if (!serveSolo(req, res)) res.writeHead(404).end(); } : serveStatic,
-);
+const http = createServer(DEV ? undefined : serveStatic);
 const io: IO = new Server(http, {
   // Reconnection is handled by clients re-attaching with their stored token on every connect.
   cors: DEV ? { origin: true } : undefined,

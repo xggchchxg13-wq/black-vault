@@ -13,7 +13,7 @@ const err = (code: string) => (e: unknown) => e instanceof RoomError && e.code =
 
 test('coming-soon and unknown scenarios can never open a room', () => {
   const { store } = setup();
-  assert.throws(() => store.create('case-02', 2), err('scenario_unavailable'));
+  assert.throws(() => store.create('case-03', 2), err('scenario_unavailable'));
   assert.throws(() => store.create('nope', 2), err('scenario_unavailable'));
 });
 

@@ -31,11 +31,6 @@ export interface ScenarioMeta {
   teams: { min: number; max: number };
   /** Ordered team identities; a room with N teams uses the first N. */
   teamSlots: TeamSlot[];
-  /**
-   * Optional standalone single-device version, as a path from the repository root.
-   * It never opens a room: the lobby card just links to it.
-   */
-  soloPath?: string;
 }
 
 export function isPlayable(meta: ScenarioMeta | undefined): meta is ScenarioMeta {
