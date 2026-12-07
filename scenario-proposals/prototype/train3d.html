@@ -113,6 +113,7 @@ input[type=text],input[type=number]{font:inherit;color:var(--ink);background:rgb
 .board svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .bcard{position:relative;z-index:1;background:var(--paper);color:var(--paper-ink);border-radius:4px;padding:10px 12px;font-family:var(--font-paper);font-size:.88rem;line-height:1.55;cursor:pointer;border:2px solid transparent;text-align:start;white-space:normal;overflow-wrap:break-word;min-width:0}
 .bcard b{display:block;font-size:1rem}
+.bcard:hover{background-color:var(--paper);border-color:var(--brass-dim)}
 .bcard.pick{border-color:var(--signal)}
 .bcard:focus-visible{outline:2px solid var(--brass);outline-offset:3px}
 .stetho{display:grid;gap:8px}
@@ -163,7 +164,7 @@ body:not(.dev) .dev-only{display:none}
   .desk{inset:8px;padding:16px 14px;z-index:6;background:var(--bg)}
   .desk .cols{grid-template-columns:minmax(0,1fr)}
   .board{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-  .caption{bottom:auto;top:96px}
+  .caption{bottom:auto;top:132px}
   .mute{left:12px;bottom:auto;top:84px}
   .modal-box{padding:20px 18px}
 }
@@ -231,7 +232,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0x0a1222, 30, 90);
-const camera = new THREE.PerspectiveCamera(34, 1, .1, 200);
+const camera = new THREE.PerspectiveCamera(34, 1, .1, 400);
 
 // ---------------- procedural textures ----------------
 const rand = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(7);

@@ -16,7 +16,7 @@ export function initCase(api) {
   const SAVE = 'train-progress';
   const played = () => st.before + (st.started ? performance.now() - st.started : 0);
   const load = () => { try { const v = JSON.parse(localStorage.getItem(SAVE)); return v && v.step > 0 && v.step < STEPS.length ? v : null; } catch { return null; } };
-  const save = () => { if (!st.started) return; try { localStorage.setItem(SAVE, JSON.stringify({ step: st.step, wrong: st.wrong, hints: st.hints, played: Math.round(played()) })); } catch {} };
+  const save = () => { if (!st.started || st.done) return; try { localStorage.setItem(SAVE, JSON.stringify({ step: st.step, wrong: st.wrong, hints: st.hints, played: Math.round(played()) })); } catch {} };
   const forget = () => { try { localStorage.removeItem(SAVE); } catch {} };
   setInterval(save, 5000); addEventListener('pagehide', save);
 
@@ -29,7 +29,7 @@ export function initCase(api) {
   function openDesk(title, html, wire) {
     desk.innerHTML = `<div class="desk-head"><h2>${title}</h2><button type="button" class="btn-small" id="desk-close">اقفل الدليل</button></div>${html}`;
     sound.play('sfx_paper', .35);
-    desk.hidden = false; $('#desk-close').onclick = () => { desk.hidden = true; };
+    desk.hidden = false; desk.scrollTop = 0; $('#desk-close').onclick = () => { desk.hidden = true; };
     wire && wire(desk);
   }
   const fb = msg => { const el = $('#fb'); if (el) el.textContent = msg; };
@@ -310,6 +310,7 @@ export function initCase(api) {
         const edges = new Set(); let pick = null;
         const key = (a, b) => [a, b].sort().join('-');
         const draw = () => {
+          if (!$('#board', d)) return;
           const box = $('#board', d).getBoundingClientRect(), svg = $('#strings', d);
           svg.innerHTML = [...edges].map(e => {
             const [a, b] = e.split('-').map(id => d.querySelector(`.bcard[data-id="${id}"]`).getBoundingClientRect());
@@ -335,7 +336,6 @@ export function initCase(api) {
           if (one && !stray && edges.size === 4) solve();
           else { st.wrong++; $('#dfb', d).textContent = stray ? 'فيه ورقة مالهاش علاقة بالباقي، شيل خيوطها.' : !one ? 'لسه فيه ورقة مش متوصّلة بالباقي.' : `استعمل ٤ خيوط بالظبط (عندك ${edges.size}).`; }
         };
-        addEventListener('resize', draw);
       },
       reveal: { title: 'كل الخيوط بتلفّ حوالين الكوبري', text: 'كمساري فقد ابنه. دكتورة كانت ماسكة إيده وهو بيموت. مهندس مضى على الكوبري وهو مصدّق. وشركة كسبت. محدش في القطر ده غريب عن التاني... غير ليلى.' },
     },
@@ -392,7 +392,7 @@ export function initCase(api) {
     [m(3, 40), ['finale_09']], [m(3, 44), ['finale_10']], [m(3, 50), []],
   ];
   function finale() {
-    forget();
+    st.done = true; forget();
     api.setMode('truth'); api.follow(null);
     caption.hidden = false; panel.hidden = true;
     let raf;
