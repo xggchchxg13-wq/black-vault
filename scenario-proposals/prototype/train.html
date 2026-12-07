@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>القطار الأخير — prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&family=IBM+Plex+Mono:wght@500&family=Big+Shoulders+Display:wght@700;800&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --bg:#07090d; --bg-raise:#0f131a; --ink:#efe4cf; --ink-dim:#a99c84; --ink-faint:#6a6152;
+  --line:#232a35; --brass:#c9a161; --brass-dim:#7d6338; --signal:#e0453a; --go:#6fd08c;
+  --wood:#5b2d1c; --wood-dark:#3a1c11; --wood-lit:#7a3d25; --velvet:#2f5a43; --velvet-dark:#1e3c2c;
+  --hull:#1f3a2e; --hull-dark:#142820; --cream:#d9c9a3; --steel:#2a2f36; --steel-dark:#16191e;
+  --lamp:#ffcf7a;
+  --font-body:'IBM Plex Sans Arabic',system-ui,sans-serif; --font-mono:'IBM Plex Mono',ui-monospace,monospace;
+  --font-display:'Big Shoulders Display','IBM Plex Sans Arabic',sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);overflow-x:clip}
+.wrap{max-width:1500px;margin:0 auto;padding:20px clamp(12px,3vw,40px) 32px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:14px}
+.title h1{font-family:var(--font-display);font-size:clamp(2rem,4vw,3.2rem);margin:0;letter-spacing:.02em;line-height:1}
+.title p{margin:6px 0 0;color:var(--ink-dim)}
+.clock{text-align:left;direction:ltr}
+.clock .t{font-family:var(--font-mono);font-size:clamp(2.2rem,4.5vw,3.6rem);color:var(--brass);line-height:1}
+.clock .where{direction:rtl;color:var(--ink-dim);margin-top:6px;font-size:1rem}
+.stage{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg-raise)}
+svg{display:block;width:100%;height:auto}
+.person{cursor:pointer}
+.person:focus-visible{outline:none}
+.person:focus-visible .hl,.person.sel .hl{opacity:1}
+.hl{opacity:0;transition:opacity .15s}
+.card{position:absolute;inset-block-start:16px;inset-inline-start:16px;max-width:320px;background:rgb(7 9 13 / .92);border:1px solid var(--brass-dim);border-radius:10px;padding:14px 16px;display:none}
+.card.on{display:block}
+.card h3{margin:0 0 2px;font-size:1.15rem}
+.card .role{color:var(--brass);font-size:.9rem}
+.card p{margin:8px 0 0;color:var(--ink-dim);font-size:.95rem;line-height:1.6}
+.controls{display:flex;align-items:center;gap:14px;margin-top:16px}
+button{font:inherit;color:var(--ink);background:var(--bg-raise);border:1px solid var(--brass-dim);border-radius:999px;padding:10px 18px;cursor:pointer;transition:background-color .15s,border-color .15s}
+button:hover{border-color:var(--brass)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--lamp);outline-offset:3px}
+.track{position:relative;flex:1;direction:ltr}
+input[type=range]{width:100%;accent-color:var(--brass);height:28px}
+.marks{position:relative;height:46px;font-size:.78rem;color:var(--ink-dim)}
+.mark{position:absolute;top:0;transform:translateX(-50%);text-align:center;white-space:nowrap;direction:rtl}
+.mark::before{content:"";display:block;width:1px;height:8px;background:var(--ink-faint);margin:0 auto 3px}
+.mark.ev{color:var(--signal)}
+.mark.ev::before{background:var(--signal);height:12px}
+.mark.lo{top:20px}
+.legend{color:var(--ink-faint);font-size:.9rem;margin-top:8px}
+@media (prefers-reduced-motion:reduce){.hl{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title">
+      <h1>القطار الأخير</h1>
+      <p>قطار ٩٨١ — عربة النوم رقم ٢ — ليلة ١١ مارس ١٩٩٨</p>
+    </div>
+    <div class="clock"><div class="t" id="clock">21:00</div><div class="where" id="where">محطة رمسيس</div></div>
+  </header>
+
+  <div class="stage">
+    <svg id="scene" viewBox="0 0 1600 560" role="img" aria-label="مقطع في عربة النوم"></svg>
+    <div class="card" id="card" role="status"></div>
+  </div>
+
+  <div class="controls">
+    <button id="play" type="button">تشغيل</button>
+    <div class="track">
+      <input id="time" type="range" min="0" max="715" step="1" value="0" aria-label="وقت الليلة" />
+      <div class="marks" id="marks"></div>
+    </div>
+  </div>
+  <p class="legend">اسحب الوقت. المنظر في الشبابيك، والنور، ومكان كل راكب بيتغيّروا مع الليلة. دوس على أي راكب.</p>
+</div>
+
+<script>
+const NS='http://www.w3.org/2000/svg';
+const svg=document.getElementById('scene');
+const el=(tag,attrs={},parent)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;};
+const m=(h,mm)=>((h<21?h+24:h)-21)*60+mm; // minutes since 21:00
+const fmt=t=>{const x=(21*60+t)%(1440);return String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0');};
+
+// Route: [minute, km]
+const route=[[m(21,0),0],[m(21,22),10],[m(21,24),10],[m(22,49),120],[m(22,54),120],[m(0,21),245],[m(0,26),245],[m(2,8),375],[m(2,18),375],[m(3,42),468],[m(3,46),468],[m(4,5),495],[m(4,10),495],[m(6,2),610],[m(6,7),610],[m(6,54),670],[m(7,2),670],[m(8,50),880],[m(8,55),880]];
+const stations=[[0,'رمسيس'],[10,'الجيزة'],[120,'بني سويف'],[245,'المنيا'],[375,'أسيوط'],[495,'سوهاج'],[610,'قنا'],[670,'الأقصر'],[880,'أسوان']];
+const SIGNAL=468;
+const kmAt=t=>{for(let i=1;i<route.length;i++){const[a,ka]=route[i-1],[b,kb]=route[i];if(t<=b)return ka+(kb-ka)*((t-a)/(b-a||1));}return 880;};
+const whereAt=t=>{const k=kmAt(t);for(const[sk,n]of stations)if(Math.abs(k-sk)<.5)return 'واقف في محطة '+n;if(Math.abs(k-SIGNAL)<.5)return 'واقف عند إشارة حمرا في الغيط — كيلو ٤٦٨';let prev=stations[0][1],next='';for(const[sk,n]of stations){if(sk<k)prev=n;else{next=n;break;}}return 'بين '+prev+' و'+next+' — كيلو '+Math.round(k);};
+
+// ---------- defs ----------
+const defs=el('defs',{},svg);
+const grad=(id,stops,x2='0',y2='1')=>{const g=el('linearGradient',{id,x1:'0',y1:'0',x2,y2},defs);stops.forEach(([o,c,op])=>el('stop',{offset:o,'stop-color':c,'stop-opacity':op??1},g));return g;};
+const sky=grad('sky',[[0,'#0a1630'],[1,'#1b2a4a']]);
+grad('wood',[[0,'#6a3520'],[1,'#3d1d12']]);
+grad('velvet',[[0,'#36684d'],[1,'#1c3a2a']]);
+grad('hull',[[0,'#26473a'],[1,'#132820']]);
+const glow=el('radialGradient',{id:'glow',cx:'.5',cy:'0',r:'.9'},defs);
+el('stop',{offset:0,'stop-color':'#ffd68a','stop-opacity':.55},glow);el('stop',{offset:1,'stop-color':'#ffd68a','stop-opacity':0},glow);
+const sig=el('radialGradient',{id:'sigglow'},defs);
+el('stop',{offset:0,'stop-color':'#ff5a48','stop-opacity':.9},sig);el('stop',{offset:1,'stop-color':'#ff5a48','stop-opacity':0},sig);
+
+// geometry
+const CAR={x:70,y:70,w:1460,h:380};
+const COMP_W=210, COMP_Y=120, COMP_H=270, CORR_Y=390;
+const compX=i=>CAR.x+70+(i-1)*COMP_W; // i:1..6
+const winOf=i=>({x:compX(i)+45,y:COMP_Y+40,w:120,h:95});
+
+// clip for windows
+const clip=el('clipPath',{id:'wins'},defs);
+for(let i=1;i<=6;i++){const w=winOf(i);el('rect',{x:w.x,y:w.y,width:w.w,height:w.h,rx:14},clip);}
+// rear door window
+el('rect',{x:CAR.x+CAR.w-52,y:COMP_Y+40,width:30,height:95,rx:8},clip);
+
+// ---------- background ----------
+el('rect',{x:0,y:0,width:1600,height:560,fill:'#05070b'},svg);
+// landscape seen through windows
+const land=el('g',{'clip-path':'url(#wins)'},svg);
+const skyRect=el('rect',{x:0,y:0,width:1600,height:560,fill:'url(#sky)'},land);
+const stars=el('g',{},land);
+for(let i=0;i<90;i++){const r=((i*9301+49297)%233280)/233280,r2=((i*7919+101)%1000)/1000;el('circle',{cx:r*1600,cy:110+r2*120,r:r2>.8?1.4:.8,fill:'#fff','fill-opacity':.6+r2*.4},stars);}
+const moon=el('circle',{cx:1200,cy:150,r:16,fill:'#f4ecd2'},land);
+const scenery=el('g',{},land);
+
+// rails & ground outside car
+el('rect',{x:0,y:520,width:1600,height:40,fill:'#0b0d11'},svg);
+el('rect',{x:0,y:519,width:1600,height:4,fill:'#3a3f47'},svg);
+for(let x=0;x<1600;x+=28)el('rect',{x,y:523,width:16,height:6,fill:'#1c1712'},svg);
+
+// ---------- car ----------
+const car=el('g',{},svg);
+// roof
+el('path',{d:`M${CAR.x} ${CAR.y+40} Q${CAR.x} ${CAR.y} ${CAR.x+50} ${CAR.y} H${CAR.x+CAR.w-50} Q${CAR.x+CAR.w} ${CAR.y} ${CAR.x+CAR.w} ${CAR.y+40} Z`,fill:'#1a2a23'},car);
+el('rect',{x:CAR.x,y:CAR.y+40,width:CAR.w,height:10,fill:'var(--cream)'},car);
+// hull ends (vestibules)
+el('rect',{x:CAR.x,y:CAR.y+50,width:70,height:CAR.h-50,fill:'url(#hull)'},car);
+el('rect',{x:CAR.x+CAR.w-70,y:CAR.y+50,width:70,height:CAR.h-50,fill:'url(#hull)'},car);
+// rear door (right end)
+const doorG=el('g',{},car);
+el('rect',{x:CAR.x+CAR.w-60,y:COMP_Y+20,width:46,height:CORR_Y-COMP_Y+30,rx:4,fill:'#183126',stroke:'#0c1912','stroke-width':2},doorG);
+el('rect',{x:CAR.x+CAR.w-52,y:COMP_Y+40,width:30,height:95,rx:8,fill:'none',stroke:'var(--brass-dim)','stroke-width':3},doorG);
+el('text',{x:CAR.x+CAR.w-37,y:CORR_Y+40,'text-anchor':'middle',fill:'var(--ink-faint)','font-size':12},doorG).textContent='الباب الخلفي';
+// front end label
+el('text',{x:CAR.x+35,y:CAR.y+30,'text-anchor':'middle',fill:'var(--cream)','font-size':13,'font-family':'var(--font-mono)'},car).textContent='2';
+
+// compartments
+const lamps=[];const over=el('g',{});
+const compLabels=['الكمساري','٢','٣','٤','٥','٦'];
+for(let i=1;i<=6;i++){
+  const x=compX(i), g=el('g',{},car);
+  el('rect',{x,y:COMP_Y-70,width:COMP_W,height:COMP_H+70,fill:'url(#wood)'},g);
+  // panel lines
+  for(let p=0;p<3;p++)el('rect',{x:x+14+p*62,y:COMP_Y+150,width:54,height:90,rx:4,fill:'none',stroke:'#2b130b','stroke-width':2},g);
+  // luggage rack
+  el('rect',{x:x+20,y:COMP_Y-40,width:COMP_W-40,height:5,fill:'var(--brass-dim)'},g);
+  for(let r=0;r<8;r++)el('line',{x1:x+24+r*22,y1:COMP_Y-35,x2:x+24+r*22,y2:COMP_Y-22,stroke:'var(--brass-dim)','stroke-width':2},g);
+  // window frame
+  const w=winOf(i);
+  el('rect',{x:w.x-7,y:w.y-7,width:w.w+14,height:w.h+14,rx:18,fill:'none',stroke:'var(--brass)','stroke-width':4},over);
+  // lower berth
+  el('rect',{x:x+12,y:COMP_Y+195,width:COMP_W-24,height:40,rx:8,fill:'url(#velvet)'},g);
+  el('rect',{x:x+12,y:COMP_Y+232,width:COMP_W-24,height:10,fill:'#2b130b'},g);
+  // partition
+  el('rect',{x:x+COMP_W-5,y:COMP_Y-70,width:10,height:COMP_H+70,fill:'#2a140c'},g);
+  // lamp
+  const lampG=el('g',{},g);
+  el('rect',{x:x+COMP_W/2-14,y:COMP_Y-62,width:28,height:8,rx:3,fill:'var(--brass)'},lampG);
+  const light=el('path',{d:`M${x+COMP_W/2-14} ${COMP_Y-54} L${x+4} ${COMP_Y+COMP_H} H${x+COMP_W-4} L${x+COMP_W/2+14} ${COMP_Y-54} Z`,fill:'url(#glow)'},lampG);
+  const dark=el('rect',{x,y:COMP_Y-70,width:COMP_W,height:COMP_H+70,fill:'#02040a','fill-opacity':0,'pointer-events':'none'},g);
+  // blind
+  const blind=el('rect',{x:w.x,y:w.y,width:w.w,height:0,fill:'#b89c6a',stroke:'#7a6440'},over);
+  // number plate
+  el('rect',{x:x+COMP_W/2-26,y:COMP_Y+252,width:52,height:16,rx:3,fill:'#1a0c07'},g);
+  el('text',{x:x+COMP_W/2,y:COMP_Y+264,'text-anchor':'middle',fill:'var(--brass)','font-size':11},g).textContent=compLabels[i-1];
+  lamps[i]={light,dark,blind,w};
+}
+// corridor floor (front, cut-away)
+el('rect',{x:CAR.x+70,y:CORR_Y,width:CAR.w-140,height:CAR.y+CAR.h-CORR_Y,fill:'#2a1c14'},car);
+for(let x=CAR.x+70;x<CAR.x+CAR.w-70;x+=40)el('rect',{x,y:CORR_Y+48,width:30,height:3,fill:'#3d2a1d'},car);
+el('rect',{x:CAR.x+70,y:CORR_Y,width:CAR.w-140,height:3,fill:'var(--brass-dim)'},car);
+// underframe + bogies
+el('rect',{x:CAR.x+10,y:CAR.y+CAR.h,width:CAR.w-20,height:16,fill:'var(--steel)'},car);
+for(const bx of [CAR.x+170,CAR.x+CAR.w-260]){
+  el('rect',{x:bx,y:CAR.y+CAR.h+14,width:150,height:22,rx:4,fill:'var(--steel-dark)'},car);
+  for(const wx of [bx+32,bx+118]){el('circle',{cx:wx,cy:CAR.y+CAR.h+44,r:22,fill:'#111317',stroke:'#3a3f47','stroke-width':4},car);el('circle',{cx:wx,cy:CAR.y+CAR.h+44,r:5,fill:'#3a3f47'},car);}
+}
+
+svg.appendChild(land);svg.appendChild(over);
+// ---------- people ----------
+// location codes: c1..c6 (compartment), k:<x fraction 0..1 along corridor>, off (out of the car: dining / platform), gone
+const P=[
+ {id:'adel',name:'م. عادل منسي',role:'كابينة ٤ — مهندس بوزارة الإسكان',note:'الراكب اللي هيختفي. معطفه الرمادي وشنطة بنية صغيرة.',coat:'#8b8f96',skin:'#c99b72',tall:1,
+  tl:[[m(21,0),'c4','sit'],[m(22,10),'off'],[m(23,0),'c4','sit'],[m(23,45),'k:.5'],[m(23,56),'c4','sit'],[m(0,18),'off'],[m(0,30),'c4','sleep'],[m(3,34),'k:.97'],[m(3,44),'gone']]},
+ {id:'mourad',name:'مراد غنيم',role:'كابينة ٤ ثم ٢ — مندوب شركة',note:'اتنقل من كابينة عادل الساعة ٩:٥٠. بيبص في ساعته كتير.',coat:'#b08a5a',skin:'#d1a27a',tall:1,
+  tl:[[m(21,0),'c4','sit'],[m(21,50),'c2','sit'],[m(22,10),'off'],[m(23,0),'c2','sit'],[m(23,40),'c2','sleep'],[m(8,30),'c2','sit']]},
+ {id:'salwa',name:'د. سلوى حمدي',role:'كابينة ٣ — طبيبة',note:'قالت إنها نامت ومشافتش حاجة.',coat:'#7c2f3a',skin:'#c48d66',tall:.9,
+  tl:[[m(21,0),'c3','sit'],[m(22,10),'off'],[m(23,0),'c3','sit'],[m(23,45),'k:.42'],[m(23,56),'c3','sit'],[m(1,0),'c3','sleep'],[m(3,30),'k:.6'],[m(3,50),'c3','sleep'],[m(7,20),'c3','sit']]},
+ {id:'laila',name:'ليلى رزق',role:'كابينة ٥ — طالبة هندسة',note:'بتلاحظ كل حاجة، وبتشك في نفسها.',coat:'#2f6f73',skin:'#d4a77f',tall:.85,
+  tl:[[m(21,0),'c5','sit'],[m(23,15),'c5','sleep'],[m(3,40),'c5','sit'],[m(3,46),'c5','sleep'],[m(7,0),'c5','sit']]},
+ {id:'fawkia',name:'الحاجة فوقية',role:'كابينة ٦ — مدرّسة على المعاش',note:'ساعتها متأخرة بقصد: «عشان القطر ما يفوتنيش».',coat:'#1d1b1f',skin:'#8a5a3c',scarf:'#ece6d6',tall:.8,
+  tl:[[m(21,0),'c6','sit'],[m(22,0),'c6','sleep'],[m(3,42),'c6','sit'],[m(3,50),'c6','sleep'],[m(6,30),'c6','sit']]},
+ {id:'sabry',name:'صبري نور',role:'كمساري عربة النوم',note:'٣١ سنة على الخط. هادي، رسمي، ومش بيحكي كل حاجة.',coat:'#1f2d4a',skin:'#b98763',cap:1,tall:1,
+  tl:[[m(21,0),'k:.15'],[m(21,20),'c1','sit'],[m(21,48),'k:.25'],[m(21,56),'c1','sit'],[m(22,40),'k:.55'],[m(22,55),'c1','sit'],[m(0,0),'k:.7'],[m(0,15),'c1','sleep'],[m(3,14),'c1','sit'],[m(3,36),'k:.92'],[m(3,48),'c1','sit'],[m(6,55),'c4','sit'],[m(7,8),'c1','sit'],[m(8,52),'k:.2']]},
+];
+const stateAt=(p,t)=>{let s=p.tl[0];for(const e of p.tl)if(t>=e[0])s=e;return s;};
+const layer=el('g',{},svg);
+const card=document.getElementById('card');
+let selected=null;
+
+function figure(p,s){
+  const g=el('g',{class:'person'+(selected===p.id?' sel':''),tabindex:0,role:'button','aria-label':p.name});
+  g.addEventListener('click',()=>select(p));
+  g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(p);}});
+  const [_,loc,pose]=s;
+  if(loc==='off'||loc==='gone')return null;
+  let cx,base;
+  // seat slots so two people in the same compartment don't overlap
+  if(loc[0]==='c'){
+    const i=+loc.slice(1);const others=P.filter(q=>q!==p&&stateAt(q,T)[1]===loc);const slot=others.length&&P.indexOf(p)>P.indexOf(others[0])?1:0;
+    cx=compX(i)+(slot?140:70);base=COMP_Y+200;
+    if(pose==='sleep'){
+      el('ellipse',{class:'hl',cx:compX(i)+COMP_W/2,cy:base-6,rx:92,ry:26,fill:'none',stroke:'var(--lamp)','stroke-width':2},g);
+      el('rect',{x:compX(i)+40,y:base-20,width:130,height:20,rx:10,fill:p.coat},g);
+      el('rect',{x:compX(i)+70,y:base-24,width:110,height:14,rx:7,fill:'#e9dcc0','fill-opacity':.9},g); // blanket
+      el('circle',{cx:compX(i)+36,cy:base-14,r:11,fill:p.skin},g);
+      if(p.scarf)el('path',{d:`M${compX(i)+25} ${base-14} a11 11 0 0 1 22 0`,fill:p.scarf},g);
+      return g;
+    }
+  } else {
+    const f=+loc.split(':')[1];cx=CAR.x+90+f*(CAR.w-180);base=CORR_Y+46;
+  }
+  const h=(loc[0]==='k'?120:70)*p.tall, standing=loc[0]==='k';
+  el('ellipse',{class:'hl',cx,cy:base-h/2-8,rx:34,ry:h/2+24,fill:'none',stroke:'var(--lamp)','stroke-width':2},g);
+  el('path',{d:`M${cx-20} ${base} L${cx-16} ${base-h+18} Q${cx} ${base-h+8} ${cx+16} ${base-h+18} L${cx+20} ${base} Z`,fill:p.coat},g);
+  if(standing)el('rect',{x:cx-12,y:base,width:24,height:6,fill:'#111'},g);
+  el('circle',{cx,cy:base-h+2,r:13,fill:p.skin},g);
+  if(p.scarf)el('path',{d:`M${cx-15} ${base-h+6} a15 15 0 0 1 30 0 v10 h-4 v-8 a11 11 0 0 0 -22 0 v8 h-4z`,fill:p.scarf},g);
+  if(p.cap){el('rect',{x:cx-14,y:base-h-12,width:28,height:7,rx:2,fill:'#14203a'},g);el('rect',{x:cx-16,y:base-h-6,width:32,height:3,fill:'var(--brass)'},g);}
+  return g;
+}
+function select(p){selected=selected===p.id?null:p.id;render();}
+
+// ---------- scenery ----------
+const PX_PER_KM=90;
+const rnd=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x);};
+function drawScenery(t){
+  scenery.replaceChildren();
+  const km=kmAt(t), off=km*PX_PER_KM; // world x at screen x=0 is off - so train moves right->left visually
+  const H=COMP_Y+135; // ground line inside windows
+  el('rect',{x:0,y:H-14,width:1600,height:60,fill:'#0d1410'},scenery);
+  // far ridge
+  const start=Math.floor((off-200)/60), end=Math.floor((off+1800)/60);
+  for(let i=start;i<end;i++){
+    const sx=i*60-off, r=rnd(i);
+    if(r<.28){ // palm
+      const h=40+rnd(i+.5)*30, g=el('g',{},scenery);
+      el('path',{d:`M${sx} ${H-14} q4 -${h/2} 2 -${h}`,stroke:'#060a08','stroke-width':4,fill:'none'},g);
+      for(let a=0;a<5;a++){const ang=-2.6+a*.55;el('path',{d:`M${sx+2} ${H-14-h} q${Math.cos(ang)*16} ${Math.sin(ang)*10-6} ${Math.cos(ang)*28} ${Math.sin(ang)*18+4}`,stroke:'#060a08','stroke-width':3,fill:'none'},g);}
+    } else if(r<.36){ // house with a lit window
+      el('rect',{x:sx,y:H-38,width:34,height:24,fill:'#090d0b'},scenery);
+      if(rnd(i+2)>.4)el('rect',{x:sx+12,y:H-30,width:7,height:7,fill:'var(--lamp)','fill-opacity':.8},scenery);
+    } else if(r<.38){ // minaret
+      el('rect',{x:sx,y:H-90,width:10,height:76,fill:'#080c0a'},scenery);el('path',{d:`M${sx-3} ${H-90} l8 -14 l8 14z`,fill:'#080c0a'},scenery);
+      el('circle',{cx:sx+5,cy:H-70,r:2,fill:'#9fe0a6'},scenery);
+    } else if(r<.40){ // telegraph pole
+      el('rect',{x:sx,y:H-70,width:3,height:56,fill:'#0a0d0b'},scenery);el('rect',{x:sx-9,y:H-66,width:21,height:2,fill:'#0a0d0b'},scenery);
+    }
+  }
+  // stations
+  for(const[sk,name]of stations){
+    const sx=sk*PX_PER_KM-off;
+    if(sx<-600||sx>2000)continue;
+    el('rect',{x:sx-500,y:H-22,width:1000,height:10,fill:'#3a3227'},scenery);
+    for(let k=-450;k<=450;k+=150){el('rect',{x:sx+k,y:H-80,width:3,height:58,fill:'#1c1914'},scenery);el('circle',{cx:sx+k+1,cy:H-82,r:5,fill:'var(--lamp)'},scenery);el('circle',{cx:sx+k+1,cy:H-82,r:18,fill:'var(--lamp)','fill-opacity':.12},scenery);}
+    for(const k of [-260,240]){el('rect',{x:sx+k,y:H-74,width:120,height:26,fill:'#e9e2cf'},scenery);el('text',{x:sx+k+60,y:H-55,'text-anchor':'middle',fill:'#1a1a1a','font-size':15,'font-weight':600},scenery).textContent=name;}
+  }
+  // the signal at km 468
+  const gx=SIGNAL*PX_PER_KM-off+875;
+  if(gx>-100&&gx<1700){
+    const red=t>=m(3,15)&&t<m(3,46);
+    el('rect',{x:gx,y:H-62,width:5,height:48,fill:'#14110d'},scenery);
+    el('rect',{x:gx-9,y:H-88,width:23,height:38,rx:5,fill:'#0b0b0b'},scenery);
+    el('circle',{cx:gx+2.5,cy:H-79,r:6,fill:red?'#ff4a3a':'#3a1512'},scenery);
+    el('circle',{cx:gx+2.5,cy:H-60,r:6,fill:red?'#14301c':'#6fd08c'},scenery);
+    if(red)el('circle',{cx:gx+2.5,cy:H-79,r:30,fill:'url(#sigglow)'},scenery);
+    // signal cabin
+    el('rect',{x:gx+30,y:H-50,width:46,height:36,fill:'#0c0f0c'},scenery);
+    el('rect',{x:gx+42,y:H-42,width:12,height:10,fill:'var(--lamp)','fill-opacity':.85},scenery);
+  }
+}
+
+// ---------- sky by time ----------
+const mix=(a,b,f)=>{const pa=a.match(/\w\w/g).map(h=>parseInt(h,16)),pb=b.match(/\w\w/g).map(h=>parseInt(h,16));return '#'+pa.map((v,i)=>Math.round(v+(pb[i]-v)*f).toString(16).padStart(2,'0')).join('');};
+function drawSky(t){
+  const dawn=Math.min(1,Math.max(0,(t-m(5,40))/60)), day=Math.min(1,Math.max(0,(t-m(6,40))/70));
+  const top=day>0?mix('3a4f7a','7fb2d9',day):mix('0a1630','3a4f7a',dawn);
+  const bot=day>0?mix('e7a173','e8d6b0',day):mix('1b2a4a','e7a173',dawn);
+  const s=sky.children;s[0].setAttribute('stop-color',top);s[1].setAttribute('stop-color',bot);
+  stars.setAttribute('opacity',1-dawn);moon.setAttribute('opacity',1-dawn);
+  return {day,dawn};
+}
+
+// ---------- render ----------
+let T=0;
+function render(){
+  const {day}=drawSky(T);drawScenery(T);
+  for(let i=1;i<=6;i++){
+    const occ=P.filter(p=>stateAt(p,T)[1]==='c'+i);
+    const awake=occ.some(p=>stateAt(p,T)[2]==='sit');
+    lamps[i].light.setAttribute('opacity',awake?1:0);
+    lamps[i].dark.setAttribute('fill-opacity',awake?0:(.55-.45*day));
+    // blinds: down while everyone sleeps; compartment 4 blind up after the conductor tidies it
+    const down=!awake&&occ.length>0&&day<.5;
+    lamps[i].blind.setAttribute('height',down?lamps[i].w.h*.6:0);
+  }
+  layer.replaceChildren();
+  for(const p of P){const f=figure(p,stateAt(p,T));if(f)layer.appendChild(f);}
+  document.getElementById('clock').textContent=fmt(T);
+  document.getElementById('where').textContent=whereAt(T);
+  const sp=P.find(p=>p.id===selected);
+  if(sp){const s=stateAt(sp,T);const place=s[1]==='gone'?'مش موجود في القطر':s[1]==='off'?'برّه العربة (عربة الأكل أو الرصيف)':s[1][0]==='k'?'في الممر':s[2]==='sleep'?'نايم في كابينته':'قاعد في كابينته';
+    card.innerHTML=`<h3>${sp.name}</h3><div class="role">${sp.role}</div><p>${sp.note}</p><p>الساعة ${fmt(T)}: ${place}.</p>`;card.classList.add('on');}
+  else card.classList.remove('on');
+}
+
+// ---------- scrubber ----------
+const range=document.getElementById('time');
+range.addEventListener('input',()=>{T=+range.value;render();});
+const marks=document.getElementById('marks');
+const addMark=(t,label,cls='')=>{const d=document.createElement('div');d.className='mark '+cls;d.style.left=(t/715*100)+'%';d.textContent=label;marks.appendChild(d);};
+[[0,'رمسيس'],[m(22,49),'بني سويف'],[m(0,21),'المنيا'],[m(2,8),'أسيوط'],[m(4,5),'سوهاج'],[m(6,2),'قنا'],[m(6,54),'الأقصر'],[m(8,50),'أسوان']].forEach(([t,l])=>addMark(t,l));
+addMark(m(3,42),'٣:٤٢ الإشارة','ev lo');
+addMark(m(23,45),'لقاء في الممر','ev lo');
+const play=document.getElementById('play');let raf=null,last=0;
+const step=ts=>{if(!last)last=ts;T=Math.min(715,T+(ts-last)/1000*12);last=ts;range.value=T;render();if(T<715)raf=requestAnimationFrame(step);else stop();};
+const stop=()=>{cancelAnimationFrame(raf);raf=null;last=0;play.textContent='تشغيل';};
+play.addEventListener('click',()=>{if(raf)return stop();if(T>=715)T=0;play.textContent='إيقاف';raf=requestAnimationFrame(step);});
+render();
+</script>
+</body>
+</html>
