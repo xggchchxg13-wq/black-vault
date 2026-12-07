@@ -96,7 +96,7 @@ function Shell({ data, act }: { data: Data; act: Act }) {
                 <bdi>{data.known.tape}</bdi>
               </dd>
               <dt>الحوالة اتعملت</dt>
-              <dd>تاني يوم بعد الشريط</dd>
+              <dd>نفس يوم الشريط</dd>
             </>
           )}
         </dl>

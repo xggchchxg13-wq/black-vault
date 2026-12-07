@@ -23,6 +23,16 @@ export interface PublicTeam {
   hintsUsed: number;
   /** Elapsed game time when the latest chapter was cleared; breaks ties in the ranking. */
   chapterAtMs: number;
+  /** In-story devices locked as a penalty. `untilMs` is elapsed game time, so a pause freezes it. */
+  locks: DeviceLock[];
+}
+
+export interface DeviceLock {
+  device: string;
+  label: string;
+  untilMs: number;
+  /** How many times this device has been locked. */
+  count: number;
 }
 
 export interface PublicRoom {
@@ -54,7 +64,8 @@ export type ErrorCode =
   | 'team_not_found'
   | 'wrong_status'
   | 'not_enough_teams'
-  | 'cooldown';
+  | 'cooldown'
+  | 'locked';
 
 export interface ClientToServer {
   'room:create': (p: { scenarioId: string; teamCount: number }, ack: (r: Ack<{ code: string; hostToken: string }>) => void) => void;

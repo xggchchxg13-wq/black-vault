@@ -8,7 +8,7 @@
 The team sees the shop as one illustrated scene with hotspots (laptop: click; tablet: tap). Zoom into any object.
 
 ## Diegetic hint channel: the pager (بيجر)
-A 1997 pager sits in the corner of the team screen. Story messages from "الأرشيف" arrive there, and **admin hints arrive there too**, as pager messages from the Archive. Hints never break the fiction.
+A 1995 pager sits in the corner of the team screen. Story messages from "الأرشيف" arrive there, and **admin hints arrive there too**, as pager messages from the Archive. Hints never break the fiction.
 Opening message: `الأرشيف: ابدأوا بالمحل. الورّاق كان بيخبّي كل حاجة جوه الكتب.`
 
 ## Puzzle chain

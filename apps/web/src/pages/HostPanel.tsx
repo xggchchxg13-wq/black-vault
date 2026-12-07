@@ -8,6 +8,7 @@ import { HostTeamLive } from '../components/HostTeamLive.tsx';
 import { ScreenIcon } from '../components/Icons.tsx';
 import { RoomFrame } from '../components/RoomFrame.tsx';
 import { formatClock, joinUrl, statusText } from '../lib/format.ts';
+import { Locks } from '../components/Locks.tsx';
 import { errorText, request } from '../lib/socket.ts';
 import { useElapsed, useLanHost, useRoom } from '../lib/useRoom.ts';
 
@@ -128,6 +129,7 @@ export function HostPanel() {
                       الفصل {t.chapter} من {room.chapterCount}
                     </span>
                     <span>هنتات {t.hintsUsed}</span>
+                    <Locks team={t} elapsed={elapsed} showCount />
                     {t.finishedAtMs != null && <span className="mono">{t.lost ? 'خسرت' : formatClock(t.finishedAtMs)}</span>}
                   </p>
                   {(room.status === 'running' || room.status === 'paused') && (

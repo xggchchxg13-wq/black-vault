@@ -19,6 +19,8 @@ export interface ActionOutcome {
   chapterCompleted?: boolean;
   /** Added to the team's finish time if this action finishes the scenario. */
   penaltyMs?: number;
+  /** Lock one in-story device for a while (game time). Locks on the same device add up. */
+  lock?: { device: string; label: string; ms: number };
   /** The team is out of the game: its run ends here and it cannot win. */
   lost?: boolean;
   /** Story messages to deliver to this team's pager. */
@@ -48,6 +50,8 @@ export interface ScenarioServer<S = unknown> {
   progress(state: S): TeamProgress;
   /** Another team won: end this unfinished team's run with the scenario's time-up ending. */
   timeUp?(state: S): void;
+  /** Which in-story device an action uses, so a locked device can refuse it. */
+  deviceOf?(action: unknown): string | null;
 }
 
 /** What a team device receives, privately. */

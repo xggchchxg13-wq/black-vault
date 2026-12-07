@@ -94,7 +94,7 @@ export function createChapter3(teamIndex: number, seed: number, fast: number): C
     target,
     card: [
       'ليلة المخزن كانت ٢ نوفمبر.',
-      'ارجع بالأيام لورا بعدد الدقايق اللي ساعة الساعاتي كانت سابقة بيها.',
+      'ارجع بالأيام لورا بعدد الدقايق اللي موبايل الساعاتي كان مقدّمها.',
       `الوش: ${side}.`,
       `والعلامة علامة ${DESCRIBE[member]}.`,
     ],

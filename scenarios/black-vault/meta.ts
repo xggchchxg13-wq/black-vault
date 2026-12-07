@@ -5,7 +5,7 @@ export const meta: ScenarioMeta = {
   id: 'black-vault',
   status: 'available',
   title: 'BLACK VAULT',
-  tagline: 'القاهرة، خريف 1997. عميل اختفى، وخزنة لازم تتفتح قبل الفجر.',
+  tagline: 'القاهرة، خريف 1995. عميل اختفى، وخزنة لازم تتفتح قبل الفجر.',
   facts: ['تجسس وخيانة', 'من 2 لـ 6 فرق', 'جهاز واحد لكل فريق'],
   chapterCount: 7,
   teams: { min: 2, max: 6 },

@@ -1,5 +1,5 @@
 import { randomBytes, randomInt, randomUUID } from 'node:crypto';
-import type { ActionOutcome, ErrorCode, PagerMessage, PublicRoom, RoomStatus, ScenarioMeta, TeamMonitor, TeamPrivate } from '@bv/engine';
+import type { ActionOutcome, DeviceLock, ErrorCode, PagerMessage, PublicRoom, RoomStatus, ScenarioMeta, TeamMonitor, TeamPrivate } from '@bv/engine';
 import { isPlayable } from '@bv/engine';
 import { findScenario } from '@bv/catalog';
 import { serverModules } from '@bv/catalog/server';
@@ -24,6 +24,8 @@ export interface Team {
   wrongOnStep: number;
   /** Server time before which further actions are refused, to stop brute forcing. */
   cooldownUntil: number;
+  /** Penalty locks per in-story device. Kept across steps, saved to disk, measured in game time. */
+  locks?: Record<string, DeviceLock>;
 }
 
 export interface Room {
@@ -87,6 +89,7 @@ export class RoomStore {
         stepSinceMs: 0,
         wrongOnStep: 0,
         cooldownUntil: 0,
+        locks: {},
       })),
       startedAt: null,
       pausedAt: null,
@@ -152,7 +155,17 @@ export class RoomStore {
     if (!team.game) throw new RoomError('wrong_status');
     if (this.now() < team.cooldownUntil) throw new RoomError('cooldown');
     const scenario = this.module(room);
+    const device = scenario.deviceOf?.(action) ?? null;
+    const held = device ? team.locks?.[device] : undefined;
+    if (held && held.untilMs > this.elapsed(room)) throw new RoomError('locked');
     const outcome = scenario.act(team.game, action);
+    if (outcome.lock) {
+      const { device: d, label, ms } = outcome.lock;
+      const prev = (team.locks ??= {})[d];
+      // Locks add up: a new one starts where the current one ends.
+      const from = Math.max(this.elapsed(room), prev?.untilMs ?? 0);
+      team.locks[d] = { device: d, label, untilMs: from + ms, count: (prev?.count ?? 0) + 1 };
+    }
     if (!outcome.correct) {
       team.wrongOnStep += 1;
       team.cooldownUntil = this.now() + COOLDOWN_MS;
@@ -209,7 +222,7 @@ export class RoomStore {
     for (const { scenarioId, ...saved } of JSON.parse(json) as Saved[]) {
       const scenario = findScenario(scenarioId);
       if (!isPlayable(scenario)) continue;
-      const teams = saved.teams.map((t) => ({ ...t, connected: false }));
+      const teams = saved.teams.map((t) => ({ ...t, connected: false, locks: t.locks ?? {} }));
       this.rooms.set(saved.code, { ...saved, teams, scenario });
     }
   }
@@ -301,6 +314,7 @@ export class RoomStore {
         lost: !!t.lost,
         hintsUsed: t.hintsUsed,
         chapterAtMs: t.chapterAtMs,
+        locks: Object.values(t.locks ?? {}),
       })),
       clock: {
         startedAt: room.startedAt,

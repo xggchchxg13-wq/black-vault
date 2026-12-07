@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { blackVault, type TeamState } from '@bv/scenario-black-vault/server';
 import type { BlackVaultView } from '../../../scenarios/black-vault/shared.ts';
 import { lamps, walk } from '../../../scenarios/black-vault/server/chapter4.ts';
-import { WRONG_CALL_MS } from '../../../scenarios/black-vault/server/finale.ts';
+import { LOCK_MS } from '../../../scenarios/black-vault/server/finale.ts';
 import type { Point } from '../../../scenarios/black-vault/shared.ts';
 import { RoomError, RoomStore } from './rooms.ts';
 
@@ -105,7 +105,7 @@ test('every team in a room gets different answers, and pinholes spell the drawer
       assert.equal(new Set([...spots, door, ...plaques].map((p) => `${p.x},${p.y}`)).size, 8);
       assert.deepEqual(plaques.map((p) => p.count).sort(), [...code].map(Number).sort());
       fuseSolution(switches);
-      const right = t.finale.ledger.filter((x) => x.to === t.tapes.number && x.date === `${t.tapes.day + 1}.10.95`);
+      const right = t.finale.ledger.filter((x) => x.to === t.tapes.number && x.date === `${t.tapes.day}.10.95`);
       assert.deepEqual(right.map((x) => x.ref), [t.finale.reference]);
       assert.deepEqual(t.finale.sessions.filter((x) => x.ext === t.tapes.number.slice(-3)).map((x) => x.pid), [t.finale.mole]);
       assert.equal(Object.keys(t.finale.links).length, 4);
@@ -186,7 +186,7 @@ test('steps cannot be skipped; wrong answers trigger a cooldown; the last lock c
   assert.equal((store.teamPrivate(room, 't2').view as BlackVaultView).ending?.to, 'late');
 });
 
-test('a wrong call costs five minutes and the team plays on', () => {
+test('a wrong call locks that device for five minutes of game time; locks add up and survive a restart', () => {
   let now = 1_000_000;
   const store = new RoomStore(() => now);
   const room = store.create('black-vault', 2);
@@ -195,24 +195,71 @@ test('a wrong call costs five minutes and the team plays on', () => {
   store.start(room);
   const team = room.teams[0]!;
   const s = team.game as TeamState;
+  const locked = (e: unknown) => e instanceof RoomError && e.code === 'locked';
   assert.equal(store.act(room, 't1', { type: 'obey' }).correct, false);
-  assert.equal(s.finale.wrongCalls, 0, 'obeying only counts during the trace');
+  assert.equal(team.locks?.computer, undefined, 'obeying only counts during the trace');
   s.step = 'trace';
   team.cooldownUntil = 0;
   assert.equal(store.act(room, 't1', { type: 'obey' }).correct, false);
   assert.equal(team.lost, undefined);
   assert.equal(s.step, 'trace');
+  assert.equal(team.locks!.computer!.untilMs, store.elapsed(room) + LOCK_MS);
+  // The computer refuses everything; other devices are untouched.
+  team.cooldownUntil = 0;
+  assert.throws(() => store.act(room, 't1', { type: 'kill', pid: s.finale.mole }), locked);
+  // A pause freezes the lock.
+  store.pause(room);
+  now += 60 * 60_000;
+  store.resume(room);
+  assert.throws(() => store.act(room, 't1', { type: 'kill', pid: s.finale.mole }), locked);
+  // A restart keeps it.
+  const copy = new RoomStore(() => now);
+  copy.restore(store.serialize());
+  const again = copy.get(room.code);
+  assert.throws(() => copy.act(again, 't1', { type: 'kill', pid: s.finale.mole }), locked);
+  // When the time is up, the computer works again.
+  now += LOCK_MS;
+  assert.equal(store.act(room, 't1', { type: 'kill', pid: s.finale.mole }).correct, true);
+  // Two faxes to the handler stack up on the fax.
   s.step = 'choice';
   team.chapter = 6;
   team.cooldownUntil = 0;
+  const at = store.elapsed(room);
   assert.equal(store.act(room, 't1', { type: 'send', to: 'handler' }).correct, false);
-  assert.equal(s.step, 'choice');
-  team.cooldownUntil = 0;
   now += 60_000;
+  team.cooldownUntil = 0;
+  assert.throws(() => store.act(room, 't1', { type: 'send', to: 'handler' }), locked);
+  now += LOCK_MS;
+  team.cooldownUntil = 0;
+  assert.equal(store.act(room, 't1', { type: 'send', to: 'handler' }).correct, false);
+  assert.equal(team.locks!.fax!.count, 2);
+  assert.ok(team.locks!.fax!.untilMs >= at + 2 * LOCK_MS);
+  assert.equal(store.toPublic(room).teams[0]!.locks.length, 2);
+  now += 2 * LOCK_MS;
+  team.cooldownUntil = 0;
+  const finish = store.elapsed(room);
   assert.equal(store.act(room, 't1', { type: 'send', to: 'director' }).correct, true);
-  assert.equal(team.finishedAtMs, 60_000 + 2 * WRONG_CALL_MS);
+  // No time is added at the end: the lock already cost the team real time.
+  assert.equal(team.finishedAtMs, finish);
   assert.equal(room.winnerTeamId, 't1');
   assert.equal(room.teams[1]!.lost, true);
+});
+
+test('old saves with a handler or obeyed ending show the time-up ending', () => {
+  const store = new RoomStore();
+  const room = store.create('black-vault', 2);
+  store.claimTeam(room, 't1');
+  store.claimTeam(room, 't2');
+  store.start(room);
+  const s = room.teams[0]!.game as TeamState;
+  (s.finale as { sentTo: string }).sentTo = 'obeyed';
+  s.step = 'done';
+  delete (room.teams[0] as { locks?: unknown }).locks;
+  const copy = new RoomStore();
+  copy.restore(store.serialize());
+  const view = copy.teamPrivate(copy.get(room.code), 't1').view as BlackVaultView;
+  assert.equal(view.ending?.to, 'late');
+  assert.deepEqual(copy.toPublic(copy.get(room.code)).teams[0]!.locks, []);
 });
 
 test('rooms survive a restart', () => {

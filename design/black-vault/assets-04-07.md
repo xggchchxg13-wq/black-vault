@@ -1,6 +1,6 @@
 # Asset requests, chapters 4 to 7 (all optional)
 
-Shared image style (append to every prompt): cinematic photo, Cairo 1997, warm tungsten light, deep shadows, noir, muted browns and brass, 35mm film grain, no people's faces, no readable text, 16:9.
+Shared image style (append to every prompt): cinematic photo, Cairo 1995, warm tungsten light, deep shadows, noir, muted browns and brass, 35mm film grain, no people's faces, no readable text, 16:9.
 
 | File | Prompt |
 |---|---|

@@ -23,11 +23,13 @@ export interface FinaleState {
   code: string;
   /** How the run ended: the fax reached the director, or another team won first and time ran out. */
   sentTo: 'director' | 'late' | null;
-  /** Wrong calls (obeying the handler, faxing him): each adds WRONG_CALL_MS to the finish time. */
+  /** Wrong calls (obeying the handler, faxing him): each locks that device for LOCK_MS. */
   wrongCalls: number;
 }
 
-export const WRONG_CALL_MS = 5 * 60 * 1000;
+export const LOCK_MS = 5 * 60 * 1000;
+export const COMPUTER = { device: 'computer', label: 'الكمبيوتر' } as const;
+export const FAX = { device: 'fax', label: 'الفاكس' } as const;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -36,7 +38,8 @@ export function createFinale(teamIndex: number, seed: number, from: FinaleInput)
   const { account, fast, tapeDay, drawerWord } = from;
   const refs = shuffled(['TX-1184', 'TX-2307', 'TX-3951', 'TX-4420', 'TX-5063', 'TX-6718', 'TX-7249', 'TX-8836'], r);
   const other = () => String(1000000 + Math.floor(r() * 8999999));
-  const paid = `${tapeDay + 1}.10.95`;
+  // The handler confirms the money on the tape itself ("وصل"), so the right transfer is dated the tape's day.
+  const paid = `${tapeDay}.10.95`;
   const row = (i: number, date: string, to: string, amount: number): Transfer => ({ ref: refs[i]!, date, from: 'MANSOUR TRADING', to, amount });
   const ledger = shuffled(
     [
@@ -45,7 +48,7 @@ export function createFinale(teamIndex: number, seed: number, from: FinaleInput)
       row(2, `${tapeDay + 3}.10.95`, account, 15000),
       row(3, paid, other(), 250000),
       row(4, paid, other(), 18000),
-      row(5, `${tapeDay}.10.95`, other(), 250000),
+      row(5, `${tapeDay + 1}.10.95`, other(), 250000),
       row(6, `${tapeDay - 1}.10.95`, other(), 7500),
     ],
     r,
@@ -103,13 +106,14 @@ type FinaleView = Pick<BlackVaultView, 'login' | 'terminal' | 'board' | 'vault' 
 
 const ENDINGS = {
   late: [
-    'الساعة جت ٦، وإنتوا اتأخرتوا.',
-    'القائد وصل للخزنة قبلكم، وكل اللي فيها اتبعت لمنصور.',
-    'وأسماء كل العملا بقت عنده.',
+    'الساعة جت ٦، وإنتوا لسه ما فتحتوش.',
+    'رجالة منصور دخلوا المحل، وشالوا الخزنة زي ما هي.',
+    'وأسماء كل العملا اللي جواها بقت عند منصور.',
   ],
   director: [
     'مبروك! الفاكس وصل لمدير الأرشيف قبل الساعة ٦.',
     'القائد اتقبض عليه وهو بيحرق ورق في مكتبه.',
+    'ومفيش جهاز كان هيبعت أسماء. القائد اخترعه علشان تفتحوا له الخزنة.',
   ],
 };
 
@@ -117,10 +121,11 @@ export function viewFinale(s: FinaleState | undefined, reached: (step: Step) => 
   const none = { login: null, terminal: null, board: null, vault: null, ending: null };
   if (!s) return none;
   // Another team won first: time is up, whatever this team had reached.
-  if (s.sentTo === 'late') return { ...none, ending: { to: 'late', lines: ENDINGS.late } };
+  // Rooms saved before the lock rules may hold 'handler' or 'obeyed': those runs ended in defeat too.
+  if (s.sentTo && s.sentTo !== 'director') return { ...none, ending: { to: 'late', lines: ENDINGS.late } };
   return {
     login: reached('login')
-      ? { memo: ['كلمة السر = الكلمة اللي فتحت درجي،', 'وبعدها الدقايق اللي ساعة صاحبه كانت مقدّماها (رقمين).'] }
+      ? { memo: ['كلمة السر = الكلمة اللي فتحت درجي،', 'وبعدها الدقايق اللي موبايل صاحبه الساعاتي كان مقدّمها (رقمين).'] }
       : null,
     terminal: reached('ledger')
       ? {
@@ -171,7 +176,8 @@ export function actFinale(team: { step: Step; finale: FinaleState }, a: Record<s
       s.wrongCalls = (s.wrongCalls ?? 0) + 1;
       return {
         correct: false,
-        note: 'قفلتوا الجهاز، وبعد شوية رجع اشتغل لوحده: الورّاق كان مأمّنه. خسرتوا ٥ دقايق، والقائد لسه على الخط.',
+        note: 'قفلتوا الجهاز. الورّاق كان مأمّنه، فهيرجع يشتغل لوحده بعد ٥ دقايق، والقائد لسه على الخط.',
+        lock: { ...COMPUTER, ms: LOCK_MS },
         pager: ['الأرشيف: برافو. بتسمعوا الكلام. خليكم مكانكم.'],
       };
     case 'board': {
@@ -197,12 +203,13 @@ export function actFinale(team: { step: Step; finale: FinaleState }, a: Record<s
         s.wrongCalls = (s.wrongCalls ?? 0) + 1;
         return {
           correct: false,
-          note: 'الفاكس راح للقائد، ورد بكلمة واحدة: "شاطرين." بس الورّاق كان سايب نسخة تانية في الخزنة. خسرتوا ٥ دقايق.',
+          note: 'الفاكس راح للقائد، ورد بكلمة واحدة: "شاطرين." بس الورّاق كان سايب نسخة تانية في الخزنة. الفاكس سخن وفصل، وهيرجع بعد ٥ دقايق.',
+          lock: { ...FAX, ms: LOCK_MS },
         };
       }
       s.sentTo = 'director';
       team.step = 'done';
-      return { correct: true, note: 'الفاكس اتبعت.', chapterCompleted: true, penaltyMs: (s.wrongCalls ?? 0) * WRONG_CALL_MS };
+      return { correct: true, note: 'الفاكس اتبعت.', chapterCompleted: true };
     default:
       return stale;
   }

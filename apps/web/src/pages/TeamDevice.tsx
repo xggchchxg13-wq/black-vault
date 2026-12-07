@@ -5,6 +5,7 @@ import { normalizeCode } from '@bv/engine';
 import { findScenario } from '@bv/catalog';
 import { clients } from '@bv/catalog/clients';
 import { Pager } from '../components/Pager.tsx';
+import { Locks } from '../components/Locks.tsx';
 import { errorText, request } from '../lib/socket.ts';
 import { RoomFrame } from '../components/RoomFrame.tsx';
 import { formatClock, teamScore, ranking, statusText } from '../lib/format.ts';
@@ -92,6 +93,9 @@ export function TeamDevice() {
 
           {(room.status === 'running' || room.status === 'paused') && (
             <section className="play" aria-label="القضية">
+              <div className="play-locks container">
+                <Locks team={team} elapsed={elapsed} />
+              </div>
               {Game && priv?.view ? (
                 <Suspense fallback={<p className="panel-note play-loading">بنفتح الملف…</p>}>
                   <Game view={priv.view} send={send} />

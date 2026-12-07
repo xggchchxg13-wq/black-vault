@@ -46,6 +46,7 @@ export const errorText: Record<ErrorCode, string> = {
   team_not_found: 'الفريق مش موجود.',
   wrong_status: 'مينفعش تعمل كده دلوقتي.',
   cooldown: 'استنوا ثانيتين قبل المحاولة الجاية.',
+  locked: 'الجهاز ده مقفول لسه. استنوا العداد يخلص.',
   not_enough_teams: 'لازم فريقين على الأقل يدخلوا قبل البداية.',
 };
 

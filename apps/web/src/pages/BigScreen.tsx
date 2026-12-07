@@ -5,6 +5,7 @@ import { findScenario } from '@bv/catalog';
 import { covers } from '@bv/catalog/covers';
 import { RoomFrame } from '../components/RoomFrame.tsx';
 import { formatClock, teamScore, joinUrl, ranking } from '../lib/format.ts';
+import { Locks } from '../components/Locks.tsx';
 import { useElapsed, useLanHost, useRoom } from '../lib/useRoom.ts';
 
 /** Projector view for the whole room: join code before the game, the live race during it, the podium after. No answers ever. */
@@ -63,7 +64,9 @@ export function BigScreen() {
                 .filter((t) => t.claimed)
                 .map((t) => (
                   <div key={t.id} className="lane" style={{ ['--team' as string]: t.color }}>
-                    <p className="lane-name">{t.name}</p>
+                    <p className="lane-name">
+                      {t.name} <Locks team={t} elapsed={elapsed} />
+                    </p>
                     <div className="lane-track">
                       {Array.from({ length: room.chapterCount }, (_, i) => (
                         <span key={i} className={i < t.chapter ? 'seg seg-done' : 'seg'} />

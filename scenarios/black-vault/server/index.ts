@@ -5,7 +5,7 @@ import { BOOK_TITLE, CIPHERS, COLLATIONS, JOURNAL_1, PAGES, SHIFTS, WORDS } from
 import { actChapter2, createChapter2, viewChapter2, type Chapter2State } from './chapter2.ts';
 import { actChapter3, createChapter3, viewChapter3, type Chapter3State } from './chapter3.ts';
 import { actChapter4, createChapter4, viewChapter4, type Chapter4State } from './chapter4.ts';
-import { actFinale, createFinale, viewFinale, type FinaleState } from './finale.ts';
+import { COMPUTER, FAX, actFinale, createFinale, viewFinale, type FinaleState } from './finale.ts';
 import { pick, rng, shuffled, type Rng } from './random.ts';
 
 const COLORS: BookColor[] = ['green', 'black', 'brown', 'white', 'olive', 'red'];
@@ -269,7 +269,7 @@ const PROGRESS: Record<Step, { label: string; hints: string[] }> = {
     label: 'الفصل 2: ترتيب ليلة المخزن',
     hints: [
       'مش كل ساعات الموبايلات مظبوطة. اقروا الرسايل كويس.',
-      'ساعة الساعاتي مقدّمة، وموبايل الكيميائي لسه صيفي (زيادة ساعة).',
+      'موبايل الساعاتي مقدّم، وموبايل الكيميائي لسه صيفي (زيادة ساعة).',
       'اطرحوا الفرق من رسايل الاتنين دول بس، وبعدين رتّبوا.',
     ],
   },
@@ -342,7 +342,7 @@ const PROGRESS: Record<Step, { label: string; hints: string[] }> = {
     hints: [
       'الورقة اللي جنب الشاشة فيها رقم الحساب وتاريخ الشريط.',
       'دوّروا في عمود TO على الحساب ده.',
-      'من السطور اللي لنفس الحساب، اختاروا اللي تاريخه اليوم اللي بعد الشريط.',
+      'من السطور اللي لنفس الحساب، اختاروا اللي تاريخه نفس يوم الشريط: القائد قال «وصل» وهو على الخط.',
     ],
   },
   trace: {
@@ -383,6 +383,12 @@ export const blackVault: ScenarioServer<TeamState> = {
   view,
   act,
   progress: (s) => ({ stepId: s.step, ...PROGRESS[s.step] }),
+  deviceOf(raw) {
+    const type = raw && typeof raw === 'object' ? (raw as Record<string, unknown>).type : null;
+    if (type === 'login' || type === 'flag' || type === 'kill' || type === 'obey') return COMPUTER.device;
+    if (type === 'send') return FAX.device;
+    return null;
+  },
   timeUp(s) {
     s.finale.sentTo = 'late';
     s.step = 'done';

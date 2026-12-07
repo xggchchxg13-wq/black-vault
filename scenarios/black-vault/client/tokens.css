@@ -1,5 +1,5 @@
-/* Hallmark · v2 · direction: custom, scenario theme (tungsten-lit 1997 archive) · shape: app screen · posture: restrained · nav: platform team bar · footer: none during play · hero: the shop scene */
-/* BLACK VAULT theme: tungsten-lit 1997 intelligence archive. Applied to any page with [data-scenario='black-vault']. */
+/* Hallmark · v2 · direction: custom, scenario theme (tungsten-lit 1995 archive) · shape: app screen · posture: restrained · nav: platform team bar · footer: none during play · hero: the shop scene */
+/* BLACK VAULT theme: tungsten-lit 1995 intelligence archive. Applied to any page with [data-scenario='black-vault']. */
 [data-scenario='black-vault'] {
   --bg: #0d0a07;
   --bg-raise: #17120d;
