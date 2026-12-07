@@ -41,15 +41,6 @@ export function ScenarioCard({ scenario, featured = false }: Props) {
         <h2 id={titleId} className="card-title">
           {scenario.title}
         </h2>
-        {playable && <p className="card-tagline">{scenario.tagline}</p>}
-
-        {playable && scenario.facts.length > 0 && (
-          <ul className="card-facts" aria-label="عن القضية">
-            {scenario.facts.map((f) => (
-              <li key={f}>{f}</li>
-            ))}
-          </ul>
-        )}
 
         {playable && (
           <Link to={`/play/${scenario.id}`} className="btn btn-primary card-cta">

@@ -215,28 +215,6 @@
   letter-spacing: 0.01em;
 }
 
-.card-tagline {
-  color: var(--ink-dim);
-  max-width: 46ch;
-}
-
-.card-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 2px 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--step--1);
-  color: var(--ink-dim);
-}
-
-.card-facts li {
-  padding: 4px 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-}
-
 .card-cta {
   margin-top: 12px;
 }
@@ -255,11 +233,6 @@
 
 .card-featured .card-title {
   font-size: var(--step-4);
-}
-
-.card-featured .card-tagline {
-  color: var(--ink);
-  font-size: var(--step-1);
 }
 
 .card-open:hover .card-art img {
