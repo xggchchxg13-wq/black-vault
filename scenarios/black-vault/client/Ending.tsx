@@ -20,6 +20,8 @@ export function Ending({ data }: { data: NonNullable<BlackVaultView['ending']> }
     .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
     .map((path) => clips[path]!);
   const [at, setAt] = useState(0);
+  // The bookbinder's farewell follows the director's call (or the film, which carries the director's voice).
+  const [directorDone, setDirectorDone] = useState(false);
 
   if (at < film.length) {
     return (
@@ -41,7 +43,8 @@ export function Ending({ data }: { data: NonNullable<BlackVaultView['ending']> }
         ))}
       </section>
       {/* The films carry their own voices; the recording only fills in when there is no film. */}
-      {!film.length && <VoiceNote file={end.voice} label={end.label} />}
+      {!film.length && <VoiceNote file={end.voice} label={end.label} onEnded={() => setDirectorDone(true)} />}
+      {good && (film.length > 0 || directorDone) && <VoiceNote file="bookbinder-end" label="رسالة متسجّلة من الورّاق" />}
     </div>
   );
 }

@@ -6,7 +6,7 @@ const art = import.meta.glob<string>('../assets/{basement,terminal,board,vault,e
   query: '?url',
   import: 'default',
 });
-const voices = import.meta.glob<string>('../assets/{handler-interrupt,handler-dark,handler-obey,director-end}.mp3', {
+const voices = import.meta.glob<string>('../assets/{handler-interrupt,handler-dark,handler-obey,director-end,bookbinder-end}.mp3', {
   eager: true,
   query: '?url',
   import: 'default',
@@ -17,13 +17,13 @@ export function Scene({ name, alt }: { name: string; alt: string }) {
   return <img className={src ? 'scene' : 'scene scene-stand-in'} src={src ?? shop} alt={alt} />;
 }
 
-export function VoiceNote({ file, label }: { file: string; label: string }) {
+export function VoiceNote({ file, label, onEnded }: { file: string; label: string; onEnded?: () => void }) {
   const src = voices[`../assets/${file}.mp3`];
   if (!src) return null;
   return (
     <figure className="voice">
       <figcaption>{label}</figcaption>
-      <audio className="intro-audio" controls autoPlay src={src} aria-label={label} />
+      <audio className="intro-audio" controls autoPlay src={src} aria-label={label} onEnded={onEnded} />
     </figure>
   );
 }

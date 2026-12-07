@@ -26,6 +26,7 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 .bottom{pointer-events:auto;background:var(--scrim);border:1px solid var(--line);border-radius:16px;padding:14px 18px 6px;display:flex;gap:16px;align-items:flex-start}
 button{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--brass-dim);border-radius:999px;padding:10px 20px;cursor:pointer;white-space:nowrap;transition:border-color .15s,background-color .15s}
 button:hover{border-color:var(--brass);background-color:rgb(210 168 98 / .08)}
+.step-btn{padding:10px 12px}
 button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-offset:3px}
 .track{flex:1;direction:ltr}
 input[type=range]{width:100%;accent-color:var(--brass);height:26px;margin:4px 0 0}
@@ -104,6 +105,10 @@ input[type=text],input[type=number]{font:inherit;color:var(--ink);background:rgb
 .serial .under{position:absolute;inset:0;color:rgb(42 31 20 / .0);transition:color .2s}
 .lens .serial .under{color:rgb(150 40 30 / .55)}
 .lens .serial .over{color:rgb(42 31 20 / .55)}
+/* The stamp's original ink shows on its own line under the lens; overlaid Arabic and digits would tangle. */
+.serial.stamp{font-family:inherit;font-size:inherit}
+.serial.stamp .under{position:static;display:none;font-size:.95rem;margin-top:4px}
+.lens .serial.stamp .under{display:block}
 .board{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding:6px}
 .board svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .bcard{position:relative;z-index:1;background:var(--paper);color:var(--paper-ink);border-radius:4px;padding:10px 12px;font-family:var(--font-paper);font-size:.88rem;line-height:1.55;cursor:pointer;border:2px solid transparent;text-align:start}
@@ -145,6 +150,8 @@ body:not(.dev) .dev-only{display:none}
   <div>
     <div class="bottom">
       <button id="play" type="button">تشغيل الليلة</button>
+      <button id="step-back" type="button" class="step-btn" aria-label="ارجع دقيقة">−١ د</button>
+      <button id="step-fwd" type="button" class="step-btn" aria-label="قدّم دقيقة">+١ د</button>
       <div class="track">
         <input id="time" type="range" min="0" max="715" step="1" value="0" aria-label="وقت الليلة" />
         <div class="marks" id="marks"></div>
@@ -876,6 +883,8 @@ function syncHud() {
   } else card.classList.remove('on');
 }
 range.addEventListener('input', () => { T = +range.value; syncHud(); });
+// Exact minutes are hard to hit by dragging on a tablet.
+for (const [id, d] of [['step-back', -1], ['step-fwd', 1]]) document.getElementById(id).addEventListener('click', () => { T = Math.max(0, Math.min(715, Math.round(T) + d)); range.value = T; syncHud(); });
 const marks = document.getElementById('marks');
 const addMark = (t, label, cls = '') => { const d = document.createElement('div'); d.className = 'mark ' + cls; d.style.left = (t / 715 * 100) + '%'; d.textContent = label; marks.appendChild(d); };
 [[0,'رمسيس'],[m(22,49),'بني سويف'],[m(0,21),'المنيا'],[m(2,8),'أسيوط'],[m(4,5),'سوهاج'],[m(6,2),'قنا'],[m(6,54),'الأقصر'],[m(8,50),'أسوان']].forEach(([t, l]) => addMark(t, l));

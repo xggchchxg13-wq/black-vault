@@ -131,7 +131,7 @@ export function viewFinale(s: FinaleState | undefined, reached: (step: Step) => 
     board: reached('board') ? { claims: s.claims, evidence: s.evidence, solved: reached('vault') ? s.links : null } : null,
     vault: reached('vault')
       ? {
-          riddle: ['يوم الشريط (رقمين)', 'دقايق ساعة الساعاتي (رقمين)', 'آخر رقمين من حساب الراجل'],
+          riddle: ['يوم الشريط (رقمين)', 'الدقايق اللي موبايل الساعاتي كان مقدّمها (رقمين)', 'آخر رقمين من حساب الراجل'],
           open: reached('choice'),
         }
       : null,
