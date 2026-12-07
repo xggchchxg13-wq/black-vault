@@ -1194,14 +1194,14 @@
 .locks {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
   vertical-align: middle;
 }
 
 .lock-note {
   display: inline-flex;
-  gap: 6px;
-  padding: 2px 10px;
+  gap: 8px;
+  padding: 4px 12px;
   border: 1px solid var(--danger);
   border-radius: var(--radius-1);
   background: var(--bg-sunk);
