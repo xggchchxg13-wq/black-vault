@@ -49,7 +49,8 @@ var comingSoon = (id, title) => ({
 });
 var catalog = [
   meta,
-  comingSoon("case-02", "القطار الأخير"),
+  // No room support yet: the card opens the single-device prototype instead.
+  { ...comingSoon("case-02", "القطار الأخير"), soloPath: "scenario-proposals/prototype/train3d.html" },
   comingSoon("case-03", "CASE 03")
 ];
 function findScenario(id) {
