@@ -111,7 +111,7 @@ input[type=text],input[type=number]{font:inherit;color:var(--ink);background:rgb
 .lens .serial.stamp .under{display:block}
 .board{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding:6px}
 .board svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.bcard{position:relative;z-index:1;background:var(--paper);color:var(--paper-ink);border-radius:4px;padding:10px 12px;font-family:var(--font-paper);font-size:.88rem;line-height:1.55;cursor:pointer;border:2px solid transparent;text-align:start}
+.bcard{position:relative;z-index:1;background:var(--paper);color:var(--paper-ink);border-radius:4px;padding:10px 12px;font-family:var(--font-paper);font-size:.88rem;line-height:1.55;cursor:pointer;border:2px solid transparent;text-align:start;white-space:normal;overflow-wrap:break-word;min-width:0}
 .bcard b{display:block;font-size:1rem}
 .bcard.pick{border-color:var(--signal)}
 .bcard:focus-visible{outline:2px solid var(--brass);outline-offset:3px}
@@ -130,6 +130,43 @@ input[type=text],input[type=number]{font:inherit;color:var(--ink);background:rgb
 .modal-box .stats b{color:var(--brass);font-family:var(--font-mono);font-size:1.3rem;display:block}
 body:not(.dev) .dev-only{display:none}
 .fallback{position:fixed;inset:0;display:grid;place-items:center;color:var(--ink-dim)}
+/* Panel collapse (tablet and phone). */
+.case-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sheet-toggle{display:none;padding:6px 14px;font-size:.85rem;min-height:36px}
+.case.min > :not(.case-top){display:none}
+/* Tablet: a narrower panel that folds away. */
+@media (max-width:1024px){
+  .sheet-toggle{display:inline-block}
+  .case{width:min(290px,40vw);max-height:calc(100vh - 330px)}
+  .desk{inset-inline-end:calc(min(290px,40vw) + 30px)}
+  .title p{font-size:.9rem}
+}
+/* Phone: the panel becomes a bottom sheet; the timeline sits just above it. */
+@media (max-width:700px){
+  :root{--sheet:0px}
+  .hud{padding:12px 12px calc(var(--sheet) + 8px)}
+  .top{gap:10px}
+  .title h1{font-size:1.7rem}
+  .title p,.hint{display:none}
+  .clock .t{font-size:2rem}
+  .clock .where{font-size:.82rem;max-width:20ch;margin-top:4px}
+  .bottom{flex-wrap:wrap;gap:8px;padding:10px 12px 4px;border-radius:14px}
+  .bottom button{min-height:44px}
+  .step-btn{min-width:56px}
+  .track{flex:1 1 100%}
+  .marks{height:12px}
+  .mark,.mark.ev{font-size:0;top:0}
+  .mark.ev::before{margin:0 auto;height:10px}
+  .case{inset-inline:0;top:auto;bottom:0;width:auto;max-height:46vh;border-radius:16px 16px 0 0;border-bottom:0;padding:12px 16px 14px;z-index:3}
+  .case.min{padding-block:10px}
+  .card{top:96px;transform:none;inset-inline:12px;width:auto;max-height:40vh;overflow:auto}
+  .desk{inset:8px;padding:16px 14px;z-index:6;background:var(--bg)}
+  .desk .cols{grid-template-columns:minmax(0,1fr)}
+  .board{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .caption{bottom:auto;top:96px}
+  .mute{left:12px;bottom:auto;top:84px}
+  .modal-box{padding:20px 18px}
+}
 </style>
 <script type="importmap">
 { "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
@@ -788,7 +825,18 @@ function updatePeople(dt) {
     gh.label.position.set(g.position.x + (lying ? -.3 : 0), g.position.y + (lying ? .45 : g.userData.pose === 'sit' ? .95 : 1.1) * gh.subjectP.tall, g.position.z + .1);
     gh.label.visible = g.visible && g.userData.vis > .6;
   }
+  const placed = [];
+  for (const gh of GHOSTS) {
+    if (!gh.label.visible) continue;
+    for (let k = 0; k < 4; k++) {
+      lv.copy(gh.label.position).project(camera); lv2.copy(gh.label.position); lv2.y += .225; lv2.project(camera);
+      const x = lv.x * innerWidth / 2, y = lv.y * innerHeight / 2, hgt = Math.abs(lv2.y - lv.y) * innerHeight / 2, wid = hgt * 6.2;
+      if (!placed.some(p => Math.abs(p.x - x) < (p.w + wid) / 2 && Math.abs(p.y - y) < (p.h + hgt) / 2)) { placed.push({ x, y, w: wid, h: hgt }); break; }
+      gh.label.position.y += .26;
+    }
+  }
 }
+const lv = new THREE.Vector3(), lv2 = new THREE.Vector3();
 
 // ---------------- post-processing ----------------
 const composer = new EffectComposer(renderer);
@@ -805,9 +853,13 @@ const camLook = camTarget.clone(), camNow = camPos.clone();
 const lerp = (a, b, f) => a + (b - a) * f;
 const cA = new THREE.Color(), cB = new THREE.Color();
 
+let sheetPx = 0;
+addEventListener('sheet', e => { sheetPx = e.detail; resize(); });
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); composer.setSize(w, h); bloom.setSize(w, h);
-  camera.aspect = w / h; camera.updateProjectionMatrix();
+  camera.aspect = w / h;
+  if (sheetPx > 0) camera.setViewOffset(w, h, 0, sheetPx / 2, w, h); else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
   camPos.z = Math.max(13.5, 14.2 * (1.78 / camera.aspect));
 }
 addEventListener('resize', resize); resize();

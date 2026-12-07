@@ -31,7 +31,7 @@ export function initCase(api) {
     const rv = typeof s.reveal === 'function' ? s.reveal() : s.reveal;
     desk.hidden = true; api.pinEnabled = false; api.onPin = null; api.follow(null);
     sound.play('sfx_solve', .4); if (STEPS[st.step].title === 'التلغراف') setTimeout(() => sound.seq(['telegram_mourad']), 1400);
-    showModal(`<p class="step">المرحلة ${st.step + 1} اتحلّت</p><h2>${rv.title}</h2><p>${rv.text}</p>`, st.step + 1 < STEPS.length ? 'كمّل التحقيق' : 'شوف اللي حصل', () => { st.step++; st.hintShown = 0; render(); });
+    showModal(`<p class="step">المرحلة ${st.step + 1} اتحلّت</p><h2>${rv.title}</h2><p>${rv.text}</p>`, st.step + 1 < STEPS.length ? 'كمّل التحقيق' : 'شوف اللي حصل', () => { st.step++; st.hintShown = 0; panel.classList.remove('min'); render(); });
   }
 
   function render() {
@@ -40,9 +40,8 @@ export function initCase(api) {
     const prog = STEPS.map((_, i) => `<i class="${i < st.step ? 'done' : i === st.step ? 'now' : ''}"></i>`).join('');
     const hints = s.hints.slice(0, st.hintShown).map(h => `<div class="hint-box">${h}</div>`).join('');
     panel.innerHTML = `
-      <p class="step">المرحلة ${st.step + 1} من ${STEPS.length}</p>
+      <div class="case-top"><div><p class="step">المرحلة ${st.step + 1} من ${STEPS.length}</p><h2>${s.title}</h2></div><button type="button" class="btn-small sheet-toggle" id="sheet-toggle" aria-expanded="${!panel.classList.contains('min')}">${panel.classList.contains('min') ? 'افتح' : 'صغّر'}</button></div>
       <div class="prog" aria-hidden="true">${prog}</div>
-      <h2>${s.title}</h2>
       <p class="brief">${s.brief}</p>
       <div class="area" id="area"></div>
       <p class="fb" id="fb" role="status"></p>
@@ -53,12 +52,24 @@ export function initCase(api) {
       </div>
       ${SOLO ? `<details class="hint-box" style="margin-top:10px"><summary>اعرض الحل</summary><p>${SOL[st.step]}</p><button type="button" class="btn-small" id="skip">تخطّى المرحلة</button></details>` : ''}
       <label class="truth dev-only"><input type="checkbox" id="truth" /> اعرض اللي حصل فعلاً</label>`;
+    $('#sheet-toggle').onclick = () => { panel.classList.toggle('min'); render(); };
     s.scene && s.scene($('#area'));
     if (s.desk) { $('#open-desk').onclick = () => openDesk(s.title, s.desk(), s.wire); }
     const hb = $('#hint'); if (hb) hb.onclick = () => { st.hintShown++; st.hints++; render(); };
     const sk = $('#skip'); if (sk) sk.onclick = () => { if (st.step === STEPS.length - 1) { desk.hidden = true; finale(); } else solve(); };
     $('#truth').onchange = e => api.setMode(e.target.checked ? 'truth' : 'investigate');
   }
+
+  // Phone: the panel is a bottom sheet; tell the scene how tall it is so the train stays in view above it.
+  const phone = matchMedia('(max-width: 700px)');
+  let sheetH = -1;
+  const syncSheet = () => {
+    const h = phone.matches && !panel.hidden ? Math.round(panel.getBoundingClientRect().height) : 0;
+    if (h === sheetH) return; sheetH = h;
+    document.documentElement.style.setProperty('--sheet', h + 'px');
+    dispatchEvent(new CustomEvent('sheet', { detail: h }));
+  };
+  new ResizeObserver(syncSheet).observe(panel); phone.addEventListener('change', syncSheet);
 
   // ---------- solo mode (?solo): solution + skip under every step, for the designer only ----------
   const SOLO = new URLSearchParams(location.search).has('solo');
@@ -301,6 +312,7 @@ export function initCase(api) {
           if (pick !== id) { const k = key(pick, id); edges.has(k) ? edges.delete(k) : edges.add(k); }
           pick = null; draw();
         });
+        new ResizeObserver(draw).observe($('#board', d));
         $('#bd-clear', d).onclick = () => { edges.clear(); draw(); };
         $('#bd-ok', d).onclick = () => {
           // Any 4 strings that tie the five related cards into one web count; Laila's card (و) must stay loose.
