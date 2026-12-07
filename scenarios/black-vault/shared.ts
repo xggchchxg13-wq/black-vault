@@ -109,6 +109,10 @@ export interface BlackVaultView {
   terminal: {
     /** What the team already worked out in chapter 3, so nobody is stuck on memory. */
     known: { account: string; tape: string };
+    /** The tape lines about the payment, as the team heard them in chapter 3. */
+    heard: { who: 'mansour' | 'handler'; text: string }[];
+    /** The bookbinder's note on the screen, once the stranger's session shows up. */
+    note: string[] | null;
     ledger: Transfer[];
     sessions: { pid: string; user: string; ext: string; since: string }[] | null;
     solved: boolean;

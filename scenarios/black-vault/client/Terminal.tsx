@@ -72,6 +72,8 @@ function Login({ memo, act }: { memo: string[]; act: Act }) {
   );
 }
 
+const SPEAKER = { mansour: 'منصور', handler: 'القائد' } as const;
+
 function Shell({ data, act }: { data: Data; act: Act }) {
   const tracing = data.sessions !== null;
   return (
@@ -84,23 +86,36 @@ function Shell({ data, act }: { data: Data; act: Act }) {
           <dd>
             <bdi>{data.known.account}</bdi>
           </dd>
-          {tracing ? (
-            <>
-              <dt>جلسته جاية من تحويلة رقمها</dt>
-              <dd>آخر 3 أرقام من الحساب</dd>
-            </>
-          ) : (
+          {!tracing && (
             <>
               <dt>تاريخ الشريط</dt>
               <dd>
                 <bdi>{data.known.tape}</bdi>
               </dd>
-              <dt>الحوالة اتعملت</dt>
-              <dd>نفس يوم الشريط</dd>
             </>
           )}
         </dl>
+        {!tracing && (
+          <>
+            <p className="brief-heard-title">من الشريط</p>
+            <ul className="brief-heard">
+              {data.heard.map((l) => (
+                <li key={l.text}>
+                  <b>{SPEAKER[l.who]}:</b> «{l.text}»
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </article>
+      {tracing && data.note && (
+        <article className="journal note-taped">
+          <h3>ورقة لازقة على الشاشة، بخط الورّاق</h3>
+          {data.note.map((l) => (
+            <p key={l}>{l}</p>
+          ))}
+        </article>
+      )}
       {data.sessions ? (
         <Picker
           key="sessions"

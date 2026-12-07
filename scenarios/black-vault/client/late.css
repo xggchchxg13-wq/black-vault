@@ -350,6 +350,24 @@
   font-weight: 700;
 }
 
+/* Chapter 5: the payment lines of the tape, and the bookbinder's note. */
+.brief-heard-title {
+  margin: 16px 0 4px;
+  font-weight: 700;
+}
+
+.brief-heard {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.desk .note-taped h3 {
+  font-size: 1rem;
+}
+
 .crt-pick {
   align-items: center;
   min-height: 44px;

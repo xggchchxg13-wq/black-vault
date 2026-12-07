@@ -297,3 +297,12 @@ test("only the Handler's extension appears anywhere inside the account number", 
     }
   }
 });
+
+test('every pocket watch stops early in the hour, and never on a decoy alarm', () => {
+  for (let teamIndex = 0; teamIndex < 6; teamIndex++) {
+    const t = blackVault.createTeam({ teamIndex, seed: 4242 });
+    const minutes = Number(t.night.pin.slice(2));
+    assert.ok(minutes >= 5 && minutes <= 25, t.night.pin);
+    assert.equal(t.night.alarms.filter((a) => a === `${t.night.pin.slice(0, 2)}:${t.night.pin.slice(2)}`).length, 1);
+  }
+});

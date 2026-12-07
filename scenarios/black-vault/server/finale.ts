@@ -2,6 +2,17 @@
 import type { ActionOutcome } from '@bv/engine';
 import type { BlackVaultView, Evidence, Step, Transfer } from '../shared.ts';
 import { rng, shuffled } from './random.ts';
+import { TRANSCRIPT } from './chapter3.ts';
+
+/** The payment lines of the tape, shown again so the date is worked out from evidence, not memory. */
+const HEARD = TRANSCRIPT.filter((l) => ['mansour-3', 'handler-4', 'handler-6'].includes(l.file)).map(({ who, text }) => ({ who, text }));
+
+/** Taped to the screen by the bookbinder, who set this machine up. It explains extensions, not which one. */
+const NOTE = [
+  'الاسم اللي جنب كل جلسة، صاحبها بيكتبه بإيده. أي حد يكتب «أرشيف».',
+  'اللي ما بيكدبش هو رقم التحويلة: كل حد داخل من بره بيدخل من تحويلة متاخدة من رقم حسابه.',
+  'لو لقيتوا رقم الحساب، هتعرفوا مين اللي داخل.',
+];
 
 export interface FinaleInput {
   drawerWord: string;
@@ -131,6 +142,8 @@ export function viewFinale(s: FinaleState | undefined, reached: (step: Step) => 
       ? {
           // Both were already found by the team; the code starts with the tape's day.
           known: { account: s.ledger.find((t) => t.ref === s.reference)!.to, tape: `${s.code.slice(0, 2)}.10.95` },
+          heard: HEARD,
+          note: reached('trace') ? NOTE : null,
           ledger: s.ledger, sessions: reached('trace') ? s.sessions : null, solved: reached('board') }
       : null,
     board: reached('board') ? { claims: s.claims, evidence: s.evidence, solved: reached('vault') ? s.links : null } : null,

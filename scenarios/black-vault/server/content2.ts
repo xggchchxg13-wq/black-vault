@@ -10,8 +10,8 @@ export const HABITS = [
   'وأنا؟ باقوم من على الشغل وإيدي لسه بتلزق، ووبر الورق طالع ورايا على كل حاجة.',
 ];
 
-/** Pocket-watch stop times, 12-hour clock. */
-export const STOPS = ['0347', '0812', '1025', '0638', '0150', '0905'];
+/** Pocket-watch stop times, 12-hour clock. Minutes stay between 05 and 25, so the hour hand is never near the next hour and no team gets a harder reading. */
+export const STOPS = ['0310', '0815', '1020', '0605', '0125', '0920'];
 
 export const DECOY_ALARMS = ['06:00', '07:30', '02:15', '11:45', '04:20', '09:50', '12:10', '05:35'];
 
