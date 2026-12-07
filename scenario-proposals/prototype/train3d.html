@@ -496,7 +496,7 @@ const P = [
     tl: [[m(21,0),'c3','sit'],[m(22,10),'off'],[m(23,0),'c3','sit'],[m(23,45),'k:.47'],[m(23,56),'c3','sit'],[m(1,0),'c3','sleep'],[m(3,30),'k:.72'],[m(3,50),'c3','sleep'],[m(7,20),'c3','sit']] },
   { id: 'laila', name: 'ليلى رزق', role: 'كابينة ٥ · طالبة هندسة', note: 'بتلاحظ كل حاجة، وبتشك في نفسها.', coat: 0x2b6a6e, skin: 0xd2a57d, tall: .9,
     tl: [[m(21,0),'c5','sit'],[m(23,15),'c5','sleep'],[m(3,40),'c5','sit'],[m(3,46),'c5','sleep'],[m(7,0),'c5','sit']] },
-  { id: 'fawkia', name: 'الحاجة فوقية', role: 'كابينة ٦ · مدرّسة على المعاش', note: 'ساعتها متأخرة بقصد: «عشان القطر ما يفوتنيش».', coat: 0x1c1a1f, skin: 0x8a5a3c, scarf: 0xece6d6, tall: .86,
+  { id: 'fawkia', name: 'الحاجة فوقية', role: 'كابينة ٦ · مدرّسة على المعاش', note: 'ساعتها قديمة وبتأخر، وهي ما بتظبطهاش.', coat: 0x1c1a1f, skin: 0x8a5a3c, scarf: 0xece6d6, tall: .86,
     tl: [[m(21,0),'c6','sit'],[m(22,0),'c6','sleep'],[m(3,42),'c6','sit'],[m(3,50),'c6','sleep'],[m(6,30),'c6','sit']] },
   { id: 'sabry', name: 'صبري نور', role: 'كمساري عربة النوم', note: '٣١ سنة على الخط. هادي، رسمي، ومش بيحكي كل حاجة.', coat: 0x1d2b4a, skin: 0xb98763, cap: 1, tall: 1,
     tl: [[m(21,0),'k:.12'],[m(21,20),'c1','sit'],[m(21,48),'k:.3'],[m(21,56),'c1','sit'],[m(22,40),'k:.6'],[m(22,55),'c1','sit'],[m(0,0),'k:.75'],[m(0,15),'c1','sleep'],[m(3,14),'c1','sit'],[m(3,36),'k:.93'],[m(3,48),'c1','sit'],[m(6,55),'c4','sit'],[m(7,8),'c1','sit'],[m(8,52),'k:.2']] },
@@ -661,14 +661,15 @@ function placeFor(p, t) {
 // In the real game this data and the check live on the server; here they are inline for the prototype.
 const byId = id => P.find(p => p.id === id);
 const WITNESSES = [
-  { id: 'mourad', name: 'مراد غنيم', color: 0xe0a64a, quote: 'اتنقلت لكابينة ٢ الساعة ٩:٥٠، ونمت قبل الساعة ١٢.' },
+  { id: 'mourad', name: 'مراد غنيم', color: 0xe0a64a, quote: 'الكمساري نقلني لكابينة تانية بعد ما القطر اتحرك بشوية. ونمت بدري... وغريبة، أنا عمري ما بنام في القطر.' },
   { id: 'salwa', name: 'د. سلوى حمدي', color: 0xe8607e, quote: 'اتعشيت ورجعت كابينتي، ونمت من الساعة واحدة لحد الصبح. مشفتش حاجة.' },
   { id: 'laila', name: 'ليلى رزق', color: 0x4fd1c5, quote: 'صحيت لما القطر وقف. بصيت من الستارة: الدكتورة سلوى كانت في الممر، وراجل طويل بمعطف رمادي عند الباب الورّاني، والكمساري واقف جنبه ماسك كشاف.' },
   { id: 'fawkia', name: 'الحاجة فوقية', color: 0xa58cff, quote: 'صحيت على صوت فرملة طويلة. ساعتي كانت ٣:٣١. قعدت شوية ورجعت نمت.' },
   { id: 'sabry', name: 'صبري نور', color: 0x6fa8ff, quote: 'كنت في كابينة الكمساري طول الليل. وعند الإشارة فضلت في مكاني.' },
 ];
 const GHOSTS = [
-  { witness: 'mourad', subject: 'mourad', tl: [[0, 'c4', 'sit'], [m(21, 50), 'c2', 'sit'], [m(23, 40), 'c2', 'sleep']] },
+  // He only accounts for himself after the move, so his ghost never shows the cabin he started in.
+  { witness: 'mourad', subject: 'mourad', tl: [[0, 'off'], [m(21, 50), 'c2', 'sit'], [m(23, 40), 'c2', 'sleep']] },
   { witness: 'salwa', subject: 'salwa', tl: [[0, 'c3', 'sit'], [m(22, 10), 'off'], [m(23, 0), 'c3', 'sit'], [m(1, 0), 'c3', 'sleep'], [m(7, 20), 'c3', 'sit']] },
   { witness: 'laila', subject: 'laila', tl: [[0, 'c5', 'sit'], [m(23, 15), 'c5', 'sleep'], [m(3, 40), 'c5', 'sit'], [m(3, 46), 'c5', 'sleep'], [m(7, 0), 'c5', 'sit']] },
   { witness: 'laila', subject: 'salwa', tl: [[0, 'off'], [m(3, 40), 'k:.6'], [m(3, 44), 'off']] },
