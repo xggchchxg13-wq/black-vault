@@ -771,6 +771,13 @@
   padding-bottom: 80px;
 }
 
+/* On a phone the closed pager is a full-width bar; keep the last row and its button clear of it. */
+@media (max-width: 640px) {
+  .play {
+    padding-bottom: 120px;
+  }
+}
+
 .play-loading {
   justify-self: center;
 }
@@ -1216,6 +1223,14 @@
 
 .play-locks:empty {
   display: none;
+}
+
+/* A scenario tags each control with the in-story device it uses; while that device is locked the control rests. */
+.play[data-locked~='computer'] [data-device='computer'],
+.play[data-locked~='fax'] [data-device='fax'] {
+  opacity: 0.4;
+  pointer-events: none;
+  cursor: not-allowed;
 }
 
 .play-locks .lock-note {

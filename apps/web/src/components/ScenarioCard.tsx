@@ -46,7 +46,7 @@ export function ScenarioCard({ scenario, featured = false }: Props) {
 
         {playable && (
           <Link to={`/play/${scenario.id}`} className="btn btn-primary card-cta">
-            <span dir="ltr">PLAY NOW</span>
+            <span>العب دلوقتي</span>
             <ArrowIcon />
           </Link>
         )}

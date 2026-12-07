@@ -33,7 +33,7 @@ function ShutDown({ act }: { act: Act }) {
         {asked ? 'لأ، سيبوه شغال' : 'اسمعوا كلامه'}
       </button>
       {asked && (
-        <button type="button" className="btn btn-primary" onClick={() => { act({ type: 'obey' }); setAsked(false); }}>
+        <button type="button" className="btn btn-primary" data-device="computer" onClick={() => { act({ type: 'obey' }); setAsked(false); }}>
           اقفلوا الجهاز
         </button>
       )}
@@ -64,7 +64,7 @@ function Login({ memo, act }: { memo: string[]; act: Act }) {
           <span className="crt-ar">كلمة السر</span>
           <input className="crt-input" autoComplete="off" spellCheck={false} maxLength={20} value={password} onChange={(e) => setPassword(e.target.value.toUpperCase())} />
         </label>
-        <button type="submit" className="btn btn-primary btn-sm crt-ar" disabled={!password}>
+        <button type="submit" className="btn btn-primary btn-sm crt-ar" data-device="computer" disabled={!password}>
           دخول
         </button>
       </form>
@@ -169,7 +169,7 @@ function Picker(props: { title: string; head: string[]; rows: string[][]; button
           </button>
         ))}
       </div>
-      <button type="button" className="btn btn-primary" disabled={!held} onClick={() => props.onPick(held!)}>
+      <button type="button" className="btn btn-primary" data-device="computer" disabled={!held} onClick={() => props.onPick(held!)}>
         {props.button}
       </button>
     </>

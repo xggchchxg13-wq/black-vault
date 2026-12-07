@@ -134,7 +134,7 @@ function Choice({ act }: { act: Act }) {
         ))}
       </div>
       {to && (
-        <button type="button" className="btn btn-primary" onClick={() => { act({ type: 'send', to }); setTo(null); }}>
+        <button type="button" className="btn btn-primary" data-device="fax" onClick={() => { act({ type: 'send', to }); setTo(null); }}>
           ابعتوا لـ{names[to]}
         </button>
       )}

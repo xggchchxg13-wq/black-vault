@@ -92,7 +92,11 @@ export function TeamDevice() {
           )}
 
           {(room.status === 'running' || room.status === 'paused') && (
-            <section className="play" aria-label="القضية">
+            <section
+              className="play"
+              aria-label="القضية"
+              data-locked={(team.locks ?? []).filter((l) => l.untilMs > elapsed).map((l) => l.device).join(' ') || undefined}
+            >
               <div className="play-locks container">
                 <Locks team={team} elapsed={elapsed} />
               </div>
