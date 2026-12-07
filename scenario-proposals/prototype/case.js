@@ -10,7 +10,15 @@ import { sound } from './audio.js';
 export function initCase(api) {
   const { m, fmt } = api;
   const panel = $('#case'), desk = $('#desk'), modal = $('#modal'), caption = $('#caption');
-  const st = { step: 0, wrong: 0, hints: 0, hintShown: 0, started: 0 };
+  const st = { step: 0, wrong: 0, hints: 0, hintShown: 0, started: 0, before: 0 };
+
+  // ---------- saved progress: the step reached, mistakes, hints and time played. Never answers. ----------
+  const SAVE = 'train-progress';
+  const played = () => st.before + (st.started ? performance.now() - st.started : 0);
+  const load = () => { try { const v = JSON.parse(localStorage.getItem(SAVE)); return v && v.step > 0 && v.step < STEPS.length ? v : null; } catch { return null; } };
+  const save = () => { if (!st.started) return; try { localStorage.setItem(SAVE, JSON.stringify({ step: st.step, wrong: st.wrong, hints: st.hints, played: Math.round(played()) })); } catch {} };
+  const forget = () => { try { localStorage.removeItem(SAVE); } catch {} };
+  setInterval(save, 5000); addEventListener('pagehide', save);
 
   // ---------- shared UI ----------
   function showModal(html, button, onClose) {
@@ -37,6 +45,7 @@ export function initCase(api) {
   function render() {
     const s = STEPS[st.step];
     if (!s) return;
+    save();
     const prog = STEPS.map((_, i) => `<i class="${i < st.step ? 'done' : i === st.step ? 'now' : ''}"></i>`).join('');
     const hints = s.hints.slice(0, st.hintShown).map(h => `<div class="hint-box">${h}</div>`).join('');
     panel.innerHTML = `
@@ -49,12 +58,14 @@ export function initCase(api) {
       <div class="row">
         ${s.desk ? '<button type="button" class="btn-primary btn-small" id="open-desk">افتح الدليل</button>' : ''}
         ${st.hintShown < s.hints.length ? `<button type="button" class="btn-small" id="hint">تلميح ${st.hintShown + 1}</button>` : ''}
+        ${st.step > 0 ? '<button type="button" class="btn-small" id="restart">ابدأ من الأول</button>' : ''}
       </div>
       ${SOLO ? `<details class="hint-box" style="margin-top:10px"><summary>اعرض الحل</summary><p>${SOL[st.step]}</p><button type="button" class="btn-small" id="skip">تخطّى المرحلة</button></details>` : ''}
       <label class="truth dev-only"><input type="checkbox" id="truth" /> اعرض اللي حصل فعلاً</label>`;
     $('#sheet-toggle').onclick = () => { panel.classList.toggle('min'); render(); };
     s.scene && s.scene($('#area'));
     if (s.desk) { $('#open-desk').onclick = () => openDesk(s.title, s.desk(), s.wire); }
+    const rs = $('#restart'); if (rs) rs.onclick = () => { if (confirm('تبدأ القضية من الأول؟ المراحل اللي اتحلت هتتمسح.')) { forget(); st.started = 0; location.reload(); } };
     const hb = $('#hint'); if (hb) hb.onclick = () => { st.hintShown++; st.hints++; render(); };
     const sk = $('#skip'); if (sk) sk.onclick = () => { if (st.step === STEPS.length - 1) { desk.hidden = true; finale(); } else solve(); };
     $('#truth').onchange = e => api.setMode(e.target.checked ? 'truth' : 'investigate');
@@ -381,6 +392,7 @@ export function initCase(api) {
     [m(3, 40), ['finale_09']], [m(3, 44), ['finale_10']], [m(3, 50), []],
   ];
   function finale() {
+    forget();
     api.setMode('truth'); api.follow(null);
     caption.hidden = false; panel.hidden = true;
     let raf;
@@ -402,7 +414,7 @@ export function initCase(api) {
     };
     const end = () => {
       cancelAnimationFrame(raf); caption.hidden = true;
-      const mins = Math.max(1, Math.round((performance.now() - st.started) / 60000));
+      const mins = Math.max(1, Math.round(played() / 60000));
       sound.seq(['ending_01', 'ending_02']);
       showModal(`<p class="step">القضية اتقفلت</p><h2>مفيش خاطف</h2>
         <p>فيه مهندس مضى على ورقة وهو مصدّق، وأب فقد ابنه، ودكتورة كانت جنبه ساعة ما مات. التلاتة اتفقوا على حاجة واحدة: يوصّلوا الورق الأصلي لقاضية صادقة في أسوان. ومراد، الراجل اللي شكله مريب، هو الوحيد اللي ماعملش حاجة غير إنه بلّغ.</p>
@@ -414,15 +426,24 @@ export function initCase(api) {
 
   // ---------- intro ----------
   api.setMode('investigate');
+  const saved = load();
   showModal(`<p class="step">قضية · القطار الأخير</p><h2>كابينة ٤ فاضية</h2>
     <p>«يا حضرات الظباط، مهندس وزارة الإسكان عادل منسي اختفى من القطر في نص الليل. السرير مترتب، والشنطة الكبيرة موجودة، ومحدش شاف حاجة.</p>
     <p>عندكم شهادات الركاب، وتذاكرهم، والليلة كلها على شريط الوقت تحت. كل واحد في القطر ده بيقول الحقيقة... بس مش كلها.»</p>
-    <p class="dim">اسحب شريط الوقت علشان تتنقّل في الليلة، ودوس على أي شبح علشان تقرّب عليه.</p>`, 'ابدأ التحقيق', () => {
+    <p class="dim">اسحب شريط الوقت علشان تتنقّل في الليلة، ودوس على أي شبح علشان تقرّب عليه.</p>
+    ${saved ? `<p class="hint-box">فيه تحقيق محفوظ: وصلتوا للمرحلة ${saved.step + 1} من ${STEPS.length}.</p>` : ''}`, saved ? 'كمّل التحقيق' : 'ابدأ التحقيق', () => {
+    if (saved) Object.assign(st, { step: saved.step, wrong: saved.wrong | 0, hints: saved.hints | 0, before: saved.played | 0 });
     st.started = performance.now(); render();
     sound.unlock(); sound.loop('sfx_train_loop', .06).catch(() => {});
     if (api.T < 5) sound.bed('sfx_station', .08);
     sound.seq(['intro_01', 'intro_02']);
   });
+  if (saved) {
+    const fresh = document.createElement('button');
+    fresh.type = 'button'; fresh.className = 'btn-small'; fresh.style.marginInlineStart = '10px'; fresh.textContent = 'ابدأ من الأول';
+    fresh.onclick = () => { forget(); location.reload(); };
+    $('#modal-ok').after(fresh);
+  }
 
   let lastT = api.T;
   (function watchBrake() {
