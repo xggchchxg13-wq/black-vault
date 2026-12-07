@@ -12,7 +12,8 @@ const ENDINGS = {
 };
 
 export function Ending({ data }: { data: NonNullable<BlackVaultView['ending']> }) {
-  const end = ENDINGS[data.to];
+  // An older server can still send 'handler' or 'obeyed': both are lost runs, shown as the time-up ending.
+  const end = ENDINGS[data.to] ?? ENDINGS.late;
   const good = data.to === 'director';
   const film = Object.keys(clips)
     .filter((path) => path.startsWith(`../assets/ending-${end.film}-`))
