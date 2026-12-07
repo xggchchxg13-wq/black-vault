@@ -20,7 +20,7 @@ export function initCase(api) {
   }
   function openDesk(title, html, wire) {
     desk.innerHTML = `<div class="desk-head"><h2>${title}</h2><button type="button" class="btn-small" id="desk-close">اقفل الدليل</button></div>${html}`;
-    sound.play('sfx_paper', .7);
+    sound.play('sfx_paper', .35);
     desk.hidden = false; $('#desk-close').onclick = () => { desk.hidden = true; };
     wire && wire(desk);
   }
@@ -30,7 +30,7 @@ export function initCase(api) {
     const s = STEPS[st.step];
     const rv = typeof s.reveal === 'function' ? s.reveal() : s.reveal;
     desk.hidden = true; api.pinEnabled = false; api.onPin = null; api.follow(null);
-    sound.play('sfx_solve', .8); if (STEPS[st.step].title === 'التلغراف') setTimeout(() => sound.play('telegram_mourad'), 1400);
+    sound.play('sfx_solve', .4); if (STEPS[st.step].title === 'التلغراف') setTimeout(() => sound.seq(['telegram_mourad']), 1400);
     showModal(`<p class="step">المرحلة ${st.step + 1} اتحلّت</p><h2>${rv.title}</h2><p>${rv.text}</p>`, st.step + 1 < STEPS.length ? 'كمّل التحقيق' : 'شوف اللي حصل', () => { st.step++; st.hintShown = 0; render(); });
   }
 
@@ -384,7 +384,7 @@ export function initCase(api) {
       if (i === BEATS.length - 1) return end();
       const t1 = BEATS[i + 1][0];
       let left = 2; const go = () => { if (--left === 0) beat(i + 1); };
-      if (t0 <= m(3, 42) && t1 > m(3, 42)) setTimeout(() => sound.play('sfx_brake', .6), 900);
+      if (t0 <= m(3, 42) && t1 > m(3, 42)) setTimeout(() => sound.play('sfx_brake', .3), 900);
       api.play(t0, t1, Math.max(2.2, (t1 - t0) / 6), go);
       sound.seq(lines).then(go);
     };
@@ -407,15 +407,15 @@ export function initCase(api) {
     <p>عندكم شهادات الركاب، وتذاكرهم، والليلة كلها على شريط الوقت تحت. كل واحد في القطر ده بيقول الحقيقة... بس مش كلها.»</p>
     <p class="dim">اسحب شريط الوقت علشان تتنقّل في الليلة، ودوس على أي شبح علشان تقرّب عليه.</p>`, 'ابدأ التحقيق', () => {
     st.started = performance.now(); render();
-    sound.unlock(); sound.loop('sfx_train_loop', .22).catch(() => {});
-    if (api.T < 5) sound.play('sfx_station', .35);
+    sound.unlock(); sound.loop('sfx_train_loop', .06).catch(() => {});
+    if (api.T < 5) sound.bed('sfx_station', .08);
     sound.seq(['intro_01', 'intro_02']);
   });
 
   let lastT = api.T;
   (function watchBrake() {
     const t = api.T;
-    if (caption.hidden && lastT < m(3, 42) && t >= m(3, 42) && t - lastT < 30) sound.play('sfx_brake', .5);
+    if (caption.hidden && lastT < m(3, 42) && t >= m(3, 42) && t - lastT < 30) sound.play('sfx_brake', .25);
     lastT = t; requestAnimationFrame(watchBrake);
   })();
   const mute = document.createElement('button');

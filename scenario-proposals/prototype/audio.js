@@ -2,6 +2,9 @@
 const ctx = new (window.AudioContext || window.webkitAudioContext)();
 const master = ctx.createGain(); master.connect(ctx.destination);
 const cache = {};
+// Background beds (train loop, station) sit low and dip further while a voice line plays.
+const beds = new Set(); let talking = 0;
+const duck = d => { talking = Math.max(0, talking + d); beds.forEach(b => b.gain.setTargetAtTime(talking ? b.vol * .35 : b.vol, ctx.currentTime, .25)); };
 const load = name => cache[name] ||= fetch(`audio/${name}.mp3`).then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b));
 let muted = localStorage.getItem('train-muted') === '1';
 master.gain.value = muted ? 0 : 1;
@@ -19,11 +22,25 @@ export const sound = {
       return new Promise(res => { src.onended = res; });
     } catch { return; }
   },
-  async seq(names, gap = .35) { for (const n of names) { await this.play(n); await new Promise(r => setTimeout(r, gap * 1000)); } },
+  // Voice lines: full volume, with the background ducked underneath.
+  async seq(names, gap = .35) {
+    duck(1);
+    try { for (const n of names) { await this.play(n); await new Promise(r => setTimeout(r, gap * 1000)); } }
+    finally { duck(-1); }
+  },
+  // A background bed that plays once (station chatter); ducks like the loop.
+  async bed(name, vol) {
+    try {
+      const buf = await load(name), src = ctx.createBufferSource(), g = ctx.createGain(), b = { gain: g.gain, vol };
+      g.gain.value = talking ? vol * .35 : vol; src.buffer = buf; src.connect(g).connect(master); src.start();
+      beds.add(b); src.onended = () => beds.delete(b);
+    } catch { return; }
+  },
   async loop(name, vol) {
     const buf = await load(name), src = ctx.createBufferSource(), g = ctx.createGain();
-    src.buffer = buf; src.loop = true; g.gain.value = vol; src.connect(g).connect(master); src.start();
-    return { gain: g.gain, stop: () => src.stop() };
+    const b = { gain: g.gain, vol }; beds.add(b);
+    src.buffer = buf; src.loop = true; g.gain.value = talking ? vol * .35 : vol; src.connect(g).connect(master); src.start();
+    return { gain: g.gain, stop: () => { beds.delete(b); src.stop(); } };
   },
   // Stethoscope: Adel and Salwa through the wall, on a loop. set(clarity 0..1, audible 0..1).
   async wall() {
