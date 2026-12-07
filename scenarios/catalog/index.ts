@@ -19,7 +19,7 @@ const comingSoon = (id: string, title: string): ScenarioMeta => ({
 
 export const catalog: ScenarioMeta[] = [
   blackVault,
-  comingSoon('case-02', 'CASE 02'),
+  comingSoon('case-02', 'القطار الأخير'),
   comingSoon('case-03', 'CASE 03'),
 ];
 
