@@ -22,7 +22,7 @@ var meta = {
   id: "black-vault",
   status: "available",
   title: "BLACK VAULT",
-  tagline: "القاهرة، خريف 1997. عميل اختفى، وخزنة لازم تتفتح قبل الفجر.",
+  tagline: "القاهرة، خريف 1995. عميل اختفى، وخزنة لازم تتفتح قبل الفجر.",
   facts: ["تجسس وخيانة", "من 2 لـ 6 فرق", "جهاز واحد لكل فريق"],
   chapterCount: 7,
   teams: { min: 2, max: 6 },
@@ -49,7 +49,7 @@ var comingSoon = (id, title) => ({
 });
 var catalog = [
   meta,
-  comingSoon("case-02", "CASE 02"),
+  comingSoon("case-02", "القطار الأخير"),
   comingSoon("case-03", "CASE 03")
 ];
 function findScenario(id) {
@@ -97,7 +97,7 @@ var HABITS = [
   "الصامت ما يعرفش حاجة اسمها جراب. تليفونه عايش في نفس الجيب مع المفاتيح والمطوة.",
   "وأنا؟ باقوم من على الشغل وإيدي لسه بتلزق، ووبر الورق طالع ورايا على كل حاجة."
 ];
-var STOPS = ["0347", "0812", "1025", "0638", "0150", "0905"];
+var STOPS = ["0310", "0815", "1020", "0605", "0125", "0920"];
 var DECOY_ALARMS = ["06:00", "07:30", "02:15", "11:45", "04:20", "09:50", "12:10", "05:35"];
 var T9_WORDS = ["AMBER", "TOXIN", "SEPIA", "RESIN", "OZONE", "LEMON"];
 var TAP_WORDS = ["CRANE", "NIGHT", "WHARF", "ROPES", "TIDES", "GATES"];
@@ -328,7 +328,7 @@ function createChapter3(teamIndex, seed, fast) {
     target,
     card: [
       "ليلة المخزن كانت ٢ نوفمبر.",
-      "ارجع بالأيام لورا بعدد الدقايق اللي ساعة الساعاتي كانت سابقة بيها.",
+      "ارجع بالأيام لورا بعدد الدقايق اللي موبايل الساعاتي كان مقدّمها.",
       `الوش: ${side}.`,
       `والعلامة علامة ${DESCRIBE[member]}.`
     ],
@@ -430,6 +430,43 @@ function walk(map, from, path) {
   }
   return { x, y };
 }
+function fewestPresses(switches) {
+  let best = Infinity;
+  for (let k = 0; k < 1 << switches.length; k++) {
+    const presses = switches.map((_, i) => !!(k & 1 << i));
+    if (lamps(switches.map((v, i) => v !== presses[i])).every(Boolean)) best = Math.min(best, presses.filter(Boolean).length);
+  }
+  return best;
+}
+var ROUTE_AIM = 34;
+var ROUTE_SLACK = 2;
+var SIGHT = 2.6;
+function route(map, start, spots, marks) {
+  const goals = [
+    ...spots.map((p) => (x, y) => x === p.x && y === p.y),
+    ...marks.map((p) => (x, y) => Math.hypot(x - p.x, y - p.y) <= SIGHT)
+  ];
+  const full = (1 << goals.length) - 1;
+  const met = (x, y) => goals.reduce((m, g, i) => g(x, y) ? m | 1 << i : m, 0);
+  const key = (x, y, m) => (y * MAP_W + x) * 1024 + m;
+  const first = { x: start.x, y: start.y, m: met(start.x, start.y), d: 0 };
+  const seen = /* @__PURE__ */ new Set([key(first.x, first.y, first.m)]);
+  const queue = [first];
+  for (let h = 0; h < queue.length; h++) {
+    const { x, y, m, d } = queue[h];
+    if (m === full) return d;
+    for (const [dx, dy] of Object.values(MOVES)) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (map[ny]?.[nx] !== ".") continue;
+      const nm = m | met(nx, ny);
+      if (seen.has(key(nx, ny, nm))) continue;
+      seen.add(key(nx, ny, nm));
+      queue.push({ x: nx, y: ny, m: nm, d: d + 1 });
+    }
+  }
+  return Infinity;
+}
 function lamps(switches) {
   return switches.map((_, i) => [i - 1, i, i + 1].filter((j) => switches[j]).length % 2 === 1);
 }
@@ -437,15 +474,26 @@ function createChapter4(teamIndex, seed) {
   const room = rng(seed ^ 19789);
   const code = shuffled(DOORS, room)[teamIndex % DOORS.length];
   const r = rng(seed + (teamIndex + 1) * 32452843);
-  const map = carve(r).map((row) => row.join(""));
   const start = { x: 1, y: 1 };
   const floor = [];
   for (let y = 1; y < MAP_H; y += 2) for (let x = 1; x < MAP_W; x += 2) if (x + y > 4) floor.push({ x, y });
-  const places = shuffled(floor, r);
-  const [door, ...rest] = places;
-  const spots = rest.slice(0, 3);
+  let layout = null;
+  let best = Infinity;
+  for (let tries = 0; tries < 300; tries++) {
+    const map2 = carve(r).map((row) => row.join(""));
+    const [door2, ...rest] = shuffled(floor, r);
+    const spots2 = rest.slice(0, 3);
+    const marks2 = rest.slice(3, 7);
+    const off = Math.abs(route(map2, start, spots2, [...marks2, door2]) - ROUTE_AIM);
+    if (off < best) {
+      best = off;
+      layout = { map: map2, door: door2, spots: spots2, marks: marks2 };
+    }
+    if (off <= ROUTE_SLACK) break;
+  }
+  const { map, door, spots, marks } = layout;
   const order = shuffled(SHAPES2, r);
-  const plaques = rest.slice(3, 7).map((p, i) => ({ ...p, shape: order[i], count: 0 }));
+  const plaques = marks.map((p, i) => ({ ...p, shape: order[i], count: 0 }));
   const name = { triangle: "المثلث", square: "المربع", circle: "الدايرة", cross: "الصليب" };
   const asked = shuffled(plaques, r);
   asked.forEach((p, i) => p.count = Number(code[i]));
@@ -458,7 +506,7 @@ function createChapter4(teamIndex, seed) {
   let switches;
   do
     switches = Array.from({ length: 6 }, () => r() < 0.5);
-  while (lamps(switches).filter(Boolean).length > 4);
+  while (lamps(switches).filter(Boolean).length > 4 || ![3, 4].includes(fewestPresses(switches)));
   return { map, pos: start, spots, door, plaques, pages, found: [false, false, false], code, switches };
 }
 function viewChapter4(s, reached2) {
@@ -521,13 +569,22 @@ function actChapter4(team, a) {
 }
 
 // scenarios/black-vault/server/finale.ts
+var HEARD = TRANSCRIPT.filter((l) => ["mansour-3", "handler-4", "handler-6"].includes(l.file)).map(({ who, text: text2 }) => ({ who, text: text2 }));
+var NOTE = [
+  "الاسم اللي جنب كل جلسة، صاحبها بيكتبه بإيده. أي حد يكتب «أرشيف».",
+  "اللي ما بيكدبش هو رقم التحويلة: كل حد داخل من بره بيدخل من تحويلة متاخدة من رقم حسابه.",
+  "لو لقيتوا رقم الحساب، هتعرفوا مين اللي داخل."
+];
+var LOCK_MS = 5 * 60 * 1e3;
+var COMPUTER = { device: "computer", label: "الكمبيوتر" };
+var FAX = { device: "fax", label: "الفاكس" };
 var pad = (n) => String(n).padStart(2, "0");
 function createFinale(teamIndex, seed, from) {
   const r = rng(seed + (teamIndex + 1) * 49979687);
   const { account, fast, tapeDay, drawerWord } = from;
   const refs = shuffled(["TX-1184", "TX-2307", "TX-3951", "TX-4420", "TX-5063", "TX-6718", "TX-7249", "TX-8836"], r);
   const other = () => String(1e6 + Math.floor(r() * 8999999));
-  const paid = `${tapeDay + 1}.10.95`;
+  const paid = `${tapeDay}.10.95`;
   const row = (i, date, to, amount) => ({ ref: refs[i], date, from: "MANSOUR TRADING", to, amount });
   const ledger = shuffled(
     [
@@ -536,7 +593,7 @@ function createFinale(teamIndex, seed, from) {
       row(2, `${tapeDay + 3}.10.95`, account, 15e3),
       row(3, paid, other(), 25e4),
       row(4, paid, other(), 18e3),
-      row(5, `${tapeDay}.10.95`, other(), 25e4),
+      row(5, `${tapeDay + 1}.10.95`, other(), 25e4),
       row(6, `${tapeDay - 1}.10.95`, other(), 7500)
     ],
     r
@@ -582,41 +639,40 @@ function createFinale(teamIndex, seed, from) {
     evidence: shuffled(cards, r).map(({ id, kind, text: text2 }) => ({ id, kind, text: text2 })),
     links,
     code: `${pad(tapeDay)}${pad(fast)}${account.slice(-2)}`,
-    sentTo: null
+    sentTo: null,
+    wrongCalls: 0
   };
 }
 var ENDINGS = {
-  obeyed: [
-    "قفلتوا الجهاز زي ما القائد أمر. الشاشة اسودّت، والنور قطع.",
-    "خطوات على السلم... وبعدها ولا صوت.",
-    "تم قتلكم."
-  ],
-  handler: [
-    'الفاكس راح للقائد. رد بكلمة واحدة: "شاطرين."',
-    "فجأة حد من ورا لبّسكم كيس أسود على وشكم.",
-    "تم قتلكم. والساعة ٦، أسماء كل العملا كانت عند منصور."
+  late: [
+    "الساعة جت ٦، وإنتوا لسه ما فتحتوش.",
+    "رجالة منصور دخلوا المحل، وشالوا الخزنة زي ما هي.",
+    "وأسماء كل العملا اللي جواها بقت عند منصور."
   ],
   director: [
     "مبروك! الفاكس وصل لمدير الأرشيف قبل الساعة ٦.",
-    "القائد اتقبض عليه وهو بيحرق ورق في مكتبه."
+    "القائد اتقبض عليه وهو بيحرق ورق في مكتبه.",
+    "ومفيش جهاز كان هيبعت أسماء. القائد اخترعه علشان تفتحوا له الخزنة."
   ]
 };
 function viewFinale(s, reached2) {
   const none = { login: null, terminal: null, board: null, vault: null, ending: null };
   if (!s) return none;
-  if (s.sentTo === "obeyed") return { ...none, ending: { to: s.sentTo, lines: ENDINGS.obeyed } };
+  if (s.sentTo && s.sentTo !== "director") return { ...none, ending: { to: "late", lines: ENDINGS.late } };
   return {
-    login: reached2("login") ? { memo: ["كلمة السر = الكلمة اللي فتحت درجي،", "وبعدها الدقايق اللي ساعة صاحبه كانت مقدّماها (رقمين)."] } : null,
+    login: reached2("login") ? { memo: ["كلمة السر = الكلمة اللي فتحت درجي،", "وبعدها الدقايق اللي موبايل صاحبه الساعاتي كان مقدّمها (رقمين)."] } : null,
     terminal: reached2("ledger") ? {
       // Both were already found by the team; the code starts with the tape's day.
       known: { account: s.ledger.find((t) => t.ref === s.reference).to, tape: `${s.code.slice(0, 2)}.10.95` },
+      heard: HEARD,
+      note: reached2("trace") ? NOTE : null,
       ledger: s.ledger,
       sessions: reached2("trace") ? s.sessions : null,
       solved: reached2("board")
     } : null,
     board: reached2("board") ? { claims: s.claims, evidence: s.evidence, solved: reached2("vault") ? s.links : null } : null,
     vault: reached2("vault") ? {
-      riddle: ["يوم الشريط (رقمين)", "دقايق ساعة الساعاتي (رقمين)", "آخر رقمين من حساب الراجل"],
+      riddle: ["يوم الشريط (رقمين)", "الدقايق اللي موبايل الساعاتي كان مقدّمها (رقمين)", "آخر رقمين من حساب الراجل"],
       open: reached2("choice")
     } : null,
     ending: reached2("done") && s.sentTo ? { to: s.sentTo, lines: ENDINGS[s.sentTo] } : null
@@ -650,9 +706,13 @@ function actFinale(team, a) {
       return { correct: true, note: "جلسته اتقطعت. رتّبوا القضية.", chapterCompleted: true };
     case "obey":
       if (team.step !== "trace") return stale4;
-      s.sentTo = "obeyed";
-      team.step = "done";
-      return { correct: true, note: "الجهاز اتقفل.", lost: true };
+      s.wrongCalls = (s.wrongCalls ?? 0) + 1;
+      return {
+        correct: false,
+        note: "قفلتوا الجهاز. الورّاق كان مأمّنه، فهيرجع يشتغل لوحده بعد ٥ دقايق، والقائد لسه على الخط.",
+        lock: { ...COMPUTER, ms: LOCK_MS },
+        pager: ["الأرشيف: برافو. بتسمعوا الكلام. خليكم مكانكم."]
+      };
     case "board": {
       if (team.step !== "board") return stale4;
       const given = a.links && typeof a.links === "object" ? a.links : {};
@@ -672,9 +732,17 @@ function actFinale(team, a) {
       return { correct: true, note: "الخزنة اتفتحت.", pager: ["الأرشيف: ابعتوا كل اللي جواها لفاكسي أنا. دلوقتي."] };
     case "send":
       if (team.step !== "choice" || a.to !== "handler" && a.to !== "director") return stale4;
-      s.sentTo = a.to;
+      if (a.to === "handler") {
+        s.wrongCalls = (s.wrongCalls ?? 0) + 1;
+        return {
+          correct: false,
+          note: 'الفاكس راح للقائد، ورد بكلمة واحدة: "شاطرين." بس الورّاق كان سايب نسخة تانية في الخزنة. الفاكس سخن وفصل، وهيرجع بعد ٥ دقايق.',
+          lock: { ...FAX, ms: LOCK_MS }
+        };
+      }
+      s.sentTo = "director";
       team.step = "done";
-      return a.to === "handler" ? { correct: true, note: "الفاكس اتبعت.", lost: true } : { correct: true, note: "الفاكس اتبعت.", chapterCompleted: true };
+      return { correct: true, note: "الفاكس اتبعت.", chapterCompleted: true };
     default:
       return stale4;
   }
@@ -868,7 +936,7 @@ var PROGRESS = {
     hints: [
       "كل موبايل عليه أثر من شغل صاحبه.",
       "صفحة المذكرات الجديدة بتوصف عادة كل واحد. وصّلوا العادة بالأثر.",
-      "الزيت للساعاتي، البقعة الصفرا للكيميائي، الخدوش للصامت، والصمغ ووبر الورق للورّاق."
+      "اقروا كل عادة واسألوا: لو إيد صاحبها كده، هتسيب إيه على الموبايل؟ كل عادة بتسيب أثر واحد بس."
     ]
   },
   alarm: {
@@ -899,7 +967,7 @@ var PROGRESS = {
     label: "الفصل 2: ترتيب ليلة المخزن",
     hints: [
       "مش كل ساعات الموبايلات مظبوطة. اقروا الرسايل كويس.",
-      "ساعة الساعاتي مقدّمة، وموبايل الكيميائي لسه صيفي (زيادة ساعة).",
+      "موبايل الساعاتي مقدّم، وموبايل الكيميائي لسه صيفي (زيادة ساعة).",
       "اطرحوا الفرق من رسايل الاتنين دول بس، وبعدين رتّبوا."
     ]
   },
@@ -963,24 +1031,24 @@ var PROGRESS = {
     label: "الفصل 5: كلمة سر الجهاز",
     hints: [
       "الورقة اللي على الشاشة بتجمع حاجتين من فصول فاتت.",
-      "الأولى كلمة قفل الدرج في المحل، والتانية دقايق ساعة الساعاتي.",
+      "الأولى كلمة قفل الدرج في المحل، والتانية الدقايق اللي موبايل الساعاتي كان مقدّمها (مش ساعة الجيب).",
       "اكتبوا الكلمة ووراها الرقم من خانتين من غير مسافة، زي ABCDE07."
     ]
   },
   ledger: {
     label: "الفصل 5: دفتر الحوالات",
     hints: [
-      "الورقة اللي جنب الشاشة فيها رقم الحساب وتاريخ الشريط.",
-      "دوّروا في عمود TO على الحساب ده.",
-      "من السطور اللي لنفس الحساب، اختاروا اللي تاريخه اليوم اللي بعد الشريط."
+      "الكلام اللي من الشريط بيقول الفلوس وصلت إمتى.",
+      "القائد قال «وصل» وهو لسه على الخط مع منصور.",
+      "دوّروا في عمود TO على رقم الحساب، واختاروا السطر اللي تاريخه نفس تاريخ الشريط."
     ]
   },
   trace: {
     label: "الفصل 5: قطع جلسة القائد",
     hints: [
-      "بصّوا على عمود EXT.",
-      "خدوا آخر 3 أرقام من رقم الحساب.",
-      "اختاروا الجلسة اللي الـ EXT بتاعها هو الأرقام دي، واقطعوها."
+      "الورقة اللي على الشاشة بتقول إن الأسامي بتكدب. قارنوا الأرقام.",
+      "كل تحويلة 3 أرقام. دوّروا على أي واحدة منهم موجودة جوه رقم الحساب.",
+      "تحويلة واحدة بس أرقامها موجودة جوه رقم الحساب. اقطعوا الجلسة دي."
     ]
   },
   board: {
@@ -988,14 +1056,14 @@ var PROGRESS = {
     hints: [
       "كل اتهام محتاج دليل واحد بس.",
       "خلّوا بالكم من التواريخ ورقم الحساب في الكروت المتشابهة.",
-      "شريط بتاريخكم، حوالة لحسابكم، رسالة الكيميائي عن الميعاد، ومسودة الصامت."
+      "كل اتهام بيتكلم عن حاجة واحدة: مقابلة، فلوس، ميعاد، معرفة. الكارت الصح بيتكلم عن نفس الحاجة، وأرقامه بتطابق شريطكم أو حسابكم بالظبط. الكروت الشبه بتغلط في رقم."
     ]
   },
   vault: {
     label: "الفصل 7: كود الخزنة",
     hints: [
       "الكود ست أرقام من تلات حاجات انتوا عارفينها.",
-      "يوم الكاسيت، ثم دقايق الساعة، ثم آخر رقمين من الحساب.",
+      "يوم الكاسيت، ثم الدقايق اللي موبايل الساعاتي كان مقدّمها (مش ساعة الجيب)، ثم آخر رقمين من الحساب.",
       "كل واحدة خانتين: لو رقم من خانة واحدة حطّوا صفر قبله."
     ]
   },
@@ -1011,7 +1079,17 @@ var blackVault = {
   createTeam,
   view,
   act,
-  progress: (s) => ({ stepId: s.step, ...PROGRESS[s.step] })
+  progress: (s) => ({ stepId: s.step, ...PROGRESS[s.step] }),
+  deviceOf(raw) {
+    const type = raw && typeof raw === "object" ? raw.type : null;
+    if (type === "login" || type === "flag" || type === "kill" || type === "obey") return COMPUTER.device;
+    if (type === "send") return FAX.device;
+    return null;
+  },
+  timeUp(s) {
+    s.finale.sentTo = "late";
+    s.step = "done";
+  }
 };
 
 // scenarios/catalog/server.ts
@@ -1063,7 +1141,8 @@ var RoomStore = class {
         stepId: "",
         stepSinceMs: 0,
         wrongOnStep: 0,
-        cooldownUntil: 0
+        cooldownUntil: 0,
+        locks: {}
       })),
       startedAt: null,
       pausedAt: null,
@@ -1122,7 +1201,16 @@ var RoomStore = class {
     if (!team.game) throw new RoomError("wrong_status");
     if (this.now() < team.cooldownUntil) throw new RoomError("cooldown");
     const scenario = this.module(room);
+    const device = scenario.deviceOf?.(action) ?? null;
+    const held = device ? team.locks?.[device] : void 0;
+    if (held && held.untilMs > this.elapsed(room)) throw new RoomError("locked");
     const outcome = scenario.act(team.game, action);
+    if (outcome.lock) {
+      const { device: d, label, ms } = outcome.lock;
+      const prev = (team.locks ??= {})[d];
+      const from = Math.max(this.elapsed(room), prev?.untilMs ?? 0);
+      team.locks[d] = { device: d, label, untilMs: from + ms, count: (prev?.count ?? 0) + 1 };
+    }
     if (!outcome.correct) {
       team.wrongOnStep += 1;
       team.cooldownUntil = this.now() + COOLDOWN_MS;
@@ -1174,7 +1262,7 @@ var RoomStore = class {
     for (const { scenarioId, ...saved } of JSON.parse(json)) {
       const scenario = findScenario(scenarioId);
       if (!isPlayable(scenario)) continue;
-      const teams = saved.teams.map((t) => ({ ...t, connected: false }));
+      const teams = saved.teams.map((t) => ({ ...t, connected: false, locks: t.locks ?? {} }));
       this.rooms.set(saved.code, { ...saved, teams, scenario });
     }
   }
@@ -1207,6 +1295,15 @@ var RoomStore = class {
     team.chapterAtMs = this.elapsed(room);
     if (team.chapter === room.scenario.chapterCount) {
       team.finishedAtMs = this.elapsed(room) + penaltyMs;
+      const scenario = this.module(room);
+      if (scenario.timeUp) {
+        for (const other of room.teams) {
+          if (other === team || !other.deviceToken || !other.game || other.finishedAtMs != null) continue;
+          scenario.timeUp(other.game);
+          other.lost = true;
+          other.finishedAtMs = this.elapsed(room);
+        }
+      }
       this.settle(room);
     }
   }
@@ -1246,7 +1343,8 @@ var RoomStore = class {
         finishedAtMs: t.finishedAtMs,
         lost: !!t.lost,
         hintsUsed: t.hintsUsed,
-        chapterAtMs: t.chapterAtMs
+        chapterAtMs: t.chapterAtMs,
+        locks: Object.values(t.locks ?? {})
       })),
       clock: {
         startedAt: room.startedAt,
