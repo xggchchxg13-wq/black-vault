@@ -5,8 +5,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 // packages/engine/src/scenario.ts
-function isPlayable(meta2) {
-  return !!meta2 && meta2.status === "available";
+function isPlayable(meta3) {
+  return !!meta3 && meta3.status === "available";
 }
 
 // packages/engine/src/protocol.ts
@@ -36,6 +36,25 @@ var meta = {
   ]
 };
 
+// scenarios/last-train/meta.ts
+var meta2 = {
+  id: "last-train",
+  status: "available",
+  title: "القطار الأخير",
+  tagline: "قطر النوم، ليلة ١١ مارس ١٩٩٨. مهندس اختفى من كابينته في نص الليل.",
+  facts: ["تحقيق وغموض", "من 2 لـ 6 فرق", "جهاز واحد لكل فريق"],
+  chapterCount: 9,
+  teams: { min: 2, max: 6 },
+  teamSlots: [
+    { name: "فرقة ألف", color: "#d2a862" },
+    { name: "فرقة باء", color: "#6fa8ff" },
+    { name: "فرقة جيم", color: "#e8607e" },
+    { name: "فرقة دال", color: "#4fd1c5" },
+    { name: "فرقة هاء", color: "#a58cff" },
+    { name: "فرقة واو", color: "#8fd19e" }
+  ]
+};
+
 // scenarios/catalog/index.ts
 var comingSoon = (id, title) => ({
   id,
@@ -49,8 +68,7 @@ var comingSoon = (id, title) => ({
 });
 var catalog = [
   meta,
-  // No room support yet: the card opens the single-device prototype instead.
-  { ...comingSoon("case-02", "القطار الأخير"), soloPath: "scenario-proposals/prototype/train3d.html" },
+  meta2,
   comingSoon("case-03", "CASE 03")
 ];
 function findScenario(id) {
@@ -175,10 +193,10 @@ function createChapter2(teamIndex, seed) {
   const alarms = shuffled([stop, ...shuffled(DECOY_ALARMS, r).slice(0, 4)], r);
   const ids = shuffled(["c", "f", "h", "j", "n", "q", "s", "w"], r);
   let at = 22 * 60 + 10 + start;
-  const night = NIGHT.map((m, i) => {
+  const night = NIGHT.map((m2, i) => {
     at += 3 + Math.floor(r() * 3);
-    const shown = at + (m.from === "watchmaker" ? fast : m.from === "chemist" ? 60 : 0);
-    return { shown, card: { id: ids[i], from: m.from, time: clock(shown), text: m.text.replace("{n}", String(fast)) } };
+    const shown = at + (m2.from === "watchmaker" ? fast : m2.from === "chemist" ? 60 : 0);
+    return { shown, card: { id: ids[i], from: m2.from, time: clock(shown), text: m2.text.replace("{n}", String(fast)) } };
   });
   return {
     owners,
@@ -422,8 +440,8 @@ function carve(r) {
 }
 function walk(map, from, path) {
   let { x, y } = from;
-  for (const m of path) {
-    const move = MOVES[m];
+  for (const m2 of path) {
+    const move = MOVES[m2];
     if (!move) return null;
     x += move[0];
     y += move[1];
@@ -448,19 +466,19 @@ function route(map, start, spots, marks) {
     ...marks.map((p) => (x, y) => Math.hypot(x - p.x, y - p.y) <= SIGHT)
   ];
   const full = (1 << goals.length) - 1;
-  const met = (x, y) => goals.reduce((m, g, i) => g(x, y) ? m | 1 << i : m, 0);
-  const key = (x, y, m) => (y * MAP_W + x) * 1024 + m;
+  const met = (x, y) => goals.reduce((m2, g, i) => g(x, y) ? m2 | 1 << i : m2, 0);
+  const key = (x, y, m2) => (y * MAP_W + x) * 1024 + m2;
   const first = { x: start.x, y: start.y, m: met(start.x, start.y), d: 0 };
   const seen = /* @__PURE__ */ new Set([key(first.x, first.y, first.m)]);
   const queue = [first];
   for (let h = 0; h < queue.length; h++) {
-    const { x, y, m, d } = queue[h];
-    if (m === full) return d;
+    const { x, y, m: m2, d } = queue[h];
+    if (m2 === full) return d;
     for (const [dx, dy] of Object.values(MOVES)) {
       const nx = x + dx;
       const ny = y + dy;
       if (map[ny]?.[nx] !== ".") continue;
-      const nm = m | met(nx, ny);
+      const nm = m2 | met(nx, ny);
       if (seen.has(key(nx, ny, nm))) continue;
       seen.add(key(nx, ny, nm));
       queue.push({ x: nx, y: ny, m: nm, d: d + 1 });
@@ -1093,9 +1111,179 @@ var blackVault = {
   }
 };
 
+// scenarios/last-train/server/index.ts
+var STAGES = 9;
+var m = (h, mm) => ((h < 21 ? h + 24 : h) - 21) * 60 + mm;
+var norm = (v) => String(typeof v === "string" ? v : "").slice(0, 80).replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[\s‏‎:.,\-]/g, "").replace(/[أإآ]/g, "ا").toLowerCase();
+var num = (v) => typeof v === "number" && Number.isFinite(v) ? v : NaN;
+var TICKETS = [
+  { name: "م. عادل منسي", berth: "٢ / ٤ / أ", holes: "● ▲" },
+  { name: "مراد غنيم", berth: "٢ / ٤ / ب", holes: "● ▲ ✚" },
+  { name: "د. سلوى حمدي", berth: "٢ / ٣ / أ", holes: "● ▲" },
+  { name: "ليلى رزق", berth: "٢ / ٥ / أ", holes: "● ▲" },
+  { name: "فوقية عبد الصمد", berth: "٢ / ٦ / أ", holes: "● ▲" }
+];
+var PHRASE = "عادل: الملف الأزرق ده أمانة معاكي يا دكتورة، لحد ما يوصل إيد القاضية في أسوان. ومحدش يعرف إنه معاكي.";
+var LETTER = [
+  "متقلقيش من كلام الدكتور يا منى،",
+  "شوية تعب في القلب، والباقي عنيد زي ما انتي عارفة.",
+  "هتسمعي صوتي في التليفون قريب.",
+  "ورق الشغل كله مع ناس أمينة.",
+  "صدّقيني، هكون في أمان ودفا في مكان تاني.",
+  "لو حد سألك، قوليله أبويا رجّع اللي استلفه."
+];
+var RECEIPT = { stampOver: "المنيا · 23:10", stampUnder: "تحت الحبر: BS · 22:51", serialOver: "MY-0472", serialUnder: "BS-0472" };
+function evidence(step) {
+  switch (step) {
+    case 3:
+      return { tickets: TICKETS };
+    case 4:
+      return { phrase: PHRASE };
+    case 5:
+      return { letter: LETTER };
+    case 6:
+      return { receipt: RECEIPT };
+    default:
+      return {};
+  }
+}
+function firstReveal(pinned) {
+  const salwa = "الدكتورة سلوى واقفة في الممر، وهي قالت إنها نامت من الساعة واحدة لحد الصبح";
+  const sabry = "الكمساري عند الباب الورّاني ماسك كشاف، وهو قال إنه فضل في مكانه عند الإشارة";
+  const [first, second] = pinned === "sabry" ? [sabry, salwa] : [salwa, sabry];
+  return {
+    title: "في ٣:٤٢، اتنين مش في المكان اللي قالوه",
+    text: `ليلى صحيت على الفرملة وبصّت من الستارة: ${first}. وفي نفس اللحظة، ${second}. شهادتين بيقعوا مع بعض في لحظة ما القطر وقف في الضلمة. وفوقية صحيت على صوت فرملة... بس ساعتها بتقول ٣:٣١.`
+  };
+}
+var REVEALS = [
+  { title: "", text: "" },
+  // stage 1 depends on the pinned ghost
+  { title: "الساعة ٣:٤٢ بالظبط", text: "ساعة فوقية متأخرة ١١ دقيقة، يعني الفرملة كانت ٣:٤٢. القطر وقف في وسط الغيط في مكان مفيهوش محطة، في نفس اللحظة اللي سلوى كانت فيها في الممر." },
+  { title: "إشارة كيلو ٤٦٨", text: "الإشارة دي بقت حمرا من ٣:١٥ لحد ٣:٤٦: أطول من أي وقفة عادية. في كشك الإشارة نور، يعني فيه حد صاحي. حد طلب إن القطر يقف هنا." },
+  { title: "مراد كان مفروض ينام جنب عادل", text: "مراد اشترى السرير اللي جنب عادل في كابينة ٤ بعده بدقيقتين بس. والكمساري نقله لكابينة ٢ الساعة ٩:٥٠. هل الكمساري كان بيحمي عادل؟" },
+  { title: "الملف بقى مع سلوى", text: "قبل نص الليل بربع ساعة، عادل سلّم الملف الأزرق للدكتورة سلوى وطلب منها توصله للقاضية في أسوان. يعني لو حد عايز الملف، مش هيلاقيه مع عادل." },
+  { title: "«مش هوصل»", text: "عادل كان عارف من الأول إنه مش هيوصل أسوان، وكان بيطمّن بنته إنه هيبقى في أمان. ده مش خطف. ده راجل اختار يختفي." },
+  { title: "التلغراف اتبعت من بني سويف", text: "الساعة ١١:١٠ القطر كان بين بني سويف والمنيا ومفيش مكتب. الختم الحقيقي تحت الحبر: بني سويف ٢٢:٥١، يعني وقت ما القطر كان واقف هناك. مراد غيّر المكتب والوقت. ونسخة الكربون في أجندة مراد بتقول: «الهدف في عربة ٢ كابينة ٤. منتظر التعليمات». مراد كان بيبلّغ عن عادل من أول الليلة." },
+  { title: "كل الخيوط بتلفّ حوالين الكوبري", text: "كمساري فقد ابنه. دكتورة كانت ماسكة إيده وهو بيموت. مهندس مضى على الكوبري وهو مصدّق. وشركة كسبت. محدش في القطر ده غريب عن التاني... غير ليلى." },
+  { title: "مفيش خاطف", text: "روايتكم صح. الليلة هتتعاد قدامكم زي ما حصلت بالظبط." }
+];
+function view2(s) {
+  const solved = Math.min(s.step, STAGES);
+  return {
+    step: s.step,
+    reveals: Array.from({ length: solved }, (_, i) => i === 0 ? firstReveal(s.pinned) : REVEALS[i]),
+    evidence: s.step < STAGES ? evidence(s.step) : {},
+    ending: s.ending
+  };
+}
+var BOARD_LINKED = ["أ", "ب", "ج", "د", "هـ"];
+var BOARD_CARDS = /* @__PURE__ */ new Set([...BOARD_LINKED, "و"]);
+var STORY = [2, 2, 1, 1, 2];
+function checkBoard(raw) {
+  const list = Array.isArray(raw) ? raw.slice(0, 20) : [];
+  const edges = /* @__PURE__ */ new Set();
+  for (const e of list) {
+    if (!Array.isArray(e) || e.length !== 2) continue;
+    const [a, b] = e;
+    if (typeof a !== "string" || typeof b !== "string" || a === b || !BOARD_CARDS.has(a) || !BOARD_CARDS.has(b)) continue;
+    edges.add([a, b].sort().join("|"));
+  }
+  const par = Object.fromEntries(BOARD_LINKED.map((x) => [x, x]));
+  const find = (x) => par[x] === x ? x : par[x] = find(par[x]);
+  let stray = false;
+  for (const e of edges) {
+    const [a, b] = e.split("|");
+    if (a === "و" || b === "و") {
+      stray = true;
+      continue;
+    }
+    par[find(a)] = find(b);
+  }
+  const one = BOARD_LINKED.every((x) => find(x) === find("أ"));
+  if (stray) return "فيه ورقة مالهاش علاقة بالباقي، شيل خيوطها.";
+  if (!one) return "لسه فيه ورقة مش متوصّلة بالباقي.";
+  if (edges.size !== 4) return `استعمل ٤ خيوط بالظبط (عندك ${edges.size}).`;
+  return null;
+}
+var wrong6 = (note) => ({ correct: false, note });
+var stale6 = { correct: false, note: "المرحلة دي اتحلّت خلاص." };
+var STAGE_OF = { pin: 0, watch: 1, km: 2, tickets: 3, give: 4, letter: 5, telegram: 6, board: 7, story: 8 };
+function act2(s, raw) {
+  const a = raw && typeof raw === "object" ? raw : {};
+  const stage = STAGE_OF[String(a.type)];
+  if (stage === void 0 || s.ending) return stale6;
+  if (stage !== s.step) return stale6;
+  let miss = null;
+  switch (a.type) {
+    case "pin": {
+      const t = num(a.t);
+      const salwa = a.subject === "salwa" && t >= m(3, 40) && t < m(3, 44);
+      const sabry = a.subject === "sabry" && t >= m(3, 40) && t < m(3, 43);
+      if (salwa || sabry) s.pinned = salwa ? "salwa" : "sabry";
+      else miss = "الشبح ده متّسق مع باقي الشهادات في اللحظة دي.";
+      break;
+    }
+    case "watch":
+      if (num(a.mins) !== 3 * 60 + 42) miss = "ده مش الوقت الحقيقي. قارن ساعتها بساعة الرصيف.";
+      break;
+    case "km":
+      if (norm(a.value) !== "468") miss = "الرقم ده مش مكان الوقفة. اتأكد إنك على ٣:٤٢.";
+      break;
+    case "tickets":
+      if (num(a.who) !== 1 || num(a.comp) !== 4) miss = "مش مظبوط. ارفع التذاكر للنور وبص على العلامات.";
+      break;
+    case "give":
+      if (num(a.choice) !== 1) miss = "مش ده اللي اتقال. اسمع تاني.";
+      break;
+    case "letter":
+      if (norm(a.value) !== norm("مش هوصل")) miss = "مش دي الرسالة. اطوي الجواب لحد الآخر.";
+      break;
+    case "telegram":
+      if (num(a.choice) !== 1) miss = "مش مظبوط. القطر كان فين الساعة ١١:١٠؟";
+      break;
+    case "board":
+      miss = checkBoard(a.edges);
+      break;
+    case "story": {
+      const got = Array.isArray(a.answers) ? a.answers : [];
+      if (got.length !== STORY.length || got.some((v) => typeof v !== "number")) return wrong6("جاوب على الأسئلة الخمسة.");
+      if (!STORY.every((k, i) => got[i] === k)) miss = "الرواية فيها حاجة مش مظبوطة. راجع الأدلة، وجرّب تاني.";
+      break;
+    }
+  }
+  if (miss) return wrong6(miss);
+  s.step++;
+  if (s.step === STAGES) s.ending = "solved";
+  return { correct: true, chapterCompleted: true };
+}
+var PROGRESS2 = [
+  { label: "المرحلة 1: أشباح الشهادات", hints: ["الأشباح بتتزحم ساعة ما القطر وقف في الضلمة. اسحبوا الوقت لآخر الليل.", "قارنوا شهادة ليلى بشهادة سلوى حوالين الساعة ٣:٤٠.", "عند ٣:٤٢ دوسوا على شبح سلوى اللي في الممر، وبعدين «ثبّت التناقض هنا»."] },
+  { label: "المرحلة 2: ساعة الحاجة فوقية", hints: ["بصّوا على ساعة الرصيف في رمسيس لحظة قيام القطر (أول الشريط)، وقارنوها بساعة فوقية في نفس اللحظة.", "ساعتها متأخرة ١١ دقيقة. زوّدوهم على ٣:٣١."] },
+  { label: "المرحلة 3: الشباك خريطة", hints: ["اسحبوا الوقت لـ ٣:٤٢ بالظبط، وبصّوا في الشبابيك اللي في النص.", "جنب الإشارة الحمرا فيه عمود أبيض صغير عليه رقم."] },
+  { label: "المرحلة 4: خرامة الكمساري", hints: ["دوسوا «ارفع للنور» علشان الخروم تبان، وبصّوا على الدليل اللي فوق التذاكر.", "التذكرة اللي فيها علامة ✚ هي اللي سريرها اتغيّر. الكابينة الأصلية مكتوبة على التذكرة نفسها."] },
+  { label: "المرحلة 5: السمّاعة على الحيطة", hints: ["الكلام ده اتقال قبل ما الناس تنام، قبل نص الليل.", "جرّبوا الوقت بين ١١:٤٥ و١١:٥٥، وحرّكوا السماعة ناحية باب الكابينة (الناحية الشمال من الشريط)."] },
+  { label: "المرحلة 6: جواب لمنى", hints: ["حرّكوا «اطوي الجواب» لحد الآخر. اللي هيفضل باين هو أول حرف من كل سطر.", "اقروا الحروف من فوق لتحت."] },
+  { label: "المرحلة 7: التلغراف", hints: ["اسحبوا الوقت لـ ١١:١٠ وبصّوا على المكان تحت الساعة فوق.", "استعملوا العدسة على الختم ورقم الإيصال: الحبر الأصلي باين تحت. وبعدين اتأكدوا من شريط الوقت إن القطر كان في المحطة دي ساعتها."] },
+  { label: "المرحلة 8: لوحة الأدلة", hints: ["دوسوا على ورقة وبعدين على ورقة تانية علشان توصلوهم. دوسوا تاني على نفس الخيط علشان تشيلوه.", "الخيوط الصح: الكوبري في النص. ابن صبري، والدكتورة، والمهندس، والشركة."] },
+  { label: "المرحلة 9: إعادة تمثيل الليلة", hints: ["كل إجابة ليها دليل اتحلّ قبل كده: الجواب، والساعة، والتذاكر، والسماعة، والتلغراف.", "محدش اتخطف. فكّروا مين كان مستني الوقفة قبل ما تحصل، ومين شايل الملف دلوقتي.", "ارجعوا لأشباح الساعة ٣:٤٢: مين كان عند الباب الورّاني وقال إنه ماتحركش؟ وشوفوا كمان مين صحي قبل ما الإشارة تبقى حمرا."] }
+];
+var lastTrain = {
+  id: "last-train",
+  openingPager: ["النيابة: عندكم لحد الفجر. كل اللي في القطر بيقول الحقيقة... بس مش كلها."],
+  createTeam: () => ({ step: 0, pinned: null, ending: null }),
+  view: view2,
+  act: act2,
+  progress: (s) => s.step >= STAGES ? { stepId: "done", label: "حلّوا القضية", hints: [] } : { stepId: `s${s.step}`, ...PROGRESS2[s.step] },
+  timeUp(s) {
+    s.ending = "late";
+  }
+};
+
 // scenarios/catalog/server.ts
 var serverModules = {
-  [blackVault.id]: blackVault
+  [blackVault.id]: blackVault,
+  [lastTrain.id]: lastTrain
 };
 
 // apps/server/src/rooms.ts
@@ -1238,8 +1426,8 @@ var RoomStore = class {
   }
   teamPrivate(room, teamId) {
     const team = this.team(room, teamId);
-    const view2 = team.game ? this.module(room).view(team.game) : null;
-    return { view: view2, pager: team.pager };
+    const view3 = team.game ? this.module(room).view(team.game) : null;
+    return { view: view3, pager: team.pager };
   }
   monitor(room) {
     return room.teams.map((t) => {
@@ -1375,9 +1563,9 @@ var RoomStore = class {
     return team;
   }
   module(room) {
-    const m = serverModules[room.scenario.id];
-    if (!m) throw new RoomError("scenario_unavailable");
-    return m;
+    const m2 = serverModules[room.scenario.id];
+    if (!m2) throw new RoomError("scenario_unavailable");
+    return m2;
   }
   page(room, team, from, text2) {
     team.pager.push({ id: team.pager.length + 1, atMs: this.elapsed(room), from, text: text2 });
