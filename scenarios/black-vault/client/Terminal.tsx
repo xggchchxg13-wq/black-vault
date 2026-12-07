@@ -99,7 +99,7 @@ function Shell({ data, act }: { data: Data; act: Act }) {
           <>
             <p className="brief-heard-title">من الشريط</p>
             <ul className="brief-heard">
-              {data.heard.map((l) => (
+              {(data.heard ?? []).map((l) => (
                 <li key={l.text}>
                   <b>{SPEAKER[l.who]}:</b> «{l.text}»
                 </li>

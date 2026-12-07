@@ -6,6 +6,7 @@ import { findScenario } from '@bv/catalog';
 import { clients } from '@bv/catalog/clients';
 import { Pager } from '../components/Pager.tsx';
 import { Locks } from '../components/Locks.tsx';
+import { GameGuard } from '../components/GameGuard.tsx';
 import { errorText, request } from '../lib/socket.ts';
 import { RoomFrame } from '../components/RoomFrame.tsx';
 import { formatClock, teamScore, ranking, statusText } from '../lib/format.ts';
@@ -101,9 +102,11 @@ export function TeamDevice() {
                 <Locks team={team} elapsed={elapsed} />
               </div>
               {Game && priv?.view ? (
-                <Suspense fallback={<p className="panel-note play-loading">بنفتح الملف…</p>}>
-                  <Game view={priv.view} send={send} />
-                </Suspense>
+                <GameGuard>
+                  <Suspense fallback={<p className="panel-note play-loading">بنفتح الملف…</p>}>
+                    <Game view={priv.view} send={send} />
+                  </Suspense>
+                </GameGuard>
               ) : (
                 <p className="panel-note play-loading">بنفتح الملف…</p>
               )}
@@ -139,9 +142,11 @@ export function TeamDevice() {
               <p className="panel-note">{statusText[room.status]}</p>
               {/* The last team to finish ends the room at the same moment, so its ending is shown here. */}
               {team.finishedAtMs != null && Game && priv?.view != null && (
-                <Suspense fallback={null}>
-                  <Game view={priv.view} send={send} />
-                </Suspense>
+                <GameGuard>
+                  <Suspense fallback={null}>
+                    <Game view={priv.view} send={send} />
+                  </Suspense>
+                </GameGuard>
               )}
             </section>
           )}
