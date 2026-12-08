@@ -4,6 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { buildPerson as makePerson, POSES, LEG } from './people.ts';
 
 /** The sleeper-car scene: builds its HUD inside `root` and returns the API the case flow drives. */
 export function createScene(root) {
@@ -172,11 +173,11 @@ for (let i = 1; i <= N; i++) {
   box(.12, H, .1, M.wood, -CW / 2 + .06, H / 2, ZC, g);
   box(CW, .18, .1, M.wood, 0, H - .09, ZC, g);
   // berth
-  box(CW - .14, .42, .72, M.dark, 0, .21, ZB + .42, g);
-  box(CW - .16, .14, .7, M.velvet, 0, .49, ZB + .43, g);
-  box(CW - .16, .5, .14, M.velvet, 0, .82, ZB + .12, g);
-  const pillow = box(.42, .1, .3, M.linen, -CW / 2 + .34, .61, ZB + .4, g);
-  const blanket = box(CW - .7, .05, .62, M.linen, .22, .585, ZB + .44, g);
+  box(CW - .14, .3, .72, M.dark, 0, .15, ZB + .42, g);
+  box(CW - .16, .14, .7, M.velvet, 0, .37, ZB + .43, g);
+  box(CW - .16, .62, .14, M.velvet, 0, .76, ZB + .12, g);
+  const pillow = box(.42, .1, .3, M.linen, -CW / 2 + .34, .49, ZB + .4, g);
+  const blanket = box(CW - .7, .03, .62, M.linen, .22, .455, ZB + .44, g);
   blanket.material = blanket.material.clone(); blanket.material.color.set(0xcdbf9c);
   // luggage rack
   for (const z of [ZB + .1, ZB + .42]) cyl(.016, CW - .2, M.brass, g).position.set(0, 2.02, z);
@@ -367,157 +368,34 @@ const P = [
     tl: [[m(21,0),'k:.12'],[m(21,20),'c1','sit'],[m(21,29),'k:.95'],[m(21,38),'c1','sit'],[m(22,40),'k:.6'],[m(22,55),'c1','sit'],[m(0,0),'k:.75'],[m(0,15),'c1','sleep'],[m(3,14),'c1','sit'],[m(3,29),'k:.6'],[m(3,33),'k:.93'],[m(3,48),'c1','sit'],[m(5,8),'k:.58'],[m(5,25),'c1','sit'],[m(8,52),'k:.2']] },
 ];
 const stateAt = (p, t) => { let s = p.tl[0]; for (const e of p.tl) if (t >= e[0]) s = e; return s; };
-// Characters: jointed figures with faces, hair, clothes and props.
-const LOOK = {
-  fouad:  { hair: 0x9a9a98, hairStyle: 'short', jacket: 0x6b4a2e, coatLen: .5, pants: 0x3a2c20, shirt: 0xe9e3d3, tie: 0x1f2a44, glasses: 1, moustache: 0x8f8f8c, watch: 1, shoe: 0x2a1a10 },
-  rushdi: { hair: 0x9a9a98, hairStyle: 'short', jacket: 0x7c828a, coatLen: .5, pants: 0x4a3a2c, shirt: 0xe9e3d3, tie: 0x6b1f1f, glasses: 1, moustache: 0x8f8f8c, prop: 'bag', shoe: 0x2a1a10 },
-  hossam: { hair: 0x141210, hairStyle: 'slick', jacket: 0x3d4a3a, coatLen: .14, pants: 0x2e2a26, shirt: 0xf2eee4, stubble: 1, prop: 'camera', shoe: 0x3a2414 },
-  salwa:  { hair: 0x2a1d18, hairStyle: 'bob', jacket: 0x7a2633, coatLen: .12, pants: 0x2a2328, skirt: 1, shirt: 0xeadfc8, earrings: 1, prop: 'docbag', female: 1, shoe: 0x1a1414 },
-  laila:  { hijab: 0x2f7a78, jacket: 0x3e5f86, coatLen: .1, pants: 0x3d3530, skirt: 1, shirt: 0xd8cfc0, prop: 'book', female: 1, shoe: 0x3a2a22 },
-  fawkia: { hijab: 0xeee8d8, jacket: 0x1c1a1f, coatLen: .9, pants: 0x1c1a1f, skirt: 1, shirt: 0x1c1a1f, watch: 1, prop: 'basket', female: 1, shoe: 0x241a14 },
-  sabry:  { hair: 0x8d8b86, hairStyle: 'short', jacket: 0x1d2b4a, coatLen: .16, pants: 0x1a2440, shirt: 0xe8e2d2, tie: 0x10182c, moustache: 0x9a9690, cap: 1, buttons: 1, prop: 'punch', shoe: 0x0e0e10 },
-};
-const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .8, ...o });
-const cloth = (color, o = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: .85, sheen: .3, sheenRoughness: .8, sheenColor: new THREE.Color(color), ...o });
-const mesh = (geo, material, parent, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, material); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
-function limb(parent, r1, r2, len, material, x, y, z) {
-  const joint = new THREE.Group(); joint.position.set(x, y, z); parent.add(joint);
-  const seg = mesh(new THREE.CylinderGeometry(r1, r2, len, 14), material, joint, 0, -len / 2, 0);
-  mesh(new THREE.SphereGeometry(r1, 14, 10), material, joint);
-  const end = new THREE.Group(); end.position.y = -len; joint.add(end);
-  return { joint, end };
-}
-function lathe(points, material, parent, y, sz = .72) {
-  const g = new THREE.LatheGeometry(points.map(([r, h]) => new THREE.Vector2(r, h)), 28);
-  const o = mesh(g, material, parent, 0, y, 0); o.scale.z = sz; return o;
-}
-
-function buildPerson(p) {
-  const L = LOOK[p.id], t = p.tall;
-  const root = new THREE.Group(); root.userData.p = p;
-  const skin = mat(p.skin, { roughness: .55 });
-  const jacket = cloth(L.jacket, { emissive: 0xffc070, emissiveIntensity: 0 });
-  const pants = cloth(L.pants), shirt = cloth(L.shirt), shoe = mat(L.shoe, { roughness: .4, metalness: .1 });
-  const hairM = mat(L.hair ?? 0x111111, { roughness: .9 });
-  const brass = M.brass;
-
-  // ---- legs (hip joint at the root origin) ----
-  const legR = L.skirt ? .1 : .085, legMat = L.skirt ? (p.id === 'fawkia' ? jacket : pants) : pants;
-  const legs = [-1, 1].map(s => {
-    const thigh = limb(root, legR * t, legR * .9 * t, .43 * t, legMat, s * .085 * t, 0, 0);
-    const shin = limb(thigh.end, legR * .85 * t, legR * .7 * t, .42 * t, legMat, 0, 0, 0);
-    const foot = mesh(new THREE.BoxGeometry(.085, .06, .22), shoe, shin.end, 0, -.03, .05); foot.geometry.translate(0, 0, 0);
-    return { thigh: thigh.joint, shin: shin.joint };
-  });
-
-  // ---- torso ----
-  const torso = new THREE.Group(); root.add(torso);
-  const pelvis = mesh(new THREE.SphereGeometry(.17 * t, 20, 14), L.skirt ? legMat : pants, root, 0, .0, 0); pelvis.scale.set(1.02 * (L.female ? 1 : 1.04), .55, .72);
-  const w = L.female ? 1 : 1.08;
-  lathe([[0, -.02], [.17 * w, -.02], [.17 * w, .1], [.15 * w, .24], [.18 * w, .4], [.2 * w, .5], [.15, .57], [.06, .6], [0, .6]].map(([r, h]) => [r * t, h * t]), jacket, torso, 0);
-  if (L.coatLen) lathe([[.18 * w * t, 0], [(.2 + L.coatLen * .12) * w * t, -L.coatLen * t]], jacket, torso, .02).material.side = THREE.DoubleSide;
-  // shirt V + tie + lapels
-  const vee = new THREE.Shape(); vee.moveTo(-.06, 0); vee.lineTo(.06, 0); vee.lineTo(0, -.2); vee.closePath();
-  const chestZ = .148 * t;
-  const v = mesh(new THREE.ShapeGeometry(vee), shirt, torso, 0, .57 * t, chestZ); v.rotation.x = -.12;
-  if (L.tie) { const tie = mesh(new THREE.BoxGeometry(.035, .2, .012), mat(L.tie), torso, 0, .47 * t, chestZ + .012); tie.rotation.x = -.12; }
-  for (const s of [-1, 1]) { const lap = mesh(new THREE.BoxGeometry(.05, .2, .015), jacket, torso, s * .055, .48 * t, chestZ + .006); lap.rotation.set(-.12, 0, s * -.32); }
-  if (L.buttons) for (let k = 0; k < 4; k++) mesh(new THREE.SphereGeometry(.012, 8, 6), brass, torso, .035, (.42 - k * .1) * t, chestZ + .01 - k * .002);
-  if (L.buttons) mesh(new THREE.BoxGeometry(.36 * t, .04, .32 * t), mat(0x0e1322), torso, 0, .12 * t, 0);
-
-  // ---- arms ----
-  const arms = [-1, 1].map(s => {
-    const sh = mesh(new THREE.SphereGeometry(.075 * t, 18, 12), jacket, torso, s * .19 * t, .53 * t, 0); sh.scale.set(1, .7, .9);
-    const upper = limb(torso, .068 * t, .06 * t, .29 * t, jacket, s * .225 * t, .52 * t, 0);
-    const fore = limb(upper.end, .06 * t, .052 * t, .27 * t, jacket, 0, 0, 0);
-    mesh(new THREE.CylinderGeometry(.055 * t, .055 * t, .03, 12), shirt, fore.end, 0, .01, 0); // cuff
-    const hand = mesh(new THREE.SphereGeometry(.055 * t, 14, 10), skin, fore.end, 0, -.045, 0); hand.scale.set(.75, 1.15, .55);
-    const thumb = mesh(new THREE.CapsuleGeometry(.012 * t, .03 * t, 4, 8), skin, fore.end, s * -.03 * t, -.035, .02); thumb.rotation.z = s * .5;
-    if (L.watch && s === -1) { const wt = mesh(new THREE.TorusGeometry(.042 * t, .008, 6, 16), mat(0xd6b25e, { metalness: 1, roughness: .3 }), fore.end, 0, .03, 0); wt.rotation.x = Math.PI / 2; }
-    return { upper: upper.joint, fore: fore.joint, hand: fore.end };
-  });
-
-  // ---- neck & head ----
-  const neck = mesh(new THREE.CylinderGeometry(.045 * t, .05 * t, .08, 12), skin, torso, 0, .62 * t, 0);
-  const head = new THREE.Group(); head.position.y = .7 * t; torso.add(head);
-  const skull = mesh(new THREE.SphereGeometry(.105, 32, 24), skin, head, 0, .06, 0); skull.scale.set(.9, 1.1, .98);
-  const jaw = mesh(new THREE.SphereGeometry(.08, 24, 16), skin, head, 0, .0, .02); jaw.scale.set(.95, .8, .95);
-  mesh(new THREE.ConeGeometry(.017, .05, 10), skin, head, 0, .05, .105).rotation.x = Math.PI / 2;
-  const eyes = [];
-  for (const s of [-1, 1]) {
-    const ear = mesh(new THREE.SphereGeometry(.024, 10, 8), skin, head, s * .094, .055, 0); ear.scale.set(.45, 1, .75);
-    const eye = new THREE.Group(); eye.position.set(s * .036, .078, .088); head.add(eye); eyes.push(eye);
-    mesh(new THREE.SphereGeometry(.014, 12, 8), mat(0xf4efe4, { roughness: .3 }), eye);
-    mesh(new THREE.SphereGeometry(.0075, 10, 8), mat(0x1c120c, { roughness: .2 }), eye, 0, 0, .012);
-    const cheek = mesh(new THREE.SphereGeometry(.03, 12, 10), skin, head, s * .05, .03, .072); cheek.scale.set(1, .8, .6);
-    const brow = mesh(new THREE.BoxGeometry(.04, .008, .01), hairM, head, s * .037, .104, .094); brow.rotation.z = s * (p.id === 'sabry' ? .18 : -.08);
-    if (L.earrings) mesh(new THREE.SphereGeometry(.009, 8, 6), mat(0xf6f1e6, { roughness: .15, metalness: .2 }), head, s * .094, .02, .005);
-  }
-  const lips = mesh(new THREE.BoxGeometry(.04, .009, .01), mat(L.female ? 0x9a4a44 : 0x7a4a3c), head, 0, .012, .098);
-  if (L.moustache) { const mo = mesh(new THREE.CapsuleGeometry(.009, .045, 4, 8), mat(L.moustache, { roughness: .95 }), head, 0, .03, .1); mo.rotation.z = Math.PI / 2; }
-  if (L.stubble) { const st = mesh(new THREE.SphereGeometry(.083, 24, 16, 0, Math.PI * 2, Math.PI * .45, Math.PI * .55), mat(0x1d1612, { transparent: true, opacity: .45 }), head, 0, .006, .021); st.scale.set(.97, .82, .97); }
-  if (L.glasses) {
-    const gm = mat(0xb9b9b9, { metalness: 1, roughness: .25 });
-    for (const s of [-1, 1]) mesh(new THREE.TorusGeometry(.022, .0035, 6, 20), gm, head, s * .037, .078, .108);
-    mesh(new THREE.BoxGeometry(.03, .004, .004), gm, head, 0, .084, .11);
-  }
-  // hair / headwear
-  if (L.hairStyle) {
-    const cap = mesh(new THREE.SphereGeometry(.112, 28, 16, 0, Math.PI * 2, 0, Math.PI * (L.hairStyle === 'bob' ? .5 : .48)), hairM, head, 0, .07, -.008); cap.scale.set(.93, 1.08, 1.02);
-    if (L.hairStyle === 'bob') { const back = mesh(new THREE.CylinderGeometry(.11, .1, .12, 24, 1, true, Math.PI * .22, Math.PI * 1.56), hairM, head, 0, .02, -.01); back.material.side = THREE.DoubleSide; }
-    if (L.hairStyle === 'slick') cap.scale.set(.95, 1.12, 1.05);
-  }
-  if (L.hijab) {
-    const hm = mat(L.hijab, { roughness: .95, side: THREE.DoubleSide });
-    const hood = mesh(new THREE.SphereGeometry(.125, 28, 20, Math.PI * .72, Math.PI * 1.56), hm, head, 0, .055, -.005); hood.scale.set(.95, 1.12, 1.02);
-    const drape = mesh(new THREE.CylinderGeometry(.11, .2 * t, .2, 24, 1, true), hm, head, 0, -.08, -.005);
-    
-    
-  }
-  if (L.cap) {
-    const cm = mat(0x141e36, { roughness: .6 });
-    mesh(new THREE.CylinderGeometry(.115, .108, .07, 28), cm, head, 0, .155, 0);
-    const visor = mesh(new THREE.CylinderGeometry(.11, .11, .01, 28, 1, false, -Math.PI * .5, Math.PI), mat(0x0a0a0c, { roughness: .3 }), head, 0, .125, .02); visor.scale.z = .9;
-    mesh(new THREE.BoxGeometry(.2, .012, .012), brass, head, 0, .13, .1);
-    mesh(new THREE.SphereGeometry(.017, 10, 8), brass, head, 0, .165, .11).scale.z = .4;
-  }
-
-  // ---- props ----
-  const handR = arms[1].hand, handL = arms[0].hand;
-  if (L.prop === 'bag') { const b = mesh(new THREE.BoxGeometry(.24, .17, .08), mat(0x5a3418, { roughness: .6 }), handR, 0, -.12, 0); mesh(new THREE.TorusGeometry(.04, .008, 6, 12, Math.PI), brass, b, 0, .09, 0); }
-  if (L.prop === 'docbag') { const b = mesh(new THREE.BoxGeometry(.26, .16, .12), mat(0x111111, { roughness: .35 }), handR, 0, -.11, 0); mesh(new THREE.BoxGeometry(.26, .015, .125), brass, b, 0, .06, 0); }
-  if (L.prop === 'book') mesh(new THREE.BoxGeometry(.16, .22, .03), mat(0x8a2e24), handL, 0, -.08, .03);
-  if (L.prop === 'camera') { const cam = mesh(new THREE.BoxGeometry(.14 * t, .09 * t, .07), mat(0x151515, { roughness: .4 }), torso, 0, .36 * t, chestZ + .05); mesh(new THREE.CylinderGeometry(.03, .03, .05, 14), mat(0x2a2a2a, { roughness: .2, metalness: .6 }), cam, 0, 0, .05).rotation.x = Math.PI / 2; }
-  if (L.prop === 'punch') mesh(new THREE.BoxGeometry(.03, .1, .02), M.steel, handR, 0, -.06, .02);
-  if (L.prop === 'basket') { const bk = mesh(new THREE.CylinderGeometry(.13, .1, .16, 18), mat(0xa77d45, { roughness: 1 }), root, .45, -.36, .05); bk.userData.basket = true; root.userData.basket = bk; }
-
-  root.userData.j = { legs, arms, head, torso, eyes };
-  root.userData.jacket = jacket;
-  root.userData.target = new THREE.Vector3(); root.userData.vis = 1;
-  root.userData.pose = 'stand'; root.userData.walk = 0; root.userData.moving = 0; root.userData.blink = 2 + Math.random() * 3;
-  root.userData.placed = false;
-  return root;
-}
-
-// pose tables: joint angles (radians)
-const POSES = {
-  stand: { thigh: 0, shin: 0, up: -.05, upZ: .1, fore: -.18, head: 0, lie: 0 },
-  sit:   { thigh: -Math.PI / 2, shin: Math.PI / 2 - .05, up: -.25, upZ: .12, fore: -1.05, head: .06, lie: 0 },
-  sleep: { thigh: -.75, shin: 1.15, up: -.9, upZ: .05, fore: -1.3, head: -.25, lie: Math.PI / 2 },
-};
+// Characters are built in people.ts (sculpted heads, painted faces and clothes, jointed bodies).
 const people = new THREE.Group(); car.add(people);
+const buildPerson = p => makePerson(p, M);
 for (const p of P) { p.mesh = buildPerson(p); people.add(p.mesh); }
 
+// Seat: cushion top at .44. The hip sits a thigh's thickness above it, a little back from the edge.
+const SEAT = .44, SIT_Z = ZB + .42, SLEEP_Y = .63;
+const sitY = tall => SEAT + .095 * tall;
+/** Seated leg angles that put the soles on the floor for this height (thigh near level, shin near vertical). */
+function sitLegs(tall, hipY) {
+  const room = hipY - .02 * tall, shin = .474 * tall, thigh = .44 * tall;
+  const a = Math.min(1.5, Math.max(1.36, Math.acos(Math.min(1, Math.max(-1, (room - shin * Math.cos(.08)) / thigh)))));
+  const knee = room - thigh * Math.cos(a);
+  const b = Math.acos(Math.min(1, Math.max(.6, (knee - .004) / shin)));
+  return { thigh: -a, shin: a - b };
+}
 function placeFor(p, t) {
   const [, loc, pose] = stateAt(p, t);
   if (loc === 'off' || loc === 'gone') return null;
-  const hipStand = (.85 + .03) * p.tall + .06;
+  const hipStand = LEG * p.tall;
   if (loc[0] === 'c') {
     const i = +loc.slice(1);
     const here = P.filter(q => stateAt(q, t)[1] === loc);
     const slot = here.length > 1 ? here.indexOf(p) : 0;
-    if (pose === 'sleep') return { pos: new THREE.Vector3(cx(i) + .02, .69, ZB + .44), pose: 'sleep' };
-    return { pos: new THREE.Vector3(cx(i) + (here.length > 1 ? (slot ? .45 : -.45) : -.2), .52, ZB + .4), pose: 'sit' };
+    // someone asleep on the berth: the one awake sits at its foot, clear of the sleeper's legs
+    if (here.some(q => q !== p && stateAt(q, t)[2] === 'sleep') && pose !== 'sleep') return { pos: new THREE.Vector3(cx(i) + .78, sitY(p.tall), SIT_Z), pose: 'sit' };
+    if (pose === 'sleep') return { pos: new THREE.Vector3(cx(i) + .02, SLEEP_Y, ZB + .42), pose: 'sleep' };
+    return { pos: new THREE.Vector3(cx(i) + (here.length > 1 ? (slot ? .45 : -.45) : -.2), sitY(p.tall), SIT_Z), pose: 'sit' };
   }
   const f = +loc.split(':')[1];
   return { pos: new THREE.Vector3(-L / 2 + VEST + f * (L - VEST * 2) + (f > .9 ? .6 : 0), hipStand, (ZC + ZF) / 2 + .1), pose: 'stand' };
@@ -579,11 +457,11 @@ function ghostPlace(gh, t) {
   if (loc === 'off' || loc === 'gone') return null;
   if (loc[0] === 'c') {
     const i = +loc.slice(1);
-    if (pose === 'sleep') return { pos: new THREE.Vector3(cx(i) + .02, .69, ZB + .44), pose: 'sleep' };
-    return { pos: new THREE.Vector3(cx(i) - .2 + gh.dx, .52, ZB + .4), pose: 'sit' };
+    if (pose === 'sleep') return { pos: new THREE.Vector3(cx(i) + .02, SLEEP_Y, ZB + .42), pose: 'sleep' };
+    return { pos: new THREE.Vector3(cx(i) - .2 + gh.dx, sitY(gh.subjectP.tall), SIT_Z), pose: 'sit' };
   }
   const f = +loc.split(':')[1];
-  return { pos: new THREE.Vector3(-L / 2 + VEST + f * (L - VEST * 2) + (f > .9 ? .6 : 0), .88 * gh.subjectP.tall + .06, (ZC + ZF) / 2 + .1), pose: 'stand' };
+  return { pos: new THREE.Vector3(-L / 2 + VEST + f * (L - VEST * 2) + (f > .9 ? .6 : 0), LEG * gh.subjectP.tall, (ZC + ZF) / 2 + .1), pose: 'stand' };
 }
 
 let mode = 'investigate'; // 'investigate' shows testimonies only; 'truth' shows what really happened (designer view)
@@ -598,7 +476,7 @@ function animateFigure(g, place, dt, seed) {
     u.vis = lerpA(u.vis, 1, Math.min(1, dt * 8)); u.target.copy(place.pos); u.goal = place.pose;
     if (!u.placed || u.vis < .05) { g.position.copy(u.target); u.pose = place.pose; u.placed = true; }
   }
-  const p = g.position, q = u.target, standY = q.y > .8 ? q.y : .88 * (u.p?.tall ?? u.ghost?.subjectP.tall ?? 1) + .06;
+  const tall = u.p?.tall ?? u.ghost?.subjectP.tall ?? 1, p = g.position, q = u.target, standY = LEG * tall;
   const dx = q.x - p.x, far = Math.hypot(dx, q.z - p.z);
   if (far > 5) { p.copy(q); u.pose = u.goal; }
   let step = new THREE.Vector3();
@@ -618,37 +496,43 @@ function animateFigure(g, place, dt, seed) {
   if (moving) { u.walk += step.length() * 7.5; g.rotation.y = lerpA(g.rotation.y, Math.atan2(step.x, step.z), Math.min(1, dt * 10)); }
   else g.rotation.y = lerpA(g.rotation.y, 0, Math.min(1, dt * 5));
   const k = Math.min(1, dt * 6), P0 = POSES[u.pose], w = u.moving, ph = u.walk;
+  const legPose = u.pose === 'sit' ? (u.sitLegs ??= sitLegs(tall, sitY(tall))) : P0;
   g.rotation.z = lerpA(g.rotation.z, P0.lie, k);
   for (const [i, leg] of j.legs.entries()) {
     const sw = Math.sin(ph + i * Math.PI) * .5 * w;
-    leg.thigh.rotation.x = lerpA(leg.thigh.rotation.x, P0.thigh + sw + (u.pose === 'sit' ? (i ? .04 : -.04) : 0), k * 2);
-    leg.shin.rotation.x = lerpA(leg.shin.rotation.x, P0.shin + Math.max(0, Math.sin(ph + i * Math.PI + 1.6)) * .75 * w, k * 2);
+    leg.thigh.rotation.x = lerpA(leg.thigh.rotation.x, legPose.thigh + sw + (u.pose === 'sit' ? (i ? .04 : -.04) : 0), k * 2);
+    leg.shin.rotation.x = lerpA(leg.shin.rotation.x, legPose.shin + Math.max(0, Math.sin(ph + i * Math.PI + 1.6)) * .75 * w, k * 2);
   }
   for (const [i, arm] of j.arms.entries()) {
-    const s = i ? -1 : 1, sw = -Math.sin(ph + i * Math.PI) * .38 * w;
-    arm.upper.rotation.x = lerpA(arm.upper.rotation.x, P0.up + sw, k * 2); arm.upper.rotation.z = lerpA(arm.upper.rotation.z, s * -P0.upZ, k); arm.fore.rotation.x = lerpA(arm.fore.rotation.x, P0.fore - .15 * w, k);
+    const s = i ? -1 : 1, sw = -Math.sin(ph + i * Math.PI) * .38 * w, A = P0.arms?.[i] ?? P0;
+    arm.upper.rotation.x = lerpA(arm.upper.rotation.x, A.up + sw, k * 2); arm.upper.rotation.z = lerpA(arm.upper.rotation.z, s * -A.upZ, k); arm.fore.rotation.x = lerpA(arm.fore.rotation.x, A.fore - .15 * w, k);
+    arm.hand.rotation.y = lerpA(arm.hand.rotation.y, s * -P0.wrist * Math.PI / 2, k);
   }
   const breathe = reduced ? 0 : Math.sin(clockS * 1.6 + seed * 9) * .012;
   j.torso.scale.set(1 + breathe * .6, 1, 1 + breathe);
   j.torso.position.y = Math.abs(Math.sin(ph)) * .025 * w;
   j.torso.rotation.y = Math.sin(ph) * .08 * w;
+  j.torso.rotation.x = lerpA(j.torso.rotation.x, P0.lean, k);
   j.head.rotation.x = lerpA(j.head.rotation.x, P0.head, k);
   j.head.rotation.y = reduced || u.pose === 'sleep' || w > .3 ? 0 : Math.sin(clockS * .35 + seed * 20) * .18;
   // eyes: closed when asleep, a blink now and then
   u.blink -= dt; if (u.blink < 0) u.blink = 2.5 + Math.random() * 3.5;
-  const open = u.pose === 'sleep' ? .1 : u.blink < .12 ? .15 : 1;
-  for (const e of j.eyes) e.scale.y = lerpA(e.scale.y, open, Math.min(1, dt * 25));
+  const shut = u.pose === 'sleep' || u.blink < .12 ? 1 : 0;
+  for (const lid of j.lids) lid.rotation.x = lerpA(lid.rotation.x, shut ? .62 : -.26, Math.min(1, dt * 25));
+  for (const o of u.standOnly) o.visible = u.pose === 'stand';
+  for (const o of u.sitOnly) o.visible = u.pose === 'sit';
+  for (const o of u.awakeOnly) o.visible = u.pose !== 'sleep';
   if (u.basket) u.basket.visible = u.pose === 'sit' && w < .1;
   g.scale.setScalar(Math.max(.001, u.vis)); g.visible = u.vis > .02;
 }
 function updatePeople(dt) {
   clockS += dt;
   // 2:42 Fouad puts on Rushdi's grey coat; by 3:00 Rushdi lies in Fouad's pyjamas.
-  byId('fouad').mesh.userData.jacket.color.setHex(T >= m(2, 42) ? 0x7c828a : 0x6b4a2e);
-  byId('rushdi').mesh.userData.jacket.color.setHex(T >= m(3, 0) ? 0x8a9bb0 : 0x7c828a);
+  byId('fouad').mesh.userData.setJacket(T >= m(2, 42) ? 0x7c828a : 0x6b4a2e);
+  byId('rushdi').mesh.userData.setJacket(T >= m(3, 0) ? 0x8a9bb0 : 0x7c828a);
   for (const p of P) {
     animateFigure(p.mesh, mode === 'truth' ? placeFor(p, T) : null, dt, p.tall);
-    p.mesh.userData.jacket.emissiveIntensity = selected === p ? .04 : 0;
+    p.mesh.userData.glow(selected === p ? .04 : 0);
   }
   for (const [n, gh] of GHOSTS.entries()) {
     const on = mode === 'investigate' && shown.has(gh.witness);
