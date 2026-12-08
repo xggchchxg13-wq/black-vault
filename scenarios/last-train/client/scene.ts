@@ -524,6 +524,7 @@ function animateFigure(g, place, dt, seed) {
   for (const o of u.awakeOnly) o.visible = u.pose !== 'sleep';
   if (u.basket) u.basket.visible = u.pose === 'sit' && w < .1;
   g.scale.setScalar(Math.max(.001, u.vis)); g.visible = u.vis > .02;
+  u.sync?.();   // a modelled figure copies the joint angles onto its bones
 }
 function updatePeople(dt) {
   clockS += dt;

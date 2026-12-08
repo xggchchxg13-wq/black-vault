@@ -4,6 +4,7 @@
 // The joint names and the pose table match what scene.ts animates.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { hasRig, upgradePerson, setLeg } from './rigged.ts';
 
 /** Hip height when standing, per unit of p.tall. */
 export const LEG = .925;
@@ -385,11 +386,13 @@ export function buildPerson(p, deps) {
   if (L.skirt) {
     const len = L.skirt.len, sk = mesh(latheGeo([[.168, .04], [.19, -.1], [.2 + len * .06, -.12 - len * .82], [.19 + len * .06, -.13 - len * .82]], 36), skirtM, fig);
     sk.scale.z = .78; sk.material.side = THREE.DoubleSide; sk.userData.keep = true; standOnly.push(sk);
+    const longSkirt = len >= .7;   // a modelled passenger keeps the built long skirt (galabeya, long skirt)
     // seated: the skirt lies over the lap and falls from the knees
     const lap = mesh(new THREE.CapsuleGeometry(.1, .34, 6, 20), skirtM, fig, 0, -.012, .2); lap.rotation.x = Math.PI / 2; lap.scale.set(1.95, 1, .98); lap.userData.keep = true; sitOnly.push(lap);
+    sk.userData.prop = lap.userData.prop = longSkirt;
     const drop = Math.min(len * .82, (.44 + .095 * p.tall) / p.tall - .1);
     const fall = mesh(new THREE.CylinderGeometry(.19, .2 + len * .03, drop, 24, 1, true, -Math.PI / 2, Math.PI), skirtM, fig, 0, -.03 - drop / 2, .44);
-    fall.scale.z = .55; fall.userData.keep = true; sitOnly.push(fall);
+    fall.scale.z = .55; fall.userData.keep = true; fall.userData.prop = longSkirt; sitOnly.push(fall);
   }
 
   // ---- legs (hip joint at the root origin) ----
@@ -426,7 +429,7 @@ export function buildPerson(p, deps) {
       const f = mesh(new THREE.CapsuleGeometry(.0085, len, 3, 8), skin, hand, -s * .004, -.098 - len / 2 + .01, -fz); f.rotation.x = .12 + k * .03; f.rotation.z = s * .1;
     }
     const thumb = mesh(new THREE.CapsuleGeometry(.0095, .035, 3, 8), skin, hand, -s * .012, -.04, .035); thumb.rotation.set(.6, 0, -s * .5);
-    if (L.watch && s === -1) { const wt = mesh(new THREE.TorusGeometry(.04, .007, 8, 20), new THREE.MeshStandardMaterial({ color: L.watch, metalness: 1, roughness: .3 }), end, 0, .03, 0); wt.rotation.x = Math.PI / 2; mesh(new THREE.CylinderGeometry(.014, .014, .006, 16), new THREE.MeshStandardMaterial({ color: 0xf2ead8, roughness: .3 }), end, s * -.04, .03, 0).rotation.z = Math.PI / 2; }
+    if (L.watch && s === -1) { const wt = mesh(new THREE.TorusGeometry(.04, .007, 8, 20), new THREE.MeshStandardMaterial({ color: L.watch, metalness: 1, roughness: .3 }), end, 0, .03, 0); wt.rotation.x = Math.PI / 2; const dial = mesh(new THREE.CylinderGeometry(.014, .014, .006, 16), new THREE.MeshStandardMaterial({ color: 0xf2ead8, roughness: .3 }), end, s * -.04, .03, 0); dial.rotation.z = Math.PI / 2; wt.userData.prop = dial.userData.prop = true; }
     return { upper: up, fore: fo, hand };
   });
 
@@ -474,12 +477,13 @@ export function buildPerson(p, deps) {
     }
     const br = surf(0, .06, F); mesh(new THREE.BoxGeometry(.06, .008, .008), gm, face, 0, br.y, br.z + .02);
   }
-  if (L.earrings) for (const s of [-1, 1]) mesh(new THREE.SphereGeometry(.022, 10, 8), new THREE.MeshStandardMaterial({ color: 0xf6f1e6, roughness: .15, metalness: .2 }), face, s * .355 * F.width, -.15, -.03);
+  if (L.earrings) for (const s of [-1, 1]) Object.assign(mesh(new THREE.SphereGeometry(.022, 10, 8), new THREE.MeshStandardMaterial({ color: 0xf6f1e6, roughness: .15, metalness: .2 }), face, s * .355 * F.width, -.15, -.03).userData, { keep: true, prop: true });
   // hair or scarf on a shell
   if (L.hair || L.hijab) {
     if (!shellTex.has(p.id)) shellTex.set(p.id, paintShell(p.id, L));
     const hm = new THREE.MeshStandardMaterial({ map: shellTex.get(p.id), alphaTest: .5, side: THREE.DoubleSide, roughness: L.hijab ? .95 : .7, normalMap: L.hijab ? fabricNormal() : null, normalScale: new THREE.Vector2(.3, .3) });
-    mesh(headGeo(p.id, F, true, L.hijab ? 1.1 : L.hair.style === 'bob' ? 1.07 : 1.045), hm, face).userData.keep = true;
+    const shell = mesh(headGeo(p.id, F, true, L.hijab ? 1.1 : L.hair.style === 'bob' ? 1.07 : 1.045), hm, face); shell.userData.keep = true;
+    shell.userData.prop = !!L.hijab;   // a modelled passenger keeps the head scarf, not the painted hair
     if (L.hair?.style === 'bob') {
       const bob = mesh(latheGeo([[.47, .12], [.5, -.05], [.47, -.27], [.42, -.34], [.4, -.31]], 36, .95, Math.PI * 2 - 1.9), new THREE.MeshStandardMaterial({ color: L.hair.color, roughness: .7, side: THREE.DoubleSide }), face);
       bob.scale.set(.82 * F.width, 1, .95);
@@ -489,41 +493,43 @@ export function buildPerson(p, deps) {
     // the scarf wraps under the chin and falls over the shoulders
     const hy = .645 + .095, len = L.hijab.len;
     const drape = loft([ring(.46 - len * .3, .2, .155, .13), ring(.46, .212, .15, .125), ring(.52, .2, .125, .11), ring(.56, .15, .11, .1), ring(hy - .15, .105, .1, .1), ring(hy - .09, .1, .108, .108)], 40, { capBottom: false, capTop: false, sq: 2 });
-    mesh(drape, fabric(L.hijab.color, { side: THREE.DoubleSide }), torso).userData.keep = true;
+    const dr = mesh(drape, fabric(L.hijab.color, { side: THREE.DoubleSide }), torso); dr.userData.keep = dr.userData.prop = dr.userData.drape = true;
   }
   if (L.cap) {
+    const capG = new THREE.Group(); face.add(capG); capG.userData.prop = capG.userData.keep = true;
     const cm = new THREE.MeshStandardMaterial({ color: 0x141e36, roughness: .55 });
-    const crown = mesh(latheGeo([[.47, .15], [.48, .17], [.5, .36], [.57, .52], [.52, .58], [0, .6]], 32), cm, face); crown.scale.set(F.width * .8, 1, 1);
-    const visor = mesh(new THREE.CylinderGeometry(.46, .48, .025, 32, 1, false, -Math.PI * .42, Math.PI * .84), new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: .45 }), face, 0, .16, .12); visor.rotation.x = .2; visor.scale.set(F.width * .8, 1, 1);
-    mesh(new THREE.BoxGeometry(.78 * F.width, .04, .05), deps.brass, face, 0, .22, .485);
-    mesh(new THREE.SphereGeometry(.06, 12, 8), deps.brass, face, 0, .33, .49).scale.z = .4;
+    const crown = mesh(latheGeo([[.47, .15], [.48, .17], [.5, .36], [.57, .52], [.52, .58], [0, .6]], 32), cm, capG); crown.scale.set(F.width * .8, 1, 1);
+    const visor = mesh(new THREE.CylinderGeometry(.46, .48, .025, 32, 1, false, -Math.PI * .42, Math.PI * .84), new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: .45 }), capG, 0, .16, .12); visor.rotation.x = .2; visor.scale.set(F.width * .8, 1, 1);
+    mesh(new THREE.BoxGeometry(.78 * F.width, .04, .05), deps.brass, capG, 0, .22, .485);
+    mesh(new THREE.SphereGeometry(.06, 12, 8), deps.brass, capG, 0, .33, .49).scale.z = .4;
   }
 
   // ---- things they carry ----
   const handR = arms[1].hand, handL = arms[0].hand;
   const bag = (make, h) => {
-    const held = make(); handR.add(held); held.position.set(0, -.08 - h / 2, 0); held.userData.keep = true; standOnly.push(held);
-    const down = make(); root.add(down); down.position.set(.3, -(.44 + .095 * p.tall) + h / 2, .3); down.rotation.y = -.3; sitOnly.push(down);
+    const held = make(); handR.add(held); held.position.set(0, -.08 - h / 2, 0); held.userData.keep = held.userData.prop = true; standOnly.push(held);
+    const down = make(); root.add(down); down.position.set(.3, -(.44 + .095 * p.tall) + h / 2, .3); down.rotation.y = -.3; down.userData.prop = true; sitOnly.push(down);
   };
   const handle = (bg, h) => { const t = new THREE.Mesh(new THREE.TorusGeometry(.045, .008, 6, 12, Math.PI), deps.brass); t.position.y = h / 2; t.rotation.y = Math.PI / 2; bg.add(t); };
   if (L.prop === 'bag') { const m = new THREE.MeshStandardMaterial({ color: 0x5a3418, roughness: .5 }); bag(() => { const b = new THREE.Mesh(new THREE.BoxGeometry(.09, .2, .3), m); b.castShadow = true; handle(b, .2); return b; }, .2); }
   if (L.prop === 'docbag') { const m = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: .35 }); bag(() => { const b = new THREE.Mesh(new THREE.BoxGeometry(.12, .17, .27), m); b.castShadow = true; const c = new THREE.Mesh(new THREE.BoxGeometry(.125, .015, .275), deps.brass); c.position.y = .07; b.add(c); handle(b, .17); return b; }, .17); }
   const awakeOnly = [];
-  if (L.prop === 'book') { const bk = mesh(new THREE.BoxGeometry(.03, .22, .16), new THREE.MeshStandardMaterial({ color: 0x8a2e24, roughness: .7 }), handL, .02, -.1, 0); bk.userData.keep = true; awakeOnly.push(bk); }
+  if (L.prop === 'book') { const bk = mesh(new THREE.BoxGeometry(.03, .22, .16), new THREE.MeshStandardMaterial({ color: 0x8a2e24, roughness: .7 }), handL, .02, -.1, 0); bk.userData.keep = bk.userData.prop = true; awakeOnly.push(bk); }
   if (L.prop === 'camera') {
-    const cam = mesh(new THREE.BoxGeometry(.13, .085, .065), new THREE.MeshStandardMaterial({ color: 0x151515, roughness: .4 }), torso, 0, .3, .165); cam.rotation.x = .12;
+    const cam = mesh(new THREE.BoxGeometry(.13, .085, .065), new THREE.MeshStandardMaterial({ color: 0x151515, roughness: .4 }), torso, 0, .3, .165); cam.rotation.x = .12; cam.userData.prop = cam.userData.keep = true;
     mesh(new THREE.CylinderGeometry(.032, .032, .06, 16), new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: .2, metalness: .6 }), cam, 0, 0, .06).rotation.x = Math.PI / 2;
     mesh(new THREE.BoxGeometry(.03, .015, .03), new THREE.MeshStandardMaterial({ color: 0xb0b0b0, metalness: .9, roughness: .3 }), cam, -.04, .052, 0);
   }
-  if (L.prop === 'punch') mesh(new THREE.BoxGeometry(.02, .1, .03), deps.steel, handR, 0, -.1, .02);
+  if (L.prop === 'punch') Object.assign(mesh(new THREE.BoxGeometry(.02, .1, .03), deps.steel, handR, 0, -.1, .02).userData, { keep: true, prop: true });
   if (L.prop === 'basket') {
-    const bk = new THREE.Group(); root.add(bk); bk.position.set(.42, -.085, .02);
+    const bk = new THREE.Group(); root.add(bk); bk.position.set(.42, -.085, .02); bk.userData.prop = true;
     mesh(new THREE.CylinderGeometry(.14, .11, .16, 18), new THREE.MeshStandardMaterial({ color: 0xa77d45, roughness: 1, normalMap: fabricNormal() }), bk, 0, .08, 0);
     mesh(new THREE.TorusGeometry(.12, .01, 6, 20, Math.PI), new THREE.MeshStandardMaterial({ color: 0x8a6232, roughness: 1 }), bk, 0, .16, 0);
     root.userData.basket = bk;
   }
 
   face.traverse(o => { if (o.isMesh) { o.receiveShadow = false; o.castShadow = o === headMesh; } });   // shadow maps blotch a face at this size
+  headMesh.userData.head = true;   // rigged.ts fits the kept head pieces (scarf, cap) from this head to the model's
   for (const a of arms) a.hand.traverse(o => { if (o.isMesh) o.castShadow = false; });   // finger shadows cost more than they show
   bake(fig);
   root.userData.j = { legs, arms, head, torso, lids };
@@ -535,6 +541,7 @@ export function buildPerson(p, deps) {
   root.userData.target = new THREE.Vector3(); root.userData.vis = 1;
   root.userData.pose = 'stand'; root.userData.walk = 0; root.userData.moving = 0; root.userData.blink = 2 + Math.random() * 3;
   root.userData.placed = false;
+  if (hasRig(p.id)) { setLeg(LEG); upgradePerson(root, p, L.skin); }
   return root;
 }
 
