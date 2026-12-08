@@ -4,6 +4,7 @@ import type { PublicTeam } from '@bv/engine';
 import { normalizeCode } from '@bv/engine';
 import { findScenario } from '@bv/catalog';
 import { Brand } from '../components/Brand.tsx';
+import { CaseTitle } from '../components/CaseTitle.tsx';
 import { HostTeamLive } from '../components/HostTeamLive.tsx';
 import { ScreenIcon } from '../components/Icons.tsx';
 import { RoomFrame } from '../components/RoomFrame.tsx';
@@ -39,17 +40,17 @@ export function HostPanel() {
     <RoomFrame scenarioId={scenario?.id} className="host" error={error} online={online} ready={!!room}>
       {room && (
         <>
-          <header className="topbar container">
+          <header className="topbar">
             <Brand />
             <div className="host-status">
-              <span className={`status-pill status-${room.status}`}>{statusText[room.status]}</span>
+              <span className={`chip status-${room.status}`}>{statusText[room.status]}</span>
               <span className="clock mono" aria-label="الوقت">
                 {formatClock(elapsed)}
               </span>
             </div>
           </header>
 
-          <main className="container host-main">
+          <main className="host-main">
             <aside className="host-side">
               <section className="panel code-panel" aria-labelledby="code-h">
                 <h2 id="code-h" className="panel-label">
@@ -66,7 +67,7 @@ export function HostPanel() {
               </section>
 
               <section className="panel controls" aria-label="التحكم في اللعبة">
-                <p className="panel-label">{scenario?.title}</p>
+                {scenario && <CaseTitle title={scenario.title} as="p" className="host-case" />}
                 {room.status === 'lobby' && (
                   <>
                     <button className="btn btn-primary" onClick={() => act('host:start')} disabled={claimed < 2}>

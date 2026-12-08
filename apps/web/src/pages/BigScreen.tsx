@@ -4,6 +4,7 @@ import { normalizeCode } from '@bv/engine';
 import { findScenario } from '@bv/catalog';
 import { covers } from '@bv/catalog/covers';
 import { RoomFrame } from '../components/RoomFrame.tsx';
+import { CaseTitle } from '../components/CaseTitle.tsx';
 import { formatClock, teamScore, joinUrl, ranking } from '../lib/format.ts';
 import { Locks } from '../components/Locks.tsx';
 import { useElapsed, useLanHost, useRoom } from '../lib/useRoom.ts';
@@ -27,9 +28,7 @@ export function BigScreen() {
           </div>
 
           <header className="screen-head">
-            <h1 className="screen-title">
-              {scenario.title}
-            </h1>
+            <CaseTitle as="h1" title={scenario.title} className="screen-title" />
             {room.status !== 'lobby' && <p className="screen-clock mono">{formatClock(elapsed)}</p>}
           </header>
 
@@ -44,7 +43,7 @@ export function BigScreen() {
               </p>
               <ul className="screen-roster">
                 {room.teams.map((t) => (
-                  <li key={t.id} style={{ ['--team' as string]: t.color }} className={t.claimed ? 'is-in' : ''}>
+                  <li key={t.id} style={{ ['--team' as string]: t.color }} className={t.claimed ? 'chip is-in' : 'chip'}>
                     <span className="team-swatch" aria-hidden="true" />
                     {t.name}
                   </li>
@@ -77,7 +76,12 @@ export function BigScreen() {
                     </p>
                   </div>
                 ))}
-              {room.status === 'paused' && <p className="screen-paused">متوقفة مؤقتًا</p>}
+              {room.status === 'paused' && (
+                <div className="screen-paused" role="status">
+                  <span className="pause-mark" aria-hidden="true" />
+                  <p>متوقفة مؤقتًا</p>
+                </div>
+              )}
             </section>
           )}
 

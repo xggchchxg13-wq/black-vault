@@ -46,6 +46,11 @@ input {
   color: inherit;
 }
 
+::selection {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
@@ -66,24 +71,37 @@ input {
   white-space: nowrap;
 }
 
-/* Buttons: one primary style platform-wide, tinted by the scenario accent. */
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ───────── Design system: controls ─────────
+   One button family platform-wide and inside scenarios. Variants: primary (the one action), ghost (secondary),
+   danger (destructive). Sizes: sm 40, md 48 (default), lg 56. Over art, ghost gets a dark fill so it stays legible. */
+
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.6em;
-  min-height: 48px;
+  min-height: var(--control-md);
   padding: 0 1.4em;
   border-radius: var(--radius-1);
   border: 1px solid transparent;
   font-weight: 700;
+  line-height: 1.2;
   text-decoration: none;
   cursor: pointer;
   transition:
-    background-color 160ms var(--ease),
-    border-color 160ms var(--ease),
-    color 160ms var(--ease),
-    transform 160ms var(--ease);
+    background-color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease),
+    transform var(--dur-1) var(--ease);
+}
+
+.btn:active {
+  transform: translateY(1px);
 }
 
 .btn-primary {
@@ -93,10 +111,7 @@ input {
 
 .btn-primary:hover {
   background: var(--ink);
-}
-
-.btn-primary:active {
-  transform: translateY(1px);
+  color: var(--on-ink);
 }
 
 .btn-ghost {
@@ -108,6 +123,16 @@ input {
 .btn-ghost:hover {
   border-color: var(--ink-dim);
   background: var(--scrim-soft);
+}
+
+.btn-on-art {
+  background: var(--on-art-fill);
+  border-color: var(--on-art-line);
+  color: var(--ink);
+}
+
+.btn-on-art:hover {
+  border-color: var(--ink);
 }
 
 .btn-danger {
@@ -129,9 +154,19 @@ input {
 }
 
 .btn-sm {
-  min-height: 36px;
+  min-height: var(--control-sm);
   padding: 0 0.9em;
   font-size: var(--step--1);
+}
+
+.btn-lg {
+  min-height: var(--control-lg);
+  padding: 0 1.7em;
+  font-size: 1.0625rem;
+}
+
+.btn-block {
+  width: 100%;
 }
 
 .field {
@@ -141,7 +176,11 @@ input {
   background: var(--bg-sunk);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-1);
-  transition: border-color 160ms var(--ease);
+  transition: border-color var(--dur-1) var(--ease);
+}
+
+.field::placeholder {
+  color: var(--ink-faint);
 }
 
 .field:hover {
@@ -151,6 +190,206 @@ input {
 .field:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+
+/* Room code: one real input drawn as five slots, so typing, pasting and mobile keyboards all just work. */
+.code-input {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2);
+  direction: ltr;
+  flex: none;
+  width: 18rem;
+  max-width: 100%;
+}
+
+.code-input input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  border: 0;
+  font-size: 16px;
+  cursor: text;
+  text-transform: uppercase;
+}
+
+.code-slot {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 5 / 6;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-1);
+  background: var(--bg-sunk);
+  color: var(--accent);
+  font: 500 var(--step-2) / 1 var(--font-mono);
+  transition: border-color var(--dur-1) var(--ease);
+  pointer-events: none;
+}
+
+.code-input:hover .code-slot {
+  border-color: var(--ink-faint);
+}
+
+.code-input:focus-within .code-slot.is-next {
+  border-color: var(--accent);
+}
+
+.code-input:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+  border-radius: var(--radius-1);
+}
+
+.code-input-sm {
+  width: 12.5rem;
+  gap: var(--space-1);
+}
+
+.code-input-sm .code-slot {
+  aspect-ratio: auto;
+  height: var(--control-sm);
+  font-size: var(--step-1);
+}
+
+/* Stepper: − value + in one bordered group. */
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-1);
+}
+
+.stepper-btn {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  font-size: 1.4rem;
+  font-weight: 400;
+}
+
+.stepper-value {
+  min-width: 6ch;
+  text-align: center;
+}
+
+.stepper-value strong {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: var(--step-2);
+  margin-inline-end: var(--space-1);
+}
+
+/* ───────── Design system: surfaces and text roles ───────── */
+
+/* Plate: the one surface for a group of controls, on art or on the page. */
+.panel,
+.plate {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  padding: var(--space-5);
+  background: var(--bg-raise);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+  color: var(--ink);
+}
+
+.plate {
+  background: var(--plate);
+  border-color: var(--plate-line);
+}
+
+.panel h2,
+.plate h2 {
+  font-size: var(--step-1);
+}
+
+.label,
+.panel .label,
+.plate .label {
+  font-size: var(--step--1);
+  font-weight: 700;
+  color: var(--ink-dim);
+}
+
+.note,
+.panel-note {
+  color: var(--ink-dim);
+  font-size: var(--step--1);
+}
+
+.panel-label {
+  font-size: var(--step--1);
+  color: var(--ink-dim);
+  font-weight: 500;
+}
+
+/* Fact line: "genre · chapters · teams", in the case's accent. */
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--accent);
+  font-size: var(--step--1);
+  font-weight: 500;
+}
+
+.meta li + li::before {
+  content: '·';
+  margin-inline-end: var(--space-3);
+  color: var(--ink-faint);
+}
+
+/* Case titles. */
+.title-lat {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: var(--title-lat);
+  line-height: 0.86;
+  letter-spacing: -0.005em;
+}
+
+.title-ar {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: var(--title-ar);
+  line-height: 1.08;
+}
+
+.tagline {
+  font-size: clamp(1.05rem, 1.5vw, 1.3rem);
+  max-width: 34ch;
+}
+
+/* Chip: compact status token (room status, roster entry). */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  padding: 2px var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  font-size: var(--step--1);
+  font-weight: 500;
+}
+
+.team-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--team, var(--accent));
 }
 
 .error-text {

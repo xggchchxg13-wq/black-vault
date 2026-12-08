@@ -1,42 +1,47 @@
-import { Link } from 'react-router-dom';
+import { useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { catalog } from '@bv/catalog';
 import { PLATFORM_NAME } from '../components/Brand.tsx';
+import { CodeInput } from '../components/CodeInput.tsx';
 import { InstallApp } from '../components/InstallApp.tsx';
 import { ScenarioCard } from '../components/ScenarioCard.tsx';
 import logo from '../assets/logo.webp';
 
+/** The lobby is the cases themselves: playable ones side by side at full height, coming-soon ones as a slim strip. */
 export function Lobby() {
-  const [featured, ...rest] = catalog;
+  const navigate = useNavigate();
+  const [code, setCode] = useState('');
+
+  function join(e: FormEvent) {
+    e.preventDefault();
+    if (code.length === 5) navigate(`/join/${code}`);
+  }
 
   return (
     <div className="lobby">
-      <header className="topbar topbar-lobby container">
-        <img className="lobby-logo" src={logo} alt={PLATFORM_NAME} width={885} height={262} />
-        <Link to="/join" className="btn btn-ghost btn-sm">
-          معاك كود؟ ادخل الروم
-        </Link>
+      <header className="topbar topbar-over">
+        <h1 className="lobby-brand">
+          <img src={logo} alt={PLATFORM_NAME} width={885} height={262} />
+        </h1>
+        <form className="topbar-code" onSubmit={join} aria-label="ادخل روم بالكود">
+          <span className="label" aria-hidden="true">
+            معاك كود روم؟
+          </span>
+          <CodeInput id="lobby-code" size="sm" value={code} onChange={setCode} />
+          <button type="submit" className="btn btn-primary btn-sm" disabled={code.length !== 5}>
+            ادخل
+          </button>
+        </form>
         <InstallApp />
       </header>
 
-      <main className="container">
-        <section className="lobby-intro" aria-labelledby="lobby-title">
-          <h1 id="lobby-title">اختار قضيتك.</h1>
-          <p>فرق بتتنافس على نفس اللغز في نفس الأوضة، وأول فريق يوصل للآخر يكسب.</p>
-        </section>
-
-        {featured && <ScenarioCard scenario={featured} featured />}
-
-        <section className="lobby-more" aria-label="قضايا جاية">
-          {rest.map((s) => (
-            <ScenarioCard key={s.id} scenario={s} />
-          ))}
-        </section>
+      <main className="lobby-cases" aria-label="القضايا">
+        {catalog.map((s) => (
+          <ScenarioCard key={s.id} scenario={s} />
+        ))}
       </main>
 
-      <footer className="lobby-footer container">
-        <span dir="ltr">{PLATFORM_NAME}</span>
-        <span>قضايا جديدة بتنزل قريب.</span>
-      </footer>
+      <p className="lobby-line">فرق بتتنافس على نفس اللغز في نفس الأوضة، وأول فريق يوصل للآخر يكسب.</p>
     </div>
   );
 }

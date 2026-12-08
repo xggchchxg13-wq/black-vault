@@ -1,11 +1,11 @@
-/* Hallmark · v2 · direction: custom, platform shell "screening room" (warm graphite, bone type; colour comes from each scenario's art and theme) · shape: app screen · posture: restrained · nav: wordmark + join action · footer: wordmark line · hero: the featured scenario card */
-/* critique: one featured card carries the lobby; locked cards stay lit but drained; no animated backgrounds; scenario themes override tokens via [data-scenario]. */
+/* Hallmark · v3 · direction: custom, platform shell "double feature" (warm graphite, bone type; each case's art and accent carry the colour) · shape: app screen · posture: restrained · nav: wordmark + room-code field · footer: none · hero: the cases side by side at full height */
+/* critique: the lobby is the cases themselves; every page after it is a title stage over the case's art; one control family platform-wide; no animated backgrounds, no blur. */
 /* Hallmark · dismissed 3 · the coloured edge is the team's identity colour, the one way teams are told apart at a glance */
-/* Hallmark · dismissed 11 · the user asked for hover effects on the scenario cards; the slow art push is the featured card's feedback */
+/* Hallmark · dismissed 11 · the user asked for hover effects on the scenario panels; the slow art push and panel widening are the feedback */
 /* Hallmark · dismissed F7 · facts, roster and winner chips are compact status tokens on a game screen, not content boxes */
 
 :root {
-  /* Platform shell */
+  /* ── Colour: platform shell ── */
   --bg: #0b0a09;
   --bg-raise: #151311;
   --bg-sunk: #070606;
@@ -21,11 +21,23 @@
   --ok: #8fb07a;
   --focus: #f2c879;
 
-  /* Scenario accent — overridden by [data-scenario] themes */
+  /* Plates: the one surface for grouped controls. Solid enough to read over art without blur. */
+  --plate: rgb(11 10 9 / 0.78);
+  --plate-line: rgb(236 229 216 / 0.16);
+  --on-art-line: rgb(236 229 216 / 0.3);
+  --on-art-fill: rgb(11 10 9 / 0.45);
+
+  /* Art shading: text always sits on the dark end of these. */
+  --shade-up: linear-gradient(to top, var(--bg) 6%, rgb(11 10 9 / 0.72) 38%, transparent 70%);
+  --shade-start: linear-gradient(to left, rgb(11 10 9 / 0.85), transparent 58%);
+  --shade-up-tall: linear-gradient(to top, var(--bg) 30%, rgb(11 10 9 / 0.6) 60%, rgb(11 10 9 / 0.2));
+  --shade-panel: linear-gradient(to top, rgb(8 7 6 / 0.96) 8%, rgb(8 7 6 / 0.45) 50%, rgb(8 7 6 / 0.15));
+
+  /* Scenario accent: overridden by [data-scenario] themes */
   --accent: #e6c48a;
   --accent-ink: #0b0a09;
 
-  /* Type */
+  /* ── Type ── */
   --font-body: 'IBM Plex Sans Arabic', system-ui, sans-serif;
   --font-display: 'Big Shoulders Display', 'IBM Plex Sans Arabic', sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
@@ -36,11 +48,32 @@
   --step-2: 1.6rem;
   --step-3: clamp(2rem, 4vw, 2.8rem);
   --step-4: clamp(3rem, 8vw, 6.5rem);
+  /* Case titles: Latin titles set in the condensed display face, Arabic titles in the body face's bold. */
+  --title-lat: clamp(3.6rem, 9vw, 9.4rem);
+  --title-ar: clamp(2.8rem, 6.4vw, 6.5rem);
 
-  /* Space & shape */
-  --gutter: clamp(16px, 4vw, 48px);
+  /* ── Space ── */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 36px;
+  --space-7: 56px;
+  --gutter: clamp(20px, 3.6vw, 56px);
   --container: 1240px;
+
+  /* ── Controls: one family everywhere ── */
+  --control-sm: 40px;
+  --control-md: 48px;
+  --control-lg: 56px;
   --radius-1: 6px;
-  --radius-2: 14px;
+  --radius-2: 12px;
+  --radius-pill: 999px;
+
+  /* ── Motion ── */
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-1: 160ms;
+  --dur-2: 400ms;
+  --dur-3: 700ms;
 }
