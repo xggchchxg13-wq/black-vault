@@ -49,8 +49,10 @@ export function ScenarioCard({ scenario, featured = false }: { scenario: Scenari
       {art}
       <CaseFacts facts={facts} />
       <CaseTitle id={titleId} title={title} className="tile-title" />
-      <Link to={`/play/${scenario.id}`} className="tile-go" aria-label={`العب ${title}`}>
-        <ArrowIcon />
+      <Link to={`/play/${scenario.id}`} className="tile-link" aria-label={`العب ${title}`}>
+        <span className="tile-go" aria-hidden="true">
+          <ArrowIcon />
+        </span>
       </Link>
     </article>
   );
