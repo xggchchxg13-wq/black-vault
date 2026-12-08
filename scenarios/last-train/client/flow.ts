@@ -1,6 +1,8 @@
 // @ts-nocheck: the case flow, ported from the prototype (scenario-proposals/prototype/case.js) as plain JavaScript.
 // The server checks every answer: this file only shows the evidence for the stage reached and sends the team's input.
 import { sound } from './audio.ts';
+import { filmFrame } from './film.ts';
+import { roadMap } from './map.ts';
 
 const $ = (sel, root) => root.querySelector(sel);
 
@@ -45,7 +47,8 @@ export function createFlow(root, api, send, onClose) {
     busy = true;
     try {
       const res = await send(action);
-      if (res && !res.correct && out && alive) out.textContent = res.note || '';
+      // A wrong answer explains itself; a right one may still carry a note (a pinned contradiction).
+      if (res && out && alive && (!res.correct || res.note)) out.textContent = res.note || '';
     } finally { busy = false; }
   }
   const ev = () => view?.evidence ?? {};
@@ -54,7 +57,7 @@ export function createFlow(root, api, send, onClose) {
   function solved(next) {
     const rv = view.reveals[shown] ?? { title: '', text: '' };
     desk.hidden = true; api.pinEnabled = false; api.onPin = null; api.follow(null);
-    sound.play('sfx_solve', .4); if (STEPS[shown]?.title === 'التلغراف') setTimeout(() => alive && sound.seq(['telegram_mourad']), 1400);
+    sound.play('sfx_solve', .4);
     finaleOn = true; // hold further updates until the team moves on
     showModal(`<p class="step">المرحلة ${shown + 1} اتحلّت</p><h2>${rv.title}</h2><p>${rv.text}</p>`, 'كمّل التحقيق', () => {
       finaleOn = false; shown = next; panel.classList.remove('min'); render(); update(view);
@@ -66,7 +69,7 @@ export function createFlow(root, api, send, onClose) {
     if (!s) return;
     const prog = STEPS.map((_, i) => `<i class="${i < shown ? 'done' : i === shown ? 'now' : ''}"></i>`).join('');
     panel.innerHTML = `
-      <div class="case-top"><div><p class="step">المرحلة ${shown + 1} من ${STEPS.length}</p><h2>${s.title}</h2></div><button type="button" class="btn-small sheet-toggle" id="sheet-toggle" aria-expanded="${!panel.classList.contains('min')}">${panel.classList.contains('min') ? 'افتح' : 'صغّر'}</button></div>
+      <div class="case-top"><div><p class="step">${s.chapter} · المرحلة ${shown + 1} من ${STEPS.length}</p><h2>${s.title}</h2></div><button type="button" class="btn-small sheet-toggle" id="sheet-toggle" aria-expanded="${!panel.classList.contains('min')}">${panel.classList.contains('min') ? 'افتح' : 'صغّر'}</button></div>
       <div class="prog" aria-hidden="true">${prog}</div>
       <p class="brief">${s.brief}</p>
       <div class="area" id="area"></div>
@@ -89,15 +92,73 @@ export function createFlow(root, api, send, onClose) {
   const ro = new ResizeObserver(syncSheet); ro.observe(panel); phone.addEventListener('change', syncSheet);
 
   // ---------- the stages ----------
+  const toLatin = v => String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  // A typed answer with a button: Enter sends it too.
+  const answerRow = (id, label, ph = '') => `<label class="q" for="${id}">${label}</label><div class="answer"><input type="text" id="${id}" autocomplete="off" placeholder="${ph}" /><button type="button" class="btn-primary" id="${id}-ok">ثبّت</button></div><p class="fb" id="dfb"></p>`;
+  const wireAnswer = (d, id, make) => {
+    const go = () => submit(make($('#' + id, d).value), $('#dfb', d) || $('#fb', root));
+    $('#' + id + '-ok', d).onclick = go;
+    $('#' + id, d).onkeydown = e => { if (e.key === 'Enter') go(); };
+  };
+  // A key drawn from its four cut depths (1 shallow to 4 deep).
+  const keySvg = (cuts, wax = false) => {
+    const x0 = 70, step = 34, top = 30, h = 34;
+    let path = `M${x0} ${top}`;
+    cuts.forEach((c, i) => { const x = x0 + i * step; const y = top + h - 4 - c * 7; path += ` L${x + 6} ${top + h} L${x + 14} ${y} L${x + 22} ${y} L${x + 30} ${top + h}`; });
+    path += ` L${x0 + 4 * step + 14} ${top + h - 10} L${x0 + 4 * step + 14} ${top} Z`;
+    const fill = wax ? '#b8442f' : '#c89a52';
+    return `<svg viewBox="0 0 230 80" class="key-svg" aria-hidden="true">${wax ? '' : `<circle cx="34" cy="${top + h / 2}" r="26" fill="none" stroke="${fill}" stroke-width="9"/>`}<path d="${path}" fill="${fill}" stroke="#2a1f14" stroke-width="1.5"/></svg>`;
+  };
+
   const STEPS = [
-    // 1. Ghosts of the testimonies
+    // ===== Chapter 1: the locked cabin =====
     {
+      chapter: 'الكابينة المقفولة',
+      title: 'علبة الدوا',
+      brief: 'جنب السرير في كابينة ٤: علبة لانوكسين، دوا القلب بتاع فؤاد، وكوباية شاي فاضية. افتح الدليل، اقرا العلبة، وعدّ اللي فاضل فيها. <b>كام قرص ناقص من غير ما يتاخدوا كجرعة؟</b>',
+      desk: () => {
+        const b = ev().bottle ?? { label: [], left: 0 };
+        let seed = 11; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        const pills = Array.from({ length: b.left }, (_, i) => { const col = i % 6, row = Math.floor(i / 6); return `<ellipse cx="${30 + col * 42 + r() * 14}" cy="${34 + row * 46 + r() * 16}" rx="13" ry="9" transform="rotate(${Math.round(r() * 180)} ${30 + col * 42} ${34 + row * 46})" fill="#f3efe4" stroke="#b9ae96" stroke-width="2"/>`; }).join('');
+        return `<div class="cols">
+          <div class="paper"><h4>بطاقة العلبة</h4>${b.label.map(l => `<p style="margin:0">${l}</p>`).join('')}</div>
+          <div><div class="tray"><svg viewBox="0 0 270 140" aria-label="الأقراص اللي في العلبة">${pills}</svg></div>
+            <div class="paper" style="margin-top:12px"><h4>مذكرة النيابة</h4><p style="margin:0">الجثة اتلاقت الساعة ٥:١٠ صباح ١٢ مارس، قبل جرعة الصبح. في قعر كوباية الشاي بودرة بيضا.</p></div></div>
+        </div>${answerRow('pills', 'عدد الأقراص الناقصة', 'رقم')}`;
+      },
+      wire(d) { wireAnswer(d, 'pills', value => ({ type: 'pills', value })); },
+    },
+    {
+      chapter: 'الكابينة المقفولة',
+      title: 'بصمة الشمع',
+      brief: 'صبري بيقول إن الباب كان مقفول بالترباس من جوه. فني المعمل أخد بصمة شمع من كالون الباب من برّه. <b>أنهي مفتاح من التمانية اتلفّ في الكالون ده؟</b> اكتب رقمه.',
+      desk: () => {
+        const k = ev().keys ?? { impression: [], keys: [] };
+        return `<div class="cols">
+          <div class="paper"><h4>بصمة الشمع · كالون كابينة ٤ من برّه</h4>${keySvg(k.impression, true)}<p class="dim" style="margin:6px 0 0">آثار نحاس جديدة جوه الكالون. الشمع بيمسك صورة المفتاح زي المراية: من السن للراس.</p></div>
+        </div>
+        <div class="keys">${k.keys.map(x => `<div class="keycard"><b>مفتاح ${x.no}</b>${keySvg(x.cuts)}<span>${x.label}</span></div>`).join('')}</div>
+        ${answerRow('key', 'رقم المفتاح', 'رقم')}`;
+      },
+      wire(d) { wireAnswer(d, 'key', value => ({ type: 'key', value })); },
+    },
+
+    // ===== Chapter 2: the ghosts =====
+    {
+      chapter: 'الأشباح',
       title: 'أشباح الشهادات',
-      brief: 'كل شهادة بتظهر كأشباح ملوّنة: صاحبها قال إنه كان فين، وقال إنه شاف مين. اسحب الوقت لحد ما تلاقي <b>نفس الشخص في مكانين في نفس اللحظة</b>. دوس على الشبح وثبّت التناقض.',
+      brief: 'الشخصيات الشفافة الملوّنة في القطر هي <b>أشباح الشهادات</b>: كل شاهد ليه لون، وأشباحه بتوري هو قال إنه كان فين، وقال إنه شاف مين. فيه <b>٣ شهود كدابين</b>.',
       scene(area) {
         api.pinEnabled = true;
-        api.onPin = (gh, t) => { submit({ type: 'pin', subject: gh.subject, t }, $('#msg', root)); return ''; };
-        area.innerHTML = '<ul id="witnesses" style="list-style:none;margin:0;padding:0;display:grid;gap:8px"></ul>';
+        api.onPin = (gh, t) => { submit({ type: 'pin', subject: gh.subject, t: Math.round(t) }, $('#msg', root)); return ''; };
+        const n = '٠١٢٣'[(ev().pinned ?? []).length];
+        area.innerHTML = `<ol class="how">
+            <li>اسحب شريط الوقت اللي تحت، وخلّي عينك على القطر.</li>
+            <li>دوّر على لحظة يظهر فيها <b>نفس الشخص مرتين</b>: مثلاً نايم في كابينته حسب كلامه، وفي الممر حسب شاهد تاني.</li>
+            <li>دوس على الشبح اللي في الممر، وفي الكارت اللي هيطلع دوس <b>«ثبّت التناقض هنا»</b>.</li>
+          </ol>
+          <p class="pins" id="pins">التناقضات المتثبّتة: ${n} من ٣</p>
+          <p class="wlist-head">الشهادات (شيل العلامة علشان تخبّي أشباح شاهد لو الزحمة كتير):</p><ul id="witnesses"></ul>`;
         const list = $('#witnesses', root);
         for (const w of api.WITNESSES) {
           const li = document.createElement('li');
@@ -106,19 +167,17 @@ export function createFlow(root, api, send, onClose) {
         }
         list.onchange = e => { const id = e.target.dataset.w; if (!id) return; e.target.checked ? api.shown.add(id) : api.shown.delete(id); api.refreshGhostList(); };
       },
+      refresh() { const p = $('#pins', root); if (p) p.textContent = `التناقضات المتثبّتة: ${'٠١٢٣'[(ev().pinned ?? []).length]} من ٣`; },
     },
-
-    // 2. Fawkia's slow watch
     {
+      chapter: 'الأشباح',
       title: 'ساعة الحاجة فوقية',
-      brief: 'فوقية صحيت على صوت الفرملة وساعتها كانت ٣:٣١. بس ساعتها مش مظبوطة. اعرف الوقت الحقيقي وظبّطه على ساعتها.',
+      brief: 'فوقية اعترفت: «صحيت تاني على صوت مفتاح بيلفّ في باب كابينة ٤ من برّه. بصيت في ساعتي: <b>٣:٢٠</b>.» بس ساعتها مش مظبوطة. اعرف الوقت الحقيقي وظبّطه على ساعتها.',
       desk: () => `
         <div class="cols">
           <div class="paper"><h4>مذكرة أمين الشرطة، رصيف ٦ رمسيس</h4>
-            <p>"لحظة قيام القطر بصّيت في ساعة الراكبة عبد الصمد (كابينة ٦). كانت <b>8:49</b>. قالت إن الساعة قديمة وبتأخر، وهي ما بتظبطهاش."</p>
-            <p class="dim">ساعة الرصيف في اللحظة دي؟ اقفل الدليل واسحب الوقت لأول الليلة، وبص على الساعة المتعلّقة فوق رصيف رمسيس.</p></div>
-          <div class="paper"><h4>شهادة الحاجة فوقية</h4>
-            <p>"صحيت على صوت فرملة طويلة وخبطة. بصيت في ساعتي: <b>3:31</b>."</p></div>
+            <p>"لحظة قيام القطر بصّيت في ساعة الحاجة فوقية (كابينة ٦). كانت <b>8:49</b>. قالت إن الساعة قديمة وبتأخر، وهي ما بتظبطهاش."</p>
+            <p class="dim">والساعة كانت كام فعلاً لحظة قيام القطر؟ اقفل الدليل، واسحب الوقت لأول الليلة، وبص على الساعة الكبيرة اللي فوق على الشمال (بنظام الـ ٢٤ ساعة: 21:00 يعني ٩ بالليل).</p></div>
           <div class="watch-wrap">
             <svg viewBox="0 0 200 200" id="watch" aria-label="ساعة فوقية"></svg>
             <p class="q" id="watch-read" style="font-family:var(--font-mono);font-size:1.4rem;margin:0"></p>
@@ -127,12 +186,12 @@ export function createFlow(root, api, send, onClose) {
               <button type="button" class="btn-small" data-d="10">+10 د</button><button type="button" class="btn-small" data-d="-10">−10 د</button>
               <button type="button" class="btn-small" data-d="1">+1 د</button><button type="button" class="btn-small" data-d="-1">−1 د</button>
             </div>
-            <button type="button" class="btn-primary" id="watch-ok">دي الساعة الحقيقية للفرملة</button>
+            <button type="button" class="btn-primary" id="watch-ok">ده الوقت الحقيقي للمفتاح</button>
             <p class="fb" id="dfb"></p>
           </div>
         </div>`,
       wire(d) {
-        let mins = 3 * 60 + 31;
+        let mins = 3 * 60 + 20;
         const draw = () => {
           const h = (mins / 60) % 12, mm = mins % 60, a = x => x * Math.PI * 2;
           const hand = (ang, len, w, c) => `<line x1="100" y1="100" x2="${100 + Math.sin(ang) * len}" y2="${100 - Math.cos(ang) * len}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
@@ -146,206 +205,141 @@ export function createFlow(root, api, send, onClose) {
       },
     },
 
-    // 3. The window is a map
+    // ===== Chapter 3: the body =====
     {
+      chapter: 'الجثة',
+      title: 'الملف الطبي',
+      brief: 'سلوى عندها ملف فؤاد الطبي من ١٠ سنين. وطبيب الأقصر كتب وصف الجثة. قارن السطور. <b>علّم على التلات حاجات اللي مستحيل تبقى في نفس الراجل.</b>',
+      desk: () => {
+        const rows = ev().med ?? [];
+        return `<table class="med"><thead><tr><th></th><th>ملف فؤاد الشريف (د. سلوى)</th><th>وصف الجثة (كابينة ٤)</th><th>مش مطابق</th></tr></thead><tbody>
+          ${rows.map(r => `<tr><th scope="row">${r.field}</th><td>${r.file}</td><td>${r.body}</td><td><input type="checkbox" data-id="${r.id}" aria-label="${r.field} مش مطابق" /></td></tr>`).join('')}
+          </tbody></table>
+          <div class="row" style="margin-top:14px"><button type="button" class="btn-primary" id="med-ok">ثبّت</button></div><p class="fb" id="dfb"></p>`;
+      },
+      wire(d) {
+        $('#med-ok', d).onclick = () => submit({ type: 'med', ids: [...d.querySelectorAll('.med input:checked')].map(i => i.dataset.id) }, $('#dfb', d));
+      },
+    },
+    {
+      chapter: 'الجثة',
+      title: 'النيجاتيف',
+      brief: 'حسام صوّر فؤاد ومحاسبه في عربية الأكل. الفيلم لسه نيجاتيف على ترابيزة النور، ويمكن متحطوط مقلوب. <b>اقرا الرقم اللي في الوشم على دراع المحاسب.</b>',
+      desk: () => {
+        const f = ev().film ?? { frames: [], tattoo: '' };
+        const art = fr => filmFrame(fr.no, f.tattoo);
+        return `<div class="row"><button type="button" class="btn-small" id="pos">نوّر الترابيزة</button><button type="button" class="btn-small" id="flip">اقلب الفيلم</button></div>
+          <div class="lightbox"><div class="strip neg flip" id="strip">${f.frames.map(fr => `<figure class="frame"><span class="edge">KODAK 400 · ${fr.no}</span>${art(fr)}<span class="edge">${fr.no} ▸</span></figure>`).join('')}</div></div>
+          <div class="paper" style="margin-top:12px"><h4>نوتة حسام</h4>${f.frames.map(fr => `<p style="margin:0">${fr.no}. ${fr.caption}</p>`).join('')}</div>
+          ${answerRow('tattoo', 'الرقم اللي في الوشم', 'رقم')}`;
+      },
+      wire(d) {
+        $('#pos', d).onclick = () => $('#strip', d).classList.toggle('neg');
+        $('#flip', d).onclick = () => $('#strip', d).classList.toggle('flip');
+        wireAnswer(d, 'tattoo', value => ({ type: 'tattoo', value }));
+      },
+    },
+    {
+      chapter: 'الجثة',
+      title: 'سجلات التجنيد',
+      brief: 'الجثة عليها وشم مرساة على الساعد الشمال، والرقم اللي قريتوه في الصورة هو رقم الوحدة. النيابة جابت سجلات كل الرجالة اللي ليهم علاقة بالقضية. <b>مين صاحب الوشم؟</b> اكتب رقمه العسكري.',
+      desk: () => `<div class="records">${(ev().records ?? []).map(r => `<div class="paper record"><h4>${r.name}</h4><p style="margin:0">${r.branch} · الوحدة ${r.unit}</p><p style="margin:0">${r.cls}</p><p style="margin:0">علامات مميزة: ${r.mark}</p><p class="dim" style="margin:4px 0 0">الرقم العسكري: ${r.no}</p></div>`).join('')}</div>${answerRow('rec', 'الرقم العسكري', 'رقم')}`,
+      wire(d) { wireAnswer(d, 'rec', value => ({ type: 'record', value })); },
+    },
+
+    // ===== Chapter 4: the man who got off =====
+    {
+      chapter: 'الراجل اللي نزل',
       title: 'الشباك خريطة',
-      brief: 'القطر وقف ٣:٤٢ في مكان مفيهوش محطة. اسحب الوقت للحظة دي وبص برّه الشباك: كل كيلو على الخط له عمود أبيض عليه رقمه. <b>القطر وقف عند كيلو كام؟</b>',
+      brief: 'القطر وقف ٣:٤٢ في مكان مفيهوش محطة، وفؤاد نزل بمعطف رشدي. اسحب الوقت للحظة دي وبص برّه الشباك: كل كيلو على الخط له عمود أبيض عليه رقمه. <b>القطر وقف عند كيلو كام؟</b>',
       scene(area) {
         area.innerHTML = `<label class="q" for="km">رقم الكيلو</label><input type="text" id="km" inputmode="numeric" autocomplete="off" /><button type="button" class="btn-primary" id="km-ok">ثبّت المكان</button>`;
-        $('#km-ok', root).onclick = () => submit({ type: 'km', value: $('#km', root).value }, $('#fb', root));
+        const go = () => submit({ type: 'km', value: $('#km', root).value }, $('#fb', root));
+        $('#km-ok', root).onclick = go; $('#km', root).onkeydown = e => { if (e.key === 'Enter') go(); };
       },
     },
-
-    // 4. The conductor's punch
     {
-      title: 'خرامة الكمساري',
-      brief: 'الكمساري بيخرم كل تذكرة بشكل مختلف حسب اللي حصل. ارفع التذاكر للنور واعرف مين اتغيّر سريره، وكان في كابينة كام في الأول.',
+      chapter: 'الراجل اللي نزل',
+      title: 'شريط مورس',
+      brief: 'كاتب التلغراف في محطة أسيوط فاكر راكب بمعطف بني من عربة النوم بعت تلغراف الساعة ٢:١٠. الشريط لسه عنده. <b>فكّ الرسالة واكتبها.</b>',
       desk: () => {
-        const T = ev().tickets ?? [];
-        return `<div class="legend"><span>● ركب من رمسيس</span><span>▲ اتراجعت في الجيزة</span><span>✚ اتغيّر سريره بأمر الكمساري</span></div>
-          <div class="row" style="margin:12px 0"><button type="button" class="btn-small" id="light">ارفع للنور</button></div>
-          <div class="tickets" id="tk">${T.map(t => `<div class="ticket"><b>${t.name}</b><br/>عربة / كابينة / سرير<br/><span style="font-family:var(--font-mono)">${t.berth}</span><span class="holes" aria-label="خروم">${t.holes}</span></div>`).join('')}</div>
-          <div class="cols" style="margin-top:16px">
-            <div><p class="q" id="q-who">مين اتغيّر سريره؟</p><div class="choices" role="radiogroup" aria-labelledby="q-who">${['م. عادل منسي', 'مراد غنيم', 'د. سلوى حمدي', 'ليلى رزق', 'فوقية عبد الصمد'].map((n, i) => `<label><input type="radio" name="who" value="${i}" />${n}</label>`).join('')}</div></div>
-            <div><p class="q" id="q-comp">كان في كابينة كام في الأول؟</p><div class="choices" role="radiogroup" aria-labelledby="q-comp">${[2, 3, 4, 5, 6].map(n => `<label><input type="radio" name="comp" value="${n}" />كابينة ${n}</label>`).join('')}</div></div>
-          </div>
-          <button type="button" class="btn-primary" id="tk-ok" style="margin-top:14px">ثبّت</button><p class="fb" id="dfb"></p>`;
+        const MC = { A: '.-', B: '-...', C: '-.-.', D: '-..', E: '.', F: '..-.', G: '--.', H: '....', I: '..', J: '.---', K: '-.-', L: '.-..', M: '--', N: '-.', O: '---', P: '.--.', Q: '--.-', R: '.-.', S: '...', T: '-', U: '..-', V: '...-', W: '.--', X: '-..-', Y: '-.--', Z: '--..', 0: '-----', 1: '.----', 2: '..---', 3: '...--', 4: '....-', 5: '.....', 6: '-....', 7: '--...', 8: '---..', 9: '----.' };
+        const tape = (ev().morse ?? '').replace(/\./g, '•').replace(/-/g, '▬');
+        return `<div class="paper"><h4>هيئة التلغراف · مكتب محطة أسيوط · ١٢ مارس ٩٨ · ٢:١٠</h4><p style="margin:0">إلى: سيد عبد الباسط، قنا</p><div class="tape" dir="ltr">${tape}</div><p class="dim" style="margin:0">المسافة بين الحروف، و / بين الكلمات.</p></div>
+          <div class="morse" dir="ltr">${Object.entries(MC).sort(([a], [b]) => /\d/.test(a) - /\d/.test(b) || a.localeCompare(b)).map(([c, code]) => `<span><b>${c}</b> ${code.replace(/\./g, '•').replace(/-/g, '▬')}</span>`).join('')}</div>
+          ${answerRow('mc', 'الرسالة', 'KM...')}`;
+      },
+      wire(d) { wireAnswer(d, 'mc', value => ({ type: 'morse', value })); },
+    },
+    {
+      chapter: 'الراجل اللي نزل',
+      title: 'الخريطة والمراكب',
+      brief: 'فؤاد ركب العربية عند كيلو ٤٦٨ ورايح على «أول مركب». معاه باسبور مالوش منع سفر. <b>أنهي ميناء، وأنهي مركب؟</b>',
+      desk: () => {
+        const r = ev().roads ?? { roads: [], ferries: [], leave: '', speed: 0, start: '' };
+        return `<div class="stack">
+          <div class="paper"><h4>خريطة الطرق</h4>${roadMap(r.roads, r.start)}
+            <p style="margin:0">العربية قامت من ${r.start} الساعة <b>${r.leave}</b>. سرعتها بالليل حوالي <b>${r.speed} كم/س</b>.</p></div>
+          <div class="paper"><h4>مواعيد العبّارات · ١٢ مارس ١٩٩٨</h4><table class="ferries"><tbody>${r.ferries.map(f => `<tr><td>${f.from}</td><td>← ${f.to}</td><td dir="ltr">${f.at}</td></tr>`).join('')}</tbody></table></div>
+        </div>
+        <p class="q" style="margin-top:14px">الميناء</p><div class="choices row">${[['hurghada', 'الغردقة'], ['safaga', 'سفاجا'], ['qusseir', 'القصير'], ['marsa', 'مرسى علم']].map(([v, n]) => `<label><input type="radio" name="port" value="${v}" />${n}</label>`).join('')}</div>
+        ${answerRow('ft', 'ميعاد المركب', 'مثلاً 9:15')}`;
       },
       wire(d) {
-        $('#light', d).onclick = () => $('#tk', d).classList.toggle('lit');
-        $('#tk-ok', d).onclick = () => {
-          const who = $('input[name=who]:checked', d)?.value, comp = $('input[name=comp]:checked', d)?.value;
-          if (who == null || comp == null) { $('#dfb', d).textContent = 'اختار الاتنين الأول.'; return; }
-          submit({ type: 'tickets', who: +who, comp: +comp }, $('#dfb', d));
-        };
+        wireAnswer(d, 'ft', time => ({ type: 'ferry', port: $('input[name=port]:checked', d)?.value ?? '', time: toLatin(time) }));
       },
     },
 
-    // 5. The stethoscope on the wall
+    // ===== Chapter 5: the notebook and the call =====
     {
-      title: 'السمّاعة على الحيطة',
-      brief: 'دكتورة سلوى نسيت سمّاعتها في كابينة ٣. حطّها على حيطة الكابينة واسمع: في وقت معيّن من الليل، اتقال كلام مهم ورا الباب. <b>اسحب الوقت</b> و<b>حرّك السماعة</b> لحد ما الكلام يوضح.',
-      scene(area) {
-        const phrase = ev().phrase ?? '';
-        area.innerHTML = `<div class="stetho">
-          <label class="q" for="pos">مكان السماعة على الحيطة</label>
-          <input type="range" id="pos" min="0" max="100" value="20" style="direction:ltr;accent-color:var(--brass)" />
-          <div class="meter" aria-hidden="true"><i id="clar"></i></div>
-          <div class="muffled" id="muf" aria-live="polite"></div>
-          <p class="q" id="q-give">عادل سلّم إيه، ولمين؟</p>
-          <div class="choices" role="radiogroup" aria-labelledby="q-give">${['الشنطة البنية لصبري', 'الملف الأزرق لسلوى', 'فلوس لمراد', 'مفتاح لليلى'].map((n, i) => `<label><input type="radio" name="give" value="${i}" />${n}</label>`).join('')}</div>
-          <button type="button" class="btn-primary" id="st-ok">ثبّت</button></div>`;
-        const chars = 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
-        let wall = null, gone = false; sound.wall().then(w => { if (gone || !alive) w.stop(); else wall = w; });
-        frame(() => {
-          const muf = $('#muf', root);
-          if (!muf) { gone = true; wall && wall.stop(); return false; }
-          const t = api.T, pos = +$('#pos', root).value;
-          const timeOk = t >= m(23, 45) && t < m(23, 56) ? 1 : (t >= m(23, 40) && t < m(0, 0) ? .35 : 0);
-          const clar = Math.max(0, 1 - Math.abs(pos - 18) / 40) * timeOk;
-          $('#clar', root).style.transform = `scaleX(${clar.toFixed(3)})`;
-          wall && wall.set(clar, timeOk ? 1 : .15);
-          let seed = Math.floor(performance.now() / 180);
-          const r = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-          muf.textContent = clar < .05 ? '...صوت عجل القطر بس...' : [...phrase].map(c => c === ' ' ? ' ' : (r() < clar * clar * 1.15 ? c : (r() < .5 ? '·' : chars[Math.floor(r() * chars.length)]))).join('');
-        });
-        $('#st-ok', root).onclick = () => {
-          const v = $('input[name=give]:checked', root)?.value;
-          if (v == null) { $('#fb', root).textContent = 'اختار إجابة الأول.'; return; }
-          submit({ type: 'give', choice: +v }, $('#fb', root));
-        };
-      },
-    },
-
-    // 6. The letter to Mona
-    {
-      title: 'جواب لمنى',
-      brief: 'كاتب البوسطة في المنيا سلّم جواب عادل كان باعته لبنته منى الساعة ١٢:٢٤. الجواب شكله عادي. <b>اطويه</b> وشوف عادل كان عايز يقول لها إيه.',
+      chapter: 'الدفتر',
+      title: 'الكلمات المتقاطعة',
+      brief: 'رشدي كان شايل دفتر أسود فيه حسابات الشركة الحقيقية، وفؤاد قلب شنطته ومالقاهوش. في جرنال رشدي، الكلمات المتقاطعة متحلولة بإيده الشمال، وفيه حروف متعلّم عليها. <b>رشدي خبّى الدفتر فين؟</b>',
       desk: () => {
-        const L = ev().letter ?? [];
-        return `<div class="cols"><div class="paper letter" id="letter"><p class="dim" style="margin:0 0 6px">بنتي الغالية،</p>${L.map(l => `<div class="ln"><span class="first">${l[0]}</span><span class="rest">${l.slice(1)}</span></div>`).join('')}<p class="dim" style="margin:6px 0 0">أبوكي، عادل</p></div>
-          <div><label class="q" for="fold">اطوي الجواب</label><input type="range" id="fold" min="0" max="100" value="0" style="width:100%;direction:ltr;accent-color:var(--brass)" />
-          <label class="q" for="msg-in" style="display:block;margin-top:14px">عادل كان عايز يقول لها إيه؟</label><input type="text" id="msg-in" autocomplete="off" />
-          <button type="button" class="btn-primary" id="lt-ok" style="margin-top:10px">ثبّت</button><p class="fb" id="dfb"></p></div></div>`;
+        const C = ev().crossword ?? [];
+        return `<div class="paper xword"><h4>الأهرام · ١١ مارس ١٩٩٨ · الكلمات المتقاطعة</h4>
+          ${C.map((c, i) => `<div class="xrow"><span class="xclue">${i + 1}. ${c.clue} (${c.len})</span><span class="xcells">${Array.from({ length: c.len }, (_, j) => `<input maxlength="1" class="${j + 1 === c.mark ? 'circ' : ''}" aria-label="كلمة ${i + 1} حرف ${j + 1}" />`).join('')}</span></div>`).join('')}
+          </div>${answerRow('xw', 'الدفتر فين؟')}`;
       },
       wire(d) {
-        $('#fold', d).oninput = e => { const f = e.target.value / 100; d.querySelectorAll('.rest').forEach(r => { r.style.transform = `scaleX(${1 - f})`; r.style.opacity = 1 - f; }); };
-        $('#lt-ok', d).onclick = () => submit({ type: 'letter', value: $('#msg-in', d).value }, $('#dfb', d));
+        // Typing a letter moves to the next box of the same word.
+        d.querySelectorAll('.xcells input').forEach(inp => inp.oninput = () => { if (inp.value && inp.nextElementSibling) inp.nextElementSibling.focus(); });
+        wireAnswer(d, 'xw', value => ({ type: 'crossword', value }));
       },
     },
-
-    // 7. The telegram
     {
-      title: 'التلغراف',
-      brief: 'مراد بيقول إن التلغراف ده بعته لشركته من مكتب المنيا الساعة ١١:١٠، عن شغل عادي ومالوش دعوة بعادل. افحص الإيصال، و<b>اسحب الوقت لـ ١١:١٠</b> وشوف القطر كان فين.',
-      desk: () => {
-        const r = ev().receipt ?? { stampOver: '', stampUnder: '', serialOver: '', serialUnder: '' };
-        return `
-        <div class="cols">
-          <div class="paper receipt" id="rc"><h4>هيئة التلغراف المصرية · إيصال</h4>
-            <p>ختم المكتب: <b class="serial stamp"><span class="over">${r.stampOver}</span><span class="under">${r.stampUnder}</span></b> · 11 مارس 98</p>
-            <p>رقم الإيصال: <span class="serial"><span class="under">${r.serialUnder}</span><span class="over">${r.serialOver}</span></span></p>
-            <p>إلى: شركة دلتا ميكس، القاهرة</p>
-            <p class="dim">أكواد المكاتب: BS بني سويف · MY المنيا · AS أسيوط · SO سوهاج</p></div>
-          <div><div class="row"><button type="button" class="btn-small" id="lens">حط العدسة على الإيصال</button></div>
-            <p class="q" id="q-tg" style="margin-top:14px">التلغراف اتبعت منين فعلاً؟</p>
-            <div class="choices" role="radiogroup" aria-labelledby="q-tg">${['الجيزة', 'بني سويف', 'المنيا', 'أسيوط'].map((n, i) => `<label><input type="radio" name="tg" value="${i}" />${n}</label>`).join('')}</div>
-            <button type="button" class="btn-primary" id="tg-ok" style="margin-top:10px">ثبّت</button><p class="fb" id="dfb"></p></div>
-        </div>`;
-      },
+      chapter: 'المكالمة',
+      title: 'المكالمة',
+      brief: 'الساعة ٧:١٥. عندك خط مباشر لشرطة الميناء. قولهم يوقفوا مين، وفين، وعلى أنهي مركب. <b>اتأكد من الاسم: الشرطة بتدوّر بالاسم اللي في الباسبور.</b>',
+      desk: () => `<div class="phone paper">
+          <h4>☎ شرطة الموانئ · البحر الأحمر</h4>
+          <label class="q" for="cn">اسم الراكب زي ما هو في الباسبور</label><input type="text" id="cn" autocomplete="off" />
+          <p class="q" style="margin-top:12px">الميناء</p><div class="choices row">${[['hurghada', 'الغردقة'], ['safaga', 'سفاجا'], ['qusseir', 'القصير'], ['marsa', 'مرسى علم']].map(([v, n]) => `<label><input type="radio" name="cport" value="${v}" />${n}</label>`).join('')}</div>
+          <label class="q" for="ct" style="margin-top:12px;display:block">ميعاد المركب</label><input type="text" id="ct" autocomplete="off" />
+          <button type="button" class="btn-primary" id="call-ok" style="margin-top:14px">اتصل</button><p class="fb" id="dfb"></p>
+        </div>`,
       wire(d) {
-        $('#lens', d).onclick = () => $('#rc', d).classList.toggle('lens');
-        $('#tg-ok', d).onclick = () => {
-          const v = $('input[name=tg]:checked', d)?.value;
-          if (v == null) { $('#dfb', d).textContent = 'اختار إجابة الأول.'; return; }
-          submit({ type: 'telegram', choice: +v }, $('#dfb', d));
-        };
-      },
-    },
-
-    // 8. The evidence board
-    {
-      title: 'لوحة الأدلة',
-      brief: 'ست ورقات على اللوحة. وصّل بين أي ورقتين فيهم نفس الشخص أو نفس الحادثة أو نفس الشركة. <b>اربط الورق اللي ليه علاقة ببعض في شبكة واحدة بـ ٤ خيوط</b>. ورقة منهم مالهاش علاقة بحاجة.',
-      desk: () => {
-        const C = [
-          ['أ', 'نعي في الأهرام، ١١ مايو ٩٦', 'هاني صبري نور، ٢٤ سنة، مات في انهيار كوبري الزهراء. والده صبري نور كمساري على خط الصعيد.'],
-          ['ب', 'كارنيه السكة الحديد', 'صبري نور، كمساري أول، القاهرة – أسوان.'],
-          ['ج', 'كشف طوارئ مستشفى الزهراء', 'المريض ١٤: هاني نور. الطبيبة المسؤولة: د. س. حمدي. الوفاة ٥:٥٢م.'],
-          ['د', 'شهادة في التحقيق، ٩٦', '"أنا مضيت على كوبري الزهراء على أساس سجل المقاول." – م. عادل منسي'],
-          ['هـ', 'كارت شخصي', 'مراد غنيم، منسّق مواقع، شركة دلتا ميكس. المقاول المسؤول: كوبري الزهراء.'],
-          ['و', 'كارنيه طالبة', 'ليلى رزق، كلية الهندسة، جامعة أسوان.'],
-        ];
-        return `<div class="board" id="board"><svg id="strings" aria-hidden="true"></svg>${C.map(([id, h, t]) => `<button type="button" class="bcard" data-id="${id}"><b>${id} · ${h}</b>${t}</button>`).join('')}</div>
-          <div class="row" style="margin-top:14px"><button type="button" class="btn-primary" id="bd-ok">ثبّت اللوحة</button><button type="button" class="btn-small" id="bd-clear">شيل كل الخيوط</button></div><p class="fb" id="dfb"></p>`;
-      },
-      wire(d) {
-        const edges = new Set(); let pick = null;
-        const key2 = (a, b) => [a, b].sort().join('|');
-        const draw = () => {
-          if (!$('#board', d)) return;
-          const box = $('#board', d).getBoundingClientRect(), svg = $('#strings', d);
-          svg.innerHTML = [...edges].map(e => {
-            const [a, b] = e.split('|').map(id => d.querySelector(`.bcard[data-id="${id}"]`).getBoundingClientRect());
-            return `<line x1="${a.left + a.width / 2 - box.left}" y1="${a.top + a.height / 2 - box.top}" x2="${b.left + b.width / 2 - box.left}" y2="${b.top + b.height / 2 - box.top}" stroke="#d6453a" stroke-width="3" stroke-linecap="round"/>`;
-          }).join('');
-        };
-        d.querySelectorAll('.bcard').forEach(c => c.onclick = () => {
-          const id = c.dataset.id;
-          if (!pick) { pick = id; c.classList.add('pick'); return; }
-          d.querySelector('.bcard.pick')?.classList.remove('pick');
-          if (pick !== id) { const k = key2(pick, id); edges.has(k) ? edges.delete(k) : edges.add(k); }
-          pick = null; draw();
-        });
-        new ResizeObserver(draw).observe($('#board', d));
-        $('#bd-clear', d).onclick = () => { edges.clear(); draw(); };
-        $('#bd-ok', d).onclick = () => submit({ type: 'board', edges: [...edges].map(e => e.split('|')) }, $('#dfb', d));
-      },
-    },
-
-    // 9. The reconstruction (final)
-    {
-      title: 'إعادة تمثيل الليلة',
-      brief: 'دلوقتي عندك كل الخيوط. جاوب على الأسئلة الخمسة، ولو روايتك صح الليلة هتتعاد قدامك زي ما حصلت بالظبط.',
-      desk: () => {
-        const Q = [
-          ['إيه اللي حصل لعادل منسي؟', ['اتخطف', 'اتأذى', 'نزل من القطر بإرادته', 'ماركبش القطر أصلاً']],
-          ['إمتى وفين؟', ['١١:١٠ في بني سويف', '١٢:٢١ في المنيا', '٣:٤٢ عند إشارة كيلو ٤٦٨', '٤:٠٥ في سوهاج']],
-          ['مين من اللي في القطر كان عارف إن القطر هيقف، واستنى عادل عند الباب؟', ['مراد غنيم', 'صبري نور الكمساري', 'ليلى رزق', 'د. سلوى حمدي']],
-          ['مين شايل الملف الأزرق لأسوان؟', ['ليلى رزق', 'د. سلوى حمدي', 'الحاجة فوقية', 'مراد غنيم']],
-          ['مراد كان في القطر ليه؟', ['علشان يسرق عادل', 'علشان يساعده', 'علشان يبلّغ عنه شركة دلتا ميكس', 'صدفة']],
-        ];
-        return `<div style="display:grid;gap:16px">${Q.map(([q, opts], i) => `<div><p class="q" id="q-f${i}">${i + 1}. ${q}</p><div class="choices" role="radiogroup" aria-labelledby="q-f${i}">${opts.map((o, j) => `<label><input type="radio" name="f${i}" value="${j}" />${o}</label>`).join('')}</div></div>`).join('')}</div>
-          <button type="button" class="btn-primary" id="fn-ok" style="margin-top:16px">قدّم الرواية</button><p class="fb" id="dfb"></p>`;
-      },
-      wire(d) {
-        $('#fn-ok', d).onclick = () => {
-          const got = [0, 1, 2, 3, 4].map(i => $(`input[name=f${i}]:checked`, d)?.value);
-          if (got.includes(undefined)) { $('#dfb', d).textContent = 'جاوب على الأسئلة الخمسة.'; return; }
-          submit({ type: 'story', answers: got.map(Number) }, $('#dfb', d));
-        };
+        $('#call-ok', d).onclick = () => submit({ type: 'call', name: $('#cn', d).value, port: $('input[name=cport]:checked', d)?.value ?? '', time: toLatin($('#ct', d).value) }, $('#dfb', d));
       },
     },
   ];
 
   // ---------- finale: the night replayed as it really happened ----------
   const CAPTIONS = [
-    [m(23, 38), 'إعادة تمثيل الليلة، زي ما حصلت فعلاً.'],
-    [m(23, 40), '١١:٤٠ · مراد بينام بعد كوباية شاي ينسون من الدكتورة «علشان أعصابه».'],
-    [m(23, 45), '١١:٤٥ · في الممر، عادل بيسلّم سلوى الملف الأزرق.'],
-    [m(0, 18), '١٢:٢٠ · في محطة المنيا، عادل بيسيب جواب لبنته في عربة البوسطة.'],
-    [m(0, 35), 'الكل نايم. ومراد أكتر واحد.'],
-    [m(3, 14), '٣:١٤ · صبري صاحي قبل الميعاد. الاتفاق اتعمل في القاهرة قبلها بيومين، على تليفون ابن عمه رجب اللي شغال في كشك الإشارة.'],
-    [m(3, 34), '٣:٣٤ · عادل بيلبس المعطف الرمادي وياخد الشنطة الصغيرة.'],
-    [m(3, 40), '٣:٤٢ · القطر بيقف. سلوى بتراقب الممر. صبري بيفتح الباب الورّاني. ليلى بتبص من ورا الستارة.'],
-    [m(3, 44), 'عادل نزل. رجب مستنيه بعربية، وهيوصّله بيت أخته في سوهاج.'],
+    [m(21, 28), 'إعادة تمثيل الليلة، زي ما حصلت فعلاً.'],
+    [m(21, 30), '٩:٣٠ · فؤاد بيدّي صبري ظرف فيه ألفين جنيه عند الباب الورّاني.'],
+    [m(23, 8), '١١:١٠ · رشدي بيخبّي الدفتر الأسود جوه جلدة كتاب بنته.'],
+    [m(0, 38), '١٢:٤٠ · فؤاد بيعزم رشدي على شاي في كابينته: «نتكلم زي الرجالة».'],
+    [m(1, 4), '١:٠٥ · سلوى بتخبط بالدوا. فؤاد بيفتح فتحة صغيرة: «أخدته يا دكتورة».'],
+    [m(2, 8), '٢:١٠ · محطة أسيوط. فؤاد بيبعت التلغراف، ورشدي بيموت في الكابينة.'],
+    [m(2, 38), '٢:٤٠ · فؤاد بياخد معطف رشدي وشنطته من كابينة ٢. فوقية شايفاه من بعيد.'],
+    [m(2, 58), '٣:٠٠ · البيجامة، والدبلة، والمحفظة، والنضارة. رشدي بقى فؤاد.'],
+    [m(3, 29), '٣:٣١ · صبري بيقفل الكابينة من برّه بمفتاح الخدمة.'],
+    [m(3, 40), '٣:٤٢ · فرملة الطوارئ عند كيلو ٤٦٨. فؤاد نازل بمعطف رشدي... وليلى شايفاه.'],
+    [m(3, 44), 'عربية من قنا مستنياه. قدّامه أربع ساعات لحد البحر.'],
   ];
   // Each beat: the clock runs to its time while its voice line plays; the next beat waits for both.
-  const BEATS = [
-    [m(23, 38), ['finale_01']], [m(23, 40), ['finale_02']], [m(23, 45), ['finale_03']], [m(0, 18), ['finale_04']],
-    [m(0, 35), ['finale_05']], [m(3, 14), ['finale_06', 'finale_07']], [m(3, 34), ['finale_08']],
-    [m(3, 40), ['finale_09']], [m(3, 44), ['finale_10']], [m(3, 50), []],
-  ];
+  const BEATS = CAPTIONS.map(([t], i) => [t, [`v2_finale_${String(i + 1).padStart(2, '0')}`]]).concat([[m(3, 50), []]]);
   function finale(late) {
     finaleOn = true;
     modal.hidden = true; desk.hidden = true; api.pinEnabled = false; api.onPin = null;
@@ -356,7 +350,7 @@ export function createFlow(root, api, send, onClose) {
       let text = ''; for (const [t, c] of CAPTIONS) if (api.T >= t) text = c;
       caption.innerHTML = `<span>${text}</span>`;
     });
-    sound.preload(BEATS.flatMap(b => b[1]).concat(['ending_01', 'ending_02']));
+    sound.preload(BEATS.flatMap(b => b[1]).concat(['v2_ending_solved', 'v2_ending_late']));
     const beat = i => {
       if (!alive) return;
       const [t0, lines] = BEATS[i];
@@ -369,11 +363,15 @@ export function createFlow(root, api, send, onClose) {
     };
     const end = () => {
       caption.hidden = true;
-      sound.seq(['ending_01', 'ending_02']);
+      sound.seq([late ? 'v2_ending_late' : 'v2_ending_solved']);
       mark('finale');
-      showModal(`<p class="step">${late ? 'فريق تاني قفل القضية قبلكم' : 'القضية اتقفلت'}</p><h2>مفيش خاطف</h2>
-        <p>فيه مهندس مضى على ورقة وهو مصدّق، وأب فقد ابنه، ودكتورة كانت جنبه ساعة ما مات. التلاتة اتفقوا على حاجة واحدة: يوصّلوا الورق الأصلي لقاضية صادقة في أسوان. صبري شاف كارت دلتا ميكس في محفظة مراد وهو بيخرم تذكرته، فنقله بعيد عن عادل. ومراد، الراجل اللي شكله مريب، هو الوحيد اللي ماعملش حاجة غير إنه بلّغ.</p>
-        <p>القاضية سميرة إدريس هتستلم الملف الساعة ١٠:٣٠ الصبح من إيد الدكتورة سلوى. وعادل هيتّصل ببنته بالليل.</p>`, 'شوف النتيجة', () => onClose());
+      const body = late
+        ? `<p>المركب قامت من سفاجا الساعة ٧:٣٠، وفؤاد الشريف عليها باسم راجل ميت. نزل ضبا قبل ما حد يفهم.</p>
+           <p>بس الدفتر الأسود كان في جلدة كتاب ليلى طول الوقت. الساعة ١٠:٣٠ وقفت قدّام محكمة جنايات أسوان وشهدت مكان أبوها. وعرفت إن أبوها مات شاهد، مش قاتل.</p>`
+        : `<p>الساعة ٧:٢٥، عند سلم مركب ضبا، الظابط قرا الاسم في الباسبور: رشدي عزمي عبد الله. ورفع عينه، فشاف وش فؤاد الشريف.</p>
+           <p>الساعة ١٠:٣٠، ليلى وقفت قدّام محكمة جنايات أسوان، ومعاها دفتر أبوها الأسود، وشهدت مكانه. أبوها ماكانش قاتل. كان آخر شاهد.</p>`;
+      showModal(`<p class="step">${late ? 'فريق تاني قفل القضية قبلكم' : 'القضية اتقفلت'}</p><h2>الراجل اللي نزل باسم غيره</h2>${body}
+        <p class="dim">صبري اتقبض عليه وهو في الأقصر. وسلوى طلبت تشهد هي كمان.</p>`, 'شوف النتيجة', () => onClose());
     };
     beat(0);
   }
@@ -403,7 +401,7 @@ export function createFlow(root, api, send, onClose) {
     if (v.step > shown) {
       if (v.step === shown + 1) solved(v.step);
       else { shown = v.step; render(); }
-    }
+    } else if (v.step === shown) STEPS[shown]?.refresh?.();
   }
 
   // ---------- intro ----------
@@ -412,16 +410,16 @@ export function createFlow(root, api, send, onClose) {
     started = true;
     shown = view?.step ?? 0;
     if (!view?.ending) render();
-    sound.unlock(); sound.loop('sfx_train_loop', .06).catch(() => {});
-    if (first) { if (api.T < 5) sound.bed('sfx_station', .08); sound.seq(['intro_01', 'intro_02']); }
+    sound.unlock();
+    if (first) { if (api.T < 5) sound.bed('sfx_station', .08); sound.seq(['v2_intro_01', 'v2_intro_02']); }
     update(view);
   }
   const intro = () => {
     if (view?.ending) { started = true; shown = view.step; startEnding(); return; }
     if (!seen('intro')) {
-      showModal(`<p class="step">قضية · القطار الأخير</p><h2>كابينة ٤ فاضية</h2>
-        <p>«يا حضرات الظباط، مهندس وزارة الإسكان عادل منسي اختفى من القطر في نص الليل. السرير مترتب، والشنطة الكبيرة موجودة، ومحدش شاف حاجة.</p>
-        <p>عندكم شهادات الركاب، وتذاكرهم، والليلة كلها على شريط الوقت تحت. كل واحد في القطر ده بيقول الحقيقة... بس مش كلها.»</p>
+      showModal(`<p class="step">قضية · القطار الأخير</p><h2>الراجل اللي نزل باسم غيره</h2>
+        <p>«يا حضرات الظباط، الساعة ٥:١٠ الصبح الكمساري لقى رجل الأعمال فؤاد الشريف ميت في كابينة ٤، والباب مقفول. ومحاسبه رشدي عزمي نزل من القطر الساعة ٣:٤٢ في وقفة في نص الغيط، ومحدش شافه من ساعتها.</p>
+        <p>الكل متأكد إن رشدي سمّم مديره وهرب. عندكم أدلة الكابينة، وشهادات الركاب، والليلة كلها على شريط الوقت تحت. اتأكدوا بنفسكم.»</p>
         <p class="dim">اسحبوا شريط الوقت علشان تتنقّلوا في الليلة، ودوسوا على أي شبح علشان تقرّبوا عليه. لو اتزنقتوا، المضيف هيبعتلكم تلميح على البيجر.</p>`, 'ابدأ التحقيق', () => { mark('intro'); begin(true); });
     } else {
       showModal(`<p class="step">قضية · القطار الأخير</p><h2>رجعتوا للتحقيق</h2><p>وصلتوا للمرحلة ${(view?.step ?? 0) + 1} من ${STEPS.length}.</p>`, 'كمّل التحقيق', () => begin(false));

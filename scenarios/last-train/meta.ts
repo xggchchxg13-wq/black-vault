@@ -1,13 +1,13 @@
 import type { ScenarioMeta } from '@bv/engine';
 
-/** Public metadata. Safe for every client. Story: STORIES/TRAIN-full-story.md */
+/** Public metadata. Safe for every client. Story: design/last-train/story.md */
 export const meta: ScenarioMeta = {
   id: 'last-train',
   status: 'available',
   title: 'القطار الأخير',
-  tagline: 'قطر النوم، ليلة ١١ مارس ١٩٩٨. مهندس اختفى من كابينته في نص الليل.',
+  tagline: 'قطر النوم، ليلة ١١ مارس ١٩٩٨. رجل أعمال مات في كابينته، ومحاسبه نزل من القطر في نص الغيط.',
   facts: ['تحقيق وغموض', 'من 2 لـ 6 فرق', 'جهاز واحد لكل فريق'],
-  chapterCount: 9,
+  chapterCount: 12,
   teams: { min: 2, max: 6 },
   teamSlots: [
     { name: 'فرقة ألف', color: '#d2a862' },
