@@ -112,6 +112,48 @@
 .lt .modal-box{width:min(600px,92vw);max-height:86vh;overflow:auto;background:var(--bg-raise);border:1px solid var(--brass);border-radius:16px;padding:26px 28px}
 .lt .modal-box h2{text-wrap:balance;font-family:var(--font-display);font-size:clamp(1.8rem,3.4vw,2.7rem);margin:6px 0 12px;line-height:1.05}
 .lt .modal-box p{color:var(--ink-dim);line-height:1.8;margin:0 0 14px}
+/* v2 evidence widgets */
+.lt .answer{display:flex;gap:8px;align-items:center}
+.lt .answer input{flex:1;min-width:0}
+.lt .desk > .q{display:block;margin-top:16px}
+.lt .tray{background:var(--well);border:1px solid var(--line);border-radius:12px;padding:8px}
+.lt .tray svg{display:block;width:100%;height:auto}
+.lt .keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:16px}
+.lt .keycard{display:grid;gap:4px;background:var(--well);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:.9rem;color:var(--ink-dim)}
+.lt .keycard b{color:var(--ink)}
+.lt .key-svg{width:100%;height:auto;direction:ltr}
+.lt .paper .key-svg{display:block;max-width:300px;margin:6px auto}
+.lt .pins{margin:0;color:var(--brass);font-weight:600}
+.lt .how{margin:0;padding-inline-start:20px;color:var(--ink-dim);font-size:.9rem;line-height:1.65;display:grid;gap:4px}
+.lt .wlist-head{margin:4px 0 0;color:var(--ink-faint);font-size:.85rem}
+.lt .med{width:100%;border-collapse:collapse;background:var(--paper);color:var(--paper-ink);font-family:var(--font-paper);font-size:.92rem;line-height:1.5}
+.lt .med th,.lt .med td{border-bottom:1px solid var(--ink-faded);padding:8px 10px;text-align:start;vertical-align:top}
+.lt .med thead th{font-size:.85rem;color:var(--paper-dim)}
+.lt .med input{width:20px;height:20px;accent-color:var(--signal)}
+.lt .lightbox{margin-top:12px;background:var(--paper);border-radius:12px;padding:14px;overflow-x:auto}
+.lt .strip{display:flex;gap:6px;width:max-content;background:var(--bg-sunk);padding:8px 10px;border-radius:4px;transition:transform .3s var(--ease),filter .3s var(--ease)}
+.lt .strip.flip{transform:scaleX(-1)}
+.lt .strip.neg{filter:invert(1)}
+.lt .frame{margin:0;display:grid;gap:4px;direction:ltr}
+.lt .frame svg{width:200px;height:138px;display:block}
+.lt .frame .edge{font-family:var(--font-mono);font-size:.7rem;color:var(--brass-lit);letter-spacing:.08em}
+.lt .records{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.lt .record h4{font-size:1.05rem}
+.lt .tape{font-family:var(--font-mono);font-size:1.35rem;letter-spacing:.12em;line-height:2;background:var(--paper-ink);color:var(--paper);border-radius:4px;padding:8px 12px;margin:10px 0;word-spacing:.6em;overflow-wrap:anywhere}
+.lt .morse{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:4px 12px;margin-top:12px;font-family:var(--font-mono);font-size:.9rem;color:var(--ink-dim)}
+.lt .morse b{color:var(--ink);display:inline-block;min-width:1.4em}
+.lt .stack{display:grid;gap:16px}
+.lt .map{display:block;width:100%;max-width:640px;height:auto;margin:0 auto}
+.lt .ferries{width:100%;border-collapse:collapse}
+.lt .ferries td{border-bottom:1px solid var(--ink-faded);padding:6px 4px}
+.lt .xword{display:grid;gap:8px}
+.lt .xrow{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;align-items:center}
+.lt .xcells{display:flex;gap:3px}
+.lt .xcells input{width:34px;height:36px;padding:0;text-align:center;font:inherit;font-size:1.1rem;color:var(--paper-ink);background:var(--paper);border:1px solid var(--paper-dim);border-radius:3px}
+.lt .xcells input.circ{border:2px solid var(--ink-red);border-radius:50%}
+.lt .phone{max-width:460px}
+.lt .phone input[type=text]{color:var(--paper-ink);background:var(--paper);border-color:var(--paper-dim)}
+.lt .phone .choices label{border-color:var(--ink-faded)}
 /* Panel collapse (tablet and phone). */
 .lt .case-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .lt .sheet-toggle{display:none;padding:6px 14px;font-size:.85rem;min-height:36px}
@@ -166,14 +208,14 @@
 .lt .case .solo-only { display: none; }
 [data-scenario='last-train'] .pause-veil { position: fixed; z-index: 7; }
 [data-scenario='last-train'] .play { padding-bottom: 0; }
-/* The pager rides above the timeline bar instead of on top of it. */
-[data-scenario='last-train'] .pager { bottom: 128px; inset-inline-end: clamp(18px, 3vw, 48px); width: min(100% - 24px, 340px); }
+/* The pager is a small badge under the train title, out of the way of the case panel; tap it to read. */
+[data-scenario='last-train'] .pager { bottom: auto; top: calc(var(--lt-top, 64px) + 52px); inset-inline: clamp(18px, 3vw, 48px) auto; width: min(100% - 24px, 340px); justify-items: start; }
+[data-scenario='last-train'] .pager-device { order: -1; width: auto; }
+[data-scenario='last-train'] .pager-screen { display: none; }
+[data-scenario='last-train'] .pager-head { gap: 12px; }
 /* Phone: a small pager badge in the free top corner; tap it to read the messages. */
 @media (max-width: 700px) {
-  [data-scenario='last-train'] .pager { bottom: auto; top: calc(var(--lt-top, 64px) + 12px); inset-inline: 12px auto; width: min(100% - 24px, 320px); justify-items: start; }
-  [data-scenario='last-train'] .pager-device { width: auto; }
-  [data-scenario='last-train'] .pager-screen { display: none; }
-  [data-scenario='last-train'] .pager-head { gap: 10px; }
+  [data-scenario='last-train'] .pager { top: calc(var(--lt-top, 64px) + 12px); inset-inline: 12px auto; }
   /* Keep the buttons on one row and the time track under them. */
   .lt .bottom .track { order: 9; }
   .lt .bottom .mute { padding-inline: 12px; }

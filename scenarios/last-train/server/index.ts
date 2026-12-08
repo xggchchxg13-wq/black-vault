@@ -1,170 +1,262 @@
 // SERVER ONLY. Answers live here; the web app must never import this folder.
+// Story and answer key: design/last-train/story.md
 import type { ActionOutcome, ScenarioServer } from '@bv/engine';
 import type { Evidence, Reveal, TrainView } from '../shared.ts';
 
 export interface TeamState {
-  /** 0-based stage; 9 = solved. */
+  /** 0-based stage; 12 = solved. */
   step: number;
-  /** Which of the two true contradictions the team pinned in stage 1 (it orders the first reveal). */
-  pinned: 'salwa' | 'sabry' | null;
+  /** Stage 3: contradictions pinned so far. */
+  pins: string[];
   ending: 'solved' | 'late' | null;
 }
 
-export const STAGES = 9;
+export const STAGES = 12;
 
 /** Minutes since 21:00 on the night of the case (the scene's timeline unit). */
 export const m = (h: number, mm: number) => ((h < 21 ? h + 24 : h) - 21) * 60 + mm;
 
-/** Arabic digits to Latin, drop spaces and punctuation, fold alef forms. */
+/** Arabic digits to Latin, drop spaces and punctuation, fold alef, yaa and taa marbuta forms. */
 export const norm = (v: unknown) =>
   String(typeof v === 'string' ? v : '')
     .slice(0, 80)
     .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
-    .replace(/[\s‏‎:.,\-]/g, '')
+    .replace(/[\s‏‎:.,\-/·_]/g, '')
     .replace(/[أإآ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
     .toLowerCase();
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : NaN);
 
 // ---------- evidence, sent only for the stage reached ----------
-const TICKETS = [
-  { name: 'م. عادل منسي', berth: '٢ / ٤ / أ', holes: '● ▲' },
-  { name: 'مراد غنيم', berth: '٢ / ٤ / ب', holes: '● ▲ ✚' },
-  { name: 'د. سلوى حمدي', berth: '٢ / ٣ / أ', holes: '● ▲' },
-  { name: 'ليلى رزق', berth: '٢ / ٥ / أ', holes: '● ▲' },
-  { name: 'فوقية عبد الصمد', berth: '٢ / ٦ / أ', holes: '● ▲' },
+const BOTTLE = {
+  label: ['صيدلية الإسعاف · القاهرة', 'لانوكسين ٠٫٢٥ مجم', '٤٠ قرص', 'الاسم: فؤاد الشريف', 'اتصرف: ٢ مارس ١٩٩٨', 'قرص واحد كل يوم الصبح. د. سلوى حمدي'],
+  left: 12,
+};
+const KEYS = {
+  // As the wax holds it: read from the tip back, the reverse of the key.
+  impression: [2, 4, 1, 3],
+  keys: [
+    { no: '١', label: 'كابينة الكمساري', cuts: [1, 3, 2, 4] },
+    { no: '٢', label: 'شنطة د. سلوى', cuts: [4, 4, 1, 2] },
+    { no: '٣', label: 'في جيب الجثة، عليه «مكتب الشركة»', cuts: [2, 4, 1, 3] },
+    { no: '٤', label: 'عربية فؤاد', cuts: [1, 2, 3, 4] },
+    { no: '٥', label: 'باب الحمّام', cuts: [3, 3, 2, 1] },
+    { no: '٦', label: 'دولاب البطاطين', cuts: [2, 1, 4, 3] },
+    { no: '٧', label: 'مفتاح خدمة، عربة ٢ (سلسلة الكمساري)', cuts: [3, 1, 4, 2] },
+    { no: '٨', label: 'شنطة حسام', cuts: [4, 2, 1, 3] },
+  ],
+};
+const MED = [
+  { id: 'age', field: 'السن', file: '٥٢ سنة', body: 'حوالي ٥٠ سنة' },
+  { id: 'height', field: 'الطول', file: '١٧٢ سم', body: '١٧١ سم' },
+  { id: 'hair', field: 'الشعر', file: 'رمادي، خفيف من قدّام', body: 'رمادي، خفيف من قدّام' },
+  { id: 'moustache', field: 'الشنب', file: 'أيوه', body: 'أيوه' },
+  { id: 'eyes', field: 'النضارة', file: 'نظر +٢', body: 'نضارة +٢ على الرف جنبه' },
+  { id: 'scar', field: 'العمليات', file: 'استئصال الزايدة، مستشفى السلام ١٩٩١', body: 'مفيش أي أثر جراحة في البطن' },
+  { id: 'shoe', field: 'مقاس الجزمة', file: '٤٤', body: 'الرجل مقاس ٤٢ (الجزمة اللي جنب السرير ٤٤)' },
+  { id: 'hand', field: 'الإيد اللي بيكتب بيها', file: 'اليمين، بيمضي الشيكات قدّامي', body: 'حبر وكالو على صباع الوسطى الشمال، والساعة في الإيد اليمين' },
+  { id: 'heart', field: 'القلب', file: 'ضعف في العضلة، على لانوكسين', body: 'القلب وقف (حسب كلام الدكتورة الساعة ٥:١٠)' },
+  { id: 'ring', field: 'الدبلة', file: 'دهب، الإيد الشمال', body: 'دبلة دهب في الإيد الشمال' },
 ];
-const PHRASE = 'عادل: الملف الأزرق ده أمانة معاكي يا دكتورة، لحد ما يوصل إيد القاضية في أسوان. ومحدش يعرف إنه معاكي.';
-const LETTER = [
-  'متقلقيش من كلام الدكتور يا منى،',
-  'شوية تعب في القلب، والباقي عنيد زي ما انتي عارفة.',
-  'هتسمعي صوتي في التليفون قريب.',
-  'ورق الشغل كله مع ناس أمينة.',
-  'صدّقيني، هكون في أمان ودفا في مكان تاني.',
-  'لو حد سألك، قوليله أبويا رجّع اللي استلفه.',
+const FILM = {
+  tattoo: '٣٢٤',
+  frames: [
+    { no: 1, caption: 'عربية الأكل ١٠:١٥ · الترابيزة اللي في الطرف' },
+    { no: 2, caption: 'الشريف بيطلب شاي' },
+    { no: 3, caption: 'المحاسب بيكتب أرقام في دفتر أسود · كمّه متني', tattoo: true },
+    { no: 4, caption: 'الشريف بيشاور بإيده' },
+    { no: 5, caption: 'المحاسب قام واقف' },
+    { no: 6, caption: 'الترابيزة فاضية ١٠:٥٥' },
+  ],
+};
+const RECORDS = [
+  { no: '٦١٠٤٧', name: 'صبري نور الدين', branch: 'القوات البحرية', unit: '٤٢٣', cls: 'دفعة ١٩٦٥', mark: 'وشم مرساة على الساعد اليمين' },
+  { no: '٥٥١٨٢', name: 'رشدي عزمي عبد الله', branch: 'القوات البحرية', unit: '٣٢٤', cls: 'دفعة ١٩٦٨', mark: 'وشم مرساة على الساعد الشمال' },
+  { no: '٨٨٢٣٠', name: 'حسام الدين فتحي', branch: 'القوات البحرية', unit: '٣٢٤', cls: 'دفعة ١٩٩٢', mark: 'مفيش' },
+  { no: '٥٢٩٩٠', name: 'فؤاد الشريف', branch: 'المدفعية', unit: '١١٧', cls: 'دفعة ١٩٦٧', mark: 'جرح قديم في الحاجب' },
+  { no: '٥٤٣٧١', name: 'مجدي سليمان', branch: 'القوات البحرية', unit: '٣٤٢', cls: 'دفعة ١٩٦٨', mark: 'وشم مرساة على الساعد الشمال' },
+  { no: '٤٩٨١٥', name: 'عبد الرحيم حسن', branch: 'المشاة', unit: '٣٢٤', cls: 'دفعة ١٩٦٦', mark: 'وشم نسر على الكتف' },
 ];
-const RECEIPT = { stampOver: 'المنيا · 23:10', stampUnder: 'تحت الحبر: BS · 22:51', serialOver: 'MY-0472', serialUnder: 'BS-0472' };
+// KM468 0345 FIRST FERRY
+const MORSE = '-.- -- ....- -.... ---.. / ----- ...-- ....- ..... / ..-. .. .-. ... - / ..-. . .-. .-. -.--';
+const ROADS = {
+  start: 'كيلو ٤٦٨',
+  leave: '3:45',
+  speed: 80,
+  // Shortest way to each port at 80 km/h from 3:45: القصير 360 km → 8:15, سفاجا 290 → 7:22,
+  // الغردقة 350 → 8:07, مرسى علم 500 → 10:00. First ferry he can make: سفاجا 7:30.
+  roads: [
+    { a: 'كيلو ٤٦٨', b: 'قنا', km: 130 },
+    { a: 'قنا', b: 'سفاجا', km: 160 },
+    { a: 'سفاجا', b: 'الغردقة', km: 60 },
+    { a: 'قنا', b: 'قفط', km: 40 },
+    { a: 'قفط', b: 'بير عمبر', km: 90 },
+    { a: 'بير عمبر', b: 'القصير', km: 100 },
+    { a: 'بير عمبر', b: 'سفاجا', km: 110 },
+    { a: 'القصير', b: 'مرسى علم', km: 140 },
+  ],
+  ferries: [
+    { from: 'سفاجا', to: 'جدة', at: '7:00' },
+    { from: 'سفاجا', to: 'ضبا (السعودية)', at: '7:30' },
+    { from: 'الغردقة', to: 'ضبا (السعودية)', at: '7:45' },
+    { from: 'القصير', to: 'ضبا (السعودية)', at: '8:00' },
+    { from: 'الغردقة', to: 'شرم الشيخ', at: '8:30' },
+    { from: 'مرسى علم', to: 'جدة', at: '9:30' },
+    { from: 'سفاجا', to: 'ضبا (السعودية)', at: '11:00' },
+  ],
+};
+// كمساري · بنت · قطار · عنب · نيل · صعيد · لمبة · مستشفى  →  كتاب ليلى
+const CROSSWORD = [
+  { clue: 'بيخرم التذاكر في القطر', len: 6, mark: 1 },
+  { clue: 'عكس الولد', len: 3, mark: 3 },
+  { clue: 'بيمشي على قضبان', len: 4, mark: 3 },
+  { clue: 'فاكهة بتتعمل زبيب', len: 3, mark: 3 },
+  { clue: 'أطول نهر في أفريقيا', len: 3, mark: 3 },
+  { clue: 'جنوب مصر', len: 4, mark: 3 },
+  { clue: 'بتنوّر الأوضة', len: 4, mark: 1 },
+  { clue: 'مكان الدكاترة والعيانين', len: 6, mark: 6 },
+];
 
-function evidence(step: number): Evidence {
-  switch (step) {
-    case 3: return { tickets: TICKETS };
-    case 4: return { phrase: PHRASE };
-    case 5: return { letter: LETTER };
-    case 6: return { receipt: RECEIPT };
+function evidence(s: TeamState): Evidence {
+  switch (s.step) {
+    case 0: return { bottle: BOTTLE };
+    case 1: return { keys: KEYS };
+    case 2: return { pinned: [...(s.pins ?? [])] };
+    case 4: return { med: MED };
+    case 5: return { film: FILM };
+    case 6: return { records: RECORDS };
+    case 8: return { morse: MORSE };
+    case 9: return { roads: ROADS };
+    case 10: return { crossword: CROSSWORD };
     default: return {};
   }
 }
 
 // ---------- reveals ----------
-function firstReveal(pinned: TeamState['pinned']): Reveal {
-  const salwa = 'الدكتورة سلوى واقفة في الممر، وهي قالت إنها نامت من الساعة واحدة لحد الصبح';
-  const sabry = 'الكمساري عند الباب الورّاني ماسك كشاف، وهو قال إنه فضل في مكانه عند الإشارة';
-  const [first, second] = pinned === 'sabry' ? [sabry, salwa] : [salwa, sabry];
-  return {
-    title: 'في ٣:٤٢، اتنين مش في المكان اللي قالوه',
-    text: `ليلى صحيت على الفرملة وبصّت من الستارة: ${first}. وفي نفس اللحظة، ${second}. شهادتين بيقعوا مع بعض في لحظة ما القطر وقف في الضلمة. وفوقية صحيت على صوت فرملة... بس ساعتها بتقول ٣:٣١.`,
-  };
-}
-
 const REVEALS: Reveal[] = [
-  { title: '', text: '' }, // stage 1 depends on the pinned ghost
-  { title: 'الساعة ٣:٤٢ بالظبط', text: 'ساعة فوقية متأخرة ١١ دقيقة، يعني الفرملة كانت ٣:٤٢. القطر وقف في وسط الغيط في مكان مفيهوش محطة، في نفس اللحظة اللي سلوى كانت فيها في الممر.' },
-  { title: 'إشارة كيلو ٤٦٨', text: 'الإشارة دي بقت حمرا من ٣:١٥ لحد ٣:٤٦: أطول من أي وقفة عادية. في كشك الإشارة نور، يعني فيه حد صاحي. حد طلب إن القطر يقف هنا.' },
-  { title: 'مراد كان مفروض ينام جنب عادل', text: 'مراد اشترى السرير اللي جنب عادل في كابينة ٤ بعده بدقيقتين بس. والكمساري نقله لكابينة ٢ الساعة ٩:٥٠. هل الكمساري كان بيحمي عادل؟' },
-  { title: 'الملف بقى مع سلوى', text: 'قبل نص الليل بربع ساعة، عادل سلّم الملف الأزرق للدكتورة سلوى وطلب منها توصله للقاضية في أسوان. يعني لو حد عايز الملف، مش هيلاقيه مع عادل.' },
-  { title: '«مش هوصل»', text: 'عادل كان عارف من الأول إنه مش هيوصل أسوان، وكان بيطمّن بنته إنه هيبقى في أمان. ده مش خطف. ده راجل اختار يختفي.' },
-  { title: 'التلغراف اتبعت من بني سويف', text: 'الساعة ١١:١٠ القطر كان ماشي بين بني سويف والمنيا ومفيش مكتب، فالختم مزوّر. الختم الحقيقي تحت الحبر: بني سويف ٢٢:٥١، وقت ما القطر كان واقف هناك. مراد غيّر المكتب والوقت علشان لو حد سأل، يدوّر على التلغراف في مكتب المنيا ومايلاقيش حاجة. بس نسخة مكتب بني سويف بتقول: «الهدف في عربة ٢ كابينة ٤. منتظر التعليمات». مراد كان بيبلّغ عن عادل من أول الليلة.' },
-  { title: 'كل الخيوط بتلفّ حوالين الكوبري', text: 'كمساري فقد ابنه. دكتورة كانت ماسكة إيده وهو بيموت. مهندس مضى على الكوبري وهو مصدّق. وشركة كسبت. محدش في القطر ده غريب عن التاني... غير ليلى والحاجة فوقية.' },
-  { title: 'مفيش خاطف', text: 'روايتكم صح. الليلة هتتعاد قدامكم زي ما حصلت بالظبط.' },
+  { title: '١٨ قرص ناقصين', text: 'فؤاد بياخد قرص لانوكسين كل يوم الصبح: من ٢ مارس لحد ١١ مارس عشر أقراص، يعني المفروض يفضل ٣٠. فاضل ١٢. ١٨ قرص راحوا فين؟ كوباية الشاي اللي جنب السرير في قعرها بودرة بيضا. ده مش قلب تعبان. ده سم.' },
+  { title: 'الباب اتقفل من برّه', text: 'الشمع بيمسك صورة المفتاح بالمقلوب، والمفتاح اللي بيطابقه هو مفتاح الخدمة رقم ٧، من سلسلة صبري الكمساري. يعني الكابينة ماتقفلتش بالترباس من جوه زي ما صبري قال. صبري قفلها من برّه بمفتاحه.' },
+  { title: 'تلات أكاذيب', text: 'سلوى ماكانتش نايمة الساعة ١:٠٥: كانت بتخبط على كابينة ٤ بدوا فؤاد بتاع الليل. فوقية ماكانتش نايمة الساعة ٢:٤٠: كانت في الممر. وصبري ماكانش في كابينته الساعة ٣:٤٢: كان عند الباب الورّاني. لما واجهناهم، سلوى قالت إن فؤاد فتح لها فتحة صغيرة وقال «أخدته يا دكتورة»، وإنها شافت جوه معطف رمادي متعلّق، مش بتاعه. وفوقية قالت إن الكمساري قال لها: «انتي ماشفتيش حاجة يا حاجة».' },
+  { title: '٣:٣١', text: 'ساعة فوقية متأخرة ١١ دقيقة. صوت المفتاح في باب كابينة ٤ كان ٣:٣١ بالظبط، قبل الوقفة بـ ١١ دقيقة: صبري قفل على الجثة وراح على الباب الورّاني. وفوقية قالت حاجة تانية: الساعة ٢:٤٠ شافت «الأستاذ رشدي» بمعطفه الرمادي خارج من كابينة ٢ وفي إيده شنطته. بس ماشافتش وشّه.' },
+  { title: 'اللي في السرير مش فؤاد', text: 'فؤاد عامل عملية زايدة، والجثة مفيهاش أثر. فؤاد مقاسه ٤٤، والجثة ٤٢. فؤاد بيمضي باليمين، والجثة صباعها الشمال عليه حبر. اللي نايم في بيجامة فؤاد، بدبلته ومحفظته ونضارته، راجل تاني شبهه.' },
+  { title: 'المرساة', text: 'في الصورة التالتة، المحاسب اللي كان قاعد مع فؤاد في عربية الأكل شمّر كمّه وهو بيكتب بإيده الشمال: وشم مرساة، وتحتها ٣٢٤. نفس الوشم اللي على دراع الجثة.' },
+  { title: 'رشدي عزمي', text: 'مرساة على الدراع الشمال، الوحدة ٣٢٤: الرقم العسكري ٥٥١٨٢، رشدي عزمي عبد الله. المحاسب ما هربش. المحاسب هو اللي مات. واللي نزل من القطر الساعة ٣:٤٢ بمعطف رشدي... هو فؤاد الشريف.' },
+  { title: 'كيلو ٤٦٨', text: 'القطر وقف عند العمود الأبيض ٤٦٨ في وسط الغيط، والإشارة خضرا: حد شدّ فرملة الطوارئ. صبري قال للسواق إن راكب شدّها بالغلط. وليلى صحيت على الفرملة وشافت معطف أبوها الرمادي نازل من الباب... وسكتت، علشان افتكرته أبوها.' },
+  { title: 'KM468 0345 FIRST FERRY', text: 'فؤاد بعت التلغراف ده من مكتب محطة أسيوط الساعة ٢:١٠، ورشدي بيموت في كابينته. عربية مستنياه عند كيلو ٤٦٨ الساعة ٣:٤٥، وبعدها: أول مركب يلحقها.' },
+  { title: 'سفاجا، ٧:٣٠', text: 'بـ ٨٠ كيلو في الساعة من ٣:٤٥: سفاجا ٢٩٠ كيلو، يوصلها ٧:٢٢. مركب جدة ٧:٠٠ فاتته، فيلحق مركب ضبا ٧:٣٠. الغردقة ٨:٠٧، والقصير ٨:١٥، ومرسى علم ١٠:٠٠: كل مراكبهم فاتته. ومعاه باسبور رشدي، اللي مفيش عليه منع سفر.' },
+  { title: 'الدفتر في كتاب ليلى', text: 'رشدي حسّ بالخطر في عربية الأكل. الساعة ١١:١٠ دخل كابينة بنته، وخبّى الدفتر الأسود جوه جلدة كتابها، وساب الرسالة في الكلمات المتقاطعة لأي حد يدوّر وراه. فؤاد قلب شنطة رشدي كلها ومالقاش حاجة. الدفتر لسه مع ليلى، وفيه الحسابات الحقيقية لمساكن السد.' },
+  { title: 'المكالمة', text: 'شرطة ميناء سفاجا: «الراكب رشدي عزمي عبد الله، مركب ضبا الساعة ٧:٣٠. هنستناه عند السلم.»' },
 ];
 
 function view(s: TeamState): TrainView {
   const solved = Math.min(s.step, STAGES);
   return {
     step: s.step,
-    reveals: Array.from({ length: solved }, (_, i) => (i === 0 ? firstReveal(s.pinned) : REVEALS[i]!)),
-    evidence: s.step < STAGES ? evidence(s.step) : {},
+    reveals: REVEALS.slice(0, solved),
+    evidence: s.step < STAGES ? evidence(s) : {},
     ending: s.ending,
   };
 }
 
 // ---------- checks ----------
-const BOARD_LINKED = ['أ', 'ب', 'ج', 'د', 'هـ'];
-const BOARD_CARDS = new Set([...BOARD_LINKED, 'و']);
-const STORY = [2, 2, 1, 1, 2];
-
-/** Any 4 strings that tie the five related cards into one web count; Laila's card (و) must stay loose. */
-export function checkBoard(raw: unknown): string | null {
-  const list = Array.isArray(raw) ? raw.slice(0, 20) : [];
-  const edges = new Set<string>();
-  for (const e of list) {
-    if (!Array.isArray(e) || e.length !== 2) continue;
-    const [a, b] = e as unknown[];
-    if (typeof a !== 'string' || typeof b !== 'string' || a === b || !BOARD_CARDS.has(a) || !BOARD_CARDS.has(b)) continue;
-    edges.add([a, b].sort().join('|'));
-  }
-  const par: Record<string, string> = Object.fromEntries(BOARD_LINKED.map((x) => [x, x]));
-  const find = (x: string): string => (par[x] === x ? x : (par[x] = find(par[x]!)));
-  let stray = false;
-  for (const e of edges) {
-    const [a, b] = e.split('|') as [string, string];
-    if (a === 'و' || b === 'و') { stray = true; continue; }
-    par[find(a)] = find(b);
-  }
-  const one = BOARD_LINKED.every((x) => find(x) === find('أ'));
-  if (stray) return 'فيه ورقة مالهاش علاقة بالباقي، شيل خيوطها.';
-  if (!one) return 'لسه فيه ورقة مش متوصّلة بالباقي.';
-  if (edges.size !== 4) return `استعمل ٤ خيوط بالظبط (عندك ${edges.size}).`;
-  return null;
-}
+/** The three true contradictions and the minutes in which each can be pinned. */
+const LIES: Record<string, [number, number]> = {
+  salwa: [m(1, 3), m(1, 9)],
+  fawkia: [m(2, 37), m(2, 44)],
+  sabry: [m(3, 39), m(3, 45)],
+};
+const PIN_NOTE: Record<string, string> = {
+  salwa: 'سلوى قالت إنها نامت من ١١:٣٠. صبري شافها بتخبط على كابينة ٤.',
+  fawkia: 'فوقية قالت إنها نامت لحد الصبح. حسام شافها في الممر.',
+  sabry: 'صبري قال إنه كان نايم في كابينته. ليلى شافته عند الباب الورّاني.',
+};
+const MED_ANSWER = ['hand', 'scar', 'shoe'];
+const PORTS = new Set(['qusseir', 'safaga', 'hurghada', 'marsa']);
+const time730 = (v: unknown) => ['730', '0730'].includes(norm(v));
 
 const wrong = (note: string): ActionOutcome => ({ correct: false, note });
 const stale: ActionOutcome = { correct: false, note: 'المرحلة دي اتحلّت خلاص.' };
 
 /** The stage each action answers. */
-const STAGE_OF: Record<string, number> = { pin: 0, watch: 1, km: 2, tickets: 3, give: 4, letter: 5, telegram: 6, board: 7, story: 8 };
+const STAGE_OF: Record<string, number> = {
+  pills: 0, key: 1, pin: 2, watch: 3, med: 4, tattoo: 5, record: 6, km: 7, morse: 8, ferry: 9, crossword: 10, call: 11,
+};
 
 function act(s: TeamState, raw: unknown): ActionOutcome {
   const a = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const stage = STAGE_OF[String(a.type)];
   if (stage === undefined || s.ending) return stale;
   if (stage !== s.step) return stale;
+  // Rooms saved before the v2 story have no pin list.
+  if (!Array.isArray(s.pins)) s.pins = [];
 
   let miss: string | null = null;
   switch (a.type) {
+    case 'pills': {
+      const v = norm(a.value);
+      if (v === '28') miss = 'مش كل الناقص اتسرق: فؤاد بياخد قرص كل يوم. احسبوا الأيام.';
+      else if (v !== '18') miss = 'العدد مش مظبوط. اقروا التاريخ على العلبة وعدّوا اللي فاضل.';
+      break;
+    }
+    case 'key': {
+      const v = norm(a.value);
+      if (v === '3') miss = 'ده بيطابق الشمع زي ما هو. بس الشمع بيمسك صورة المفتاح بالمقلوب.';
+      else if (v !== '7') miss = 'المفتاح ده مش هيلفّ في الكالون. قارنوا السنان بالبصمة.';
+      break;
+    }
     case 'pin': {
-      const t = num(a.t);
-      const salwa = a.subject === 'salwa' && t >= m(3, 40) && t < m(3, 44);
-      const sabry = a.subject === 'sabry' && t >= m(3, 40) && t < m(3, 43);
-      if (salwa || sabry) s.pinned = salwa ? 'salwa' : 'sabry';
-      else miss = 'الشبح ده متّسق مع باقي الشهادات في اللحظة دي.';
+      const t = num(a.t), subject = String(a.subject);
+      const win = LIES[subject];
+      if (!win || !(t >= win[0] && t < win[1])) return wrong('الشبح ده متّسق مع باقي الشهادات في اللحظة دي.');
+      if (s.pins.includes(subject)) return { correct: true, note: 'التناقض ده متثبّت قبل كده. دوّروا على غيره.' };
+      s.pins.push(subject);
+      if (s.pins.length < 3) return { correct: true, note: `${PIN_NOTE[subject]} (${'٠١٢٣'[s.pins.length]} من ٣)` };
       break;
     }
     case 'watch':
-      if (num(a.mins) !== 3 * 60 + 42) miss = 'ده مش الوقت الحقيقي. قارن ساعتها بساعة الرصيف.';
+      if (num(a.mins) !== 3 * 60 + 31) miss = 'ده مش الوقت الحقيقي. قارنوا ساعتها بالساعة الحقيقية لحظة قيام القطر (21:00 = ٩ بالليل).';
       break;
+    case 'med': {
+      const ids = Array.isArray(a.ids) ? [...new Set(a.ids.filter((x): x is string => typeof x === 'string'))].sort() : [];
+      if (ids.length !== 3) miss = 'اختاروا ٣ حاجات بالظبط.';
+      else if (ids.join() !== MED_ANSWER.join()) miss = 'مش التلاتة دول. فيه حاجة اخترتوها ممكن تبقى في أي راجل في السن ده.';
+      break;
+    }
+    case 'tattoo': {
+      const v = norm(a.value);
+      if (v === '423') miss = 'الرقم ده مقلوب. الصورة لسه معكوسة: بصّوا على أرقام حرف الفيلم.';
+      else if (v !== '324') miss = 'مش ده الرقم اللي في الوشم.';
+      break;
+    }
+    case 'record': {
+      const v = norm(a.value);
+      if (v === '61047') miss = 'صبري وشمه على الدراع اليمين، ووحدته ٤٢٣.';
+      else if (v === '54371') miss = 'مجدي وحدته ٣٤٢ مش ٣٢٤.';
+      else if (v !== '55182') miss = 'السجل ده مش مطابق للوشم: المرساة، والوحدة، والدراع.';
+      break;
+    }
     case 'km':
-      if (norm(a.value) !== '468') miss = 'الرقم ده مش مكان الوقفة. اتأكد إنك على ٣:٤٢.';
+      if (norm(a.value) !== '468') miss = 'الرقم ده مش مكان الوقفة. اتأكدوا إنكم على ٣:٤٢ بالظبط.';
       break;
-    case 'tickets':
-      if (num(a.who) !== 1 || num(a.comp) !== 4) miss = 'مش مظبوط. ارفع التذاكر للنور وبص على العلامات.';
+    case 'morse':
+      if (norm(a.value) !== 'km4680345firstferry') miss = 'الرسالة مش مظبوطة. الـ / بتفصل بين الكلمات، والمسافة بين الحروف.';
       break;
-    case 'give':
-      if (num(a.choice) !== 1) miss = 'مش ده اللي اتقال. اسمع تاني.';
+    case 'ferry': {
+      const port = String(a.port);
+      if (!PORTS.has(port)) return wrong('اختاروا الميناء.');
+      if (port !== 'safaga' || !time730(a.time)) miss = 'مش ده أول مركب يلحقه. احسبوا هيوصل كل ميناء الساعة كام.';
       break;
-    case 'letter':
-      if (norm(a.value) !== norm('مش هوصل')) miss = 'مش دي الرسالة. اطوي الجواب لحد الآخر.';
+    }
+    case 'crossword':
+      if (norm(a.value) !== norm('كتاب ليلى')) miss = 'مش دي الرسالة. حلّوا كل الكلمات واقروا الحروف المتعلّمة بالترتيب.';
       break;
-    case 'telegram':
-      if (num(a.choice) !== 1) miss = 'مش مظبوط. القطر كان فين الساعة ١١:١٠؟';
-      break;
-    case 'board':
-      miss = checkBoard(a.edges);
-      break;
-    case 'story': {
-      const got = Array.isArray(a.answers) ? a.answers : [];
-      if (got.length !== STORY.length || got.some((v) => typeof v !== 'number')) return wrong('جاوب على الأسئلة الخمسة.');
-      if (!STORY.every((k, i) => got[i] === k)) miss = 'الرواية فيها حاجة مش مظبوطة. راجع الأدلة، وجرّب تاني.';
+    case 'call': {
+      const name = norm(a.name);
+      if (/فواد|شريف/.test(name)) return wrong('شرطة الميناء: «مفيش حد بالاسم ده على أي مركب النهارده.» هو مش مسافر باسمه.');
+      if (!name.includes('رشدي')) miss = 'شرطة الميناء: «مفيش حد بالاسم ده على أي مركب.»';
+      else if (String(a.port) !== 'safaga' || !time730(a.time)) miss = 'شرطة الميناء: «الاسم ده مش على المركب دي.»';
       break;
     }
   }
@@ -176,21 +268,24 @@ function act(s: TeamState, raw: unknown): ActionOutcome {
 }
 
 const PROGRESS: { label: string; hints: string[] }[] = [
-  { label: 'المرحلة 1: أشباح الشهادات', hints: ['الأشباح بتتزحم ساعة ما القطر وقف في الضلمة. اسحبوا الوقت لآخر الليل.', 'قارنوا شهادة ليلى بشهادة سلوى حوالين الساعة ٣:٤٠.', 'عند ٣:٤٢ دوسوا على شبح سلوى اللي في الممر، وبعدين «ثبّت التناقض هنا».'] },
-  { label: 'المرحلة 2: ساعة الحاجة فوقية', hints: ['بصّوا على ساعة الرصيف في رمسيس لحظة قيام القطر (أول الشريط)، وقارنوها بساعة فوقية في نفس اللحظة.', 'ساعتها متأخرة ١١ دقيقة. زوّدوهم على ٣:٣١.'] },
-  { label: 'المرحلة 3: الشباك خريطة', hints: ['اسحبوا الوقت لـ ٣:٤٢ بالظبط، وبصّوا في الشبابيك اللي في النص.', 'جنب الإشارة الحمرا فيه عمود أبيض صغير عليه رقم.'] },
-  { label: 'المرحلة 4: خرامة الكمساري', hints: ['دوسوا «ارفع للنور» علشان الخروم تبان، وبصّوا على الدليل اللي فوق التذاكر.', 'التذكرة اللي فيها علامة ✚ هي اللي سريرها اتغيّر. الكابينة الأصلية مكتوبة على التذكرة نفسها.'] },
-  { label: 'المرحلة 5: السمّاعة على الحيطة', hints: ['الكلام ده اتقال قبل ما الناس تنام، قبل نص الليل.', 'جرّبوا الوقت بين ١١:٤٥ و١١:٥٥، وحرّكوا السماعة ناحية باب الكابينة (الناحية الشمال من الشريط).'] },
-  { label: 'المرحلة 6: جواب لمنى', hints: ['حرّكوا «اطوي الجواب» لحد الآخر. اللي هيفضل باين هو أول حرف من كل سطر.', 'اقروا الحروف من فوق لتحت.'] },
-  { label: 'المرحلة 7: التلغراف', hints: ['اسحبوا الوقت لـ ١١:١٠ وبصّوا على المكان تحت الساعة فوق.', 'استعملوا العدسة على الختم ورقم الإيصال: الحبر الأصلي باين تحت. وبعدين اتأكدوا من شريط الوقت إن القطر كان في المحطة دي ساعتها.'] },
-  { label: 'المرحلة 8: لوحة الأدلة', hints: ['دوسوا على ورقة وبعدين على ورقة تانية علشان توصلوهم. دوسوا تاني على نفس الخيط علشان تشيلوه.', 'الخيوط الصح: الكوبري في النص. ابن صبري، والدكتورة، والمهندس، والشركة.'] },
-  { label: 'المرحلة 9: إعادة تمثيل الليلة', hints: ['كل إجابة ليها دليل اتحلّ قبل كده: الجواب، والساعة، والتذاكر، والسماعة، والتلغراف.', 'محدش اتخطف. فكّروا مين كان مستني الوقفة قبل ما تحصل، ومين شايل الملف دلوقتي.', 'ارجعوا لأشباح الساعة ٣:٤٢: مين كان عند الباب الورّاني وقال إنه ماتحركش؟ وشوفوا كمان مين صحي قبل ما الإشارة تبقى حمرا.'] },
+  { label: 'المرحلة 1: علبة الدوا', hints: ['اقروا تاريخ الصرف وعدد الأقراص، والجرعة: قرص كل يوم.', 'من ٢ لـ ١١ مارس ١٠ أيام، يعني المفروض يفضل ٣٠. عدّوا اللي في العلبة واطرحوا.'] },
+  { label: 'المرحلة 2: بصمة الشمع', hints: ['الشمع بيمسك صورة المفتاح بالمقلوب: أول سنة في المفتاح هي آخر سنة في البصمة.', 'اقلبوا ترتيب البصمة (٢-٤-١-٣ تبقى ٣-١-٤-٢) ودوّروا على المفتاح ده.'] },
+  { label: 'المرحلة 3: أشباح الشهادات', hints: ['فيه ٣ تناقضات: نفس الشخص في مكانين في نفس اللحظة حسب شاهدين مختلفين.', 'جرّبوا حوالي ١:٠٥، و٢:٤٠، و٣:٤٢.', 'دوسوا على الشبح اللي في الممر في اللحظة دي، وبعدين «ثبّت التناقض هنا».'] },
+  { label: 'المرحلة 4: ساعة الحاجة فوقية', hints: ['القطر قام ٩:٠٠ بالظبط (21:00 على الساعة الكبيرة)، وساعة فوقية كانت ٨:٤٩. الفرق ده ثابت طول الليل.', 'ساعتها متأخرة ١١ دقيقة بس. زوّدوهم على ٣:٢٠.'] },
+  { label: 'المرحلة 5: الملف الطبي', hints: ['قارنوا كل سطر في ملف فؤاد بنفس السطر في وصف الجثة.', 'دوّروا على حاجات ماتتغيّرش: عملية قديمة، مقاس الرجل، الإيد اللي بيكتب بيها.'] },
+  { label: 'المرحلة 6: النيجاتيف', hints: ['دوسوا «نوّر الترابيزة» علشان الألوان ترجع، و«اقلب الفيلم» لحد ما أرقام الحرف تتقري صح.', 'الوشم في الصورة رقم ٣. لما الفيلم يبقى معدول الرقم بيتقري ٣٢٤.'] },
+  { label: 'المرحلة 7: سجلات التجنيد', hints: ['التلات حاجات اللي لازم تتطابق: مرساة، الوحدة ٣٢٤، الدراع الشمال.', 'السجل الوحيد اللي فيه التلاتة: رشدي عزمي. اكتبوا رقمه العسكري.'] },
+  { label: 'المرحلة 8: الشباك خريطة', hints: ['اسحبوا الوقت لـ ٣:٤٢ بالظبط، وبصّوا من الشبابيك اللي في النص.', 'جنب القطر فيه عمود أبيض صغير عليه رقم الكيلو.'] },
+  { label: 'المرحلة 9: شريط مورس', hints: ['كل مجموعة نقط وشرط حرف. الـ / بتفصل الكلمات.', 'أول كلمة: KM468.'] },
+  { label: 'المرحلة 10: الخريطة والمراكب', hints: ['اجمعوا المسافة لكل ميناء، واقسموها على ٨٠ علشان تعرفوا الوقت، وزوّدوه على ٣:٤٥.', 'سفاجا ٢٩٠ كيلو = ٣ ساعات و٣٧ دقيقة، يعني ٧:٢٢. أول مركب بعدها؟'] },
+  { label: 'المرحلة 11: الكلمات المتقاطعة', hints: ['حلّوا الكلمات التمانية، وخدوا الحرف اللي عليه دايرة من كل كلمة.', 'الكلمات: كمساري، بنت، قطار، عنب، نيل، صعيد، لمبة، مستشفى.'] },
+  { label: 'المرحلة 12: المكالمة', hints: ['فؤاد مش مسافر باسمه. بأنهي باسبور هيركب؟', 'اسم رشدي، ميناء سفاجا، الساعة ٧:٣٠.'] },
 ];
 
 export const lastTrain: ScenarioServer<TeamState> = {
   id: 'last-train',
-  openingPager: ['النيابة: عندكم لحد الفجر. كل اللي في القطر بيقول الحقيقة... بس مش كلها.'],
-  createTeam: () => ({ step: 0, pinned: null, ending: null }),
+  openingPager: ['النيابة: الكل متأكد إن رشدي قتل فؤاد وهرب. اتأكدوا بنفسكم.'],
+  createTeam: () => ({ step: 0, pins: [], ending: null }),
   view,
   act,
   progress: (s) =>

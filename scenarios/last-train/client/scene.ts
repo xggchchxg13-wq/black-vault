@@ -351,24 +351,27 @@ function updateKmPosts(km) {
 
 // ---------------- people ----------------
 const P = [
-  { id: 'adel', name: 'م. عادل منسي', role: 'كابينة ٤ · مهندس بوزارة الإسكان', note: 'الراكب اللي هيختفي. معطف رمادي وشنطة بنية صغيرة.', coat: 0x7e848c, skin: 0xc39470, tall: 1,
-    tl: [[m(21,0),'c4','sit'],[m(22,10),'off'],[m(23,0),'c4','sit'],[m(23,45),'k:.55'],[m(23,56),'c4','sit'],[m(0,18),'off'],[m(0,30),'c4','sleep'],[m(3,34),'k:.97'],[m(3,44),'gone']] },
-  { id: 'mourad', name: 'مراد غنيم', role: 'كابينة ٢ · مندوب شركة', note: 'بيبص في ساعته كتير.', coat: 0xa88454, skin: 0xcf9f78, tall: 1.02,
-    tl: [[m(21,0),'c4','sit'],[m(21,50),'c2','sit'],[m(22,10),'off'],[m(23,0),'c2','sit'],[m(23,40),'c2','sleep'],[m(8,30),'c2','sit']] },
-  { id: 'salwa', name: 'د. سلوى حمدي', role: 'كابينة ٣ · طبيبة', note: 'قالت إنها نامت ومشافتش حاجة.', coat: 0x7a2633, skin: 0xc48d66, tall: .93,
-    tl: [[m(21,0),'c3','sit'],[m(22,10),'off'],[m(23,0),'c3','sit'],[m(23,45),'k:.47'],[m(23,56),'c3','sit'],[m(1,0),'c3','sleep'],[m(3,30),'k:.72'],[m(3,50),'c3','sleep'],[m(7,20),'c3','sit']] },
-  { id: 'laila', name: 'ليلى رزق', role: 'كابينة ٥ · طالبة هندسة', note: 'بتلاحظ كل حاجة، وبتشك في نفسها.', coat: 0x2b6a6e, skin: 0xd2a57d, tall: .9,
-    tl: [[m(21,0),'c5','sit'],[m(23,15),'c5','sleep'],[m(3,40),'c5','sit'],[m(3,46),'c5','sleep'],[m(7,0),'c5','sit']] },
+  { id: 'fouad', name: 'فؤاد الشريف', role: 'كابينة ٤ · رجل أعمال، صاحب شركة مقاولات', note: 'حجز السريرين في الكابينة لنفسه. بدلة بني ومعطف بني.', coat: 0x6b4a2e, skin: 0xc39470, tall: 1,
+    tl: [[m(21,0),'c4','sit'],[m(21,30),'k:.97'],[m(21,38),'c4','sit'],[m(22,10),'off'],[m(23,0),'c4','sit'],[m(0,38),'k:.25'],[m(0,41),'c4','sit'],[m(2,8),'off'],[m(2,16),'c4','sit'],[m(2,38),'k:.25'],[m(2,42),'c4','sit'],[m(3,30),'k:.97'],[m(3,43),'gone']] },
+  { id: 'rushdi', name: 'رشدي عزمي', role: 'كابينة ٢ · كبير المحاسبين في شركة فؤاد', note: 'معطف رمادي، ودفتر أسود مابيسيبوش.', coat: 0x7e848c, skin: 0xc8976f, tall: .99,
+    tl: [[m(21,0),'c2','sit'],[m(22,10),'off'],[m(23,0),'c2','sit'],[m(23,8),'k:.75'],[m(23,10),'c5','sit'],[m(23,16),'c2','sit'],[m(0,40),'k:.4'],[m(0,42),'c4','sit'],[m(1,40),'c4','sleep']] },
+  { id: 'hossam', name: 'حسام الدين', role: 'كابينة ٢ · صحفي في الأهرام', note: 'كاميرته مابتفارقش رقبته.', coat: 0x3d4a3a, skin: 0xcf9f78, tall: 1.02,
+    tl: [[m(21,0),'c2','sit'],[m(22,10),'off'],[m(23,0),'c2','sit'],[m(23,30),'c2','sleep'],[m(2,40),'c2','sit'],[m(2,45),'c2','sleep'],[m(7,0),'c2','sit']] },
+  { id: 'salwa', name: 'د. سلوى حمدي', role: 'كابينة ٣ · دكتورة قلب', note: 'فؤاد دافع لها علشان تسافر معاه دكتورته الخاصة.', coat: 0x7a2633, skin: 0xc48d66, tall: .93,
+    tl: [[m(21,0),'c3','sit'],[m(22,10),'off'],[m(23,0),'c3','sit'],[m(1,4),'k:.55'],[m(1,8),'c3','sit'],[m(1,20),'c3','sleep'],[m(5,8),'k:.6'],[m(5,22),'c3','sit']] },
+  { id: 'laila', name: 'ليلى رشدي', role: 'كابينة ٥ · طالبة هندسة في أسوان', note: 'بنت رشدي. ماسكة كتاب ومابتسيبوش.', coat: 0x2b6a6e, skin: 0xd2a57d, tall: .9,
+    tl: [[m(21,0),'c5','sit'],[m(23,20),'c5','sleep'],[m(3,41),'c5','sit'],[m(3,47),'c5','sleep'],[m(6,30),'c5','sit']] },
   { id: 'fawkia', name: 'الحاجة فوقية', role: 'كابينة ٦ · مدرّسة على المعاش', note: 'ساعتها قديمة وبتأخر، وهي ما بتظبطهاش.', coat: 0x1c1a1f, skin: 0x8a5a3c, scarf: 0xece6d6, tall: .86,
-    tl: [[m(21,0),'c6','sit'],[m(22,0),'c6','sleep'],[m(3,42),'c6','sit'],[m(3,50),'c6','sleep'],[m(6,30),'c6','sit']] },
+    tl: [[m(21,0),'c6','sit'],[m(22,0),'c6','sleep'],[m(2,38),'k:.86'],[m(2,43),'c6','sit'],[m(2,50),'c6','sleep'],[m(3,31),'c6','sit'],[m(3,36),'c6','sleep'],[m(6,30),'c6','sit']] },
   { id: 'sabry', name: 'صبري نور', role: 'كمساري عربة النوم', note: '٣١ سنة على الخط. هادي، رسمي، ومش بيحكي كل حاجة.', coat: 0x1d2b4a, skin: 0xb98763, cap: 1, tall: 1,
-    tl: [[m(21,0),'k:.12'],[m(21,20),'c1','sit'],[m(21,48),'k:.3'],[m(21,56),'c1','sit'],[m(22,40),'k:.6'],[m(22,55),'c1','sit'],[m(0,0),'k:.75'],[m(0,15),'c1','sleep'],[m(3,14),'c1','sit'],[m(3,36),'k:.93'],[m(3,48),'c1','sit'],[m(6,55),'c4','sit'],[m(7,8),'c1','sit'],[m(8,52),'k:.2']] },
+    tl: [[m(21,0),'k:.12'],[m(21,20),'c1','sit'],[m(21,29),'k:.95'],[m(21,38),'c1','sit'],[m(22,40),'k:.6'],[m(22,55),'c1','sit'],[m(0,0),'k:.75'],[m(0,15),'c1','sleep'],[m(3,14),'c1','sit'],[m(3,29),'k:.6'],[m(3,33),'k:.93'],[m(3,48),'c1','sit'],[m(5,8),'k:.58'],[m(5,25),'c1','sit'],[m(8,52),'k:.2']] },
 ];
 const stateAt = (p, t) => { let s = p.tl[0]; for (const e of p.tl) if (t >= e[0]) s = e; return s; };
 // Characters: jointed figures with faces, hair, clothes and props.
 const LOOK = {
-  adel:   { hair: 0x9a9a98, hairStyle: 'short', jacket: 0x7c828a, coatLen: .5, pants: 0x4a3a2c, shirt: 0xe9e3d3, tie: 0x6b1f1f, glasses: 1, moustache: 0x8f8f8c, prop: 'bag', shoe: 0x2a1a10 },
-  mourad: { hair: 0x141210, hairStyle: 'slick', jacket: 0xa88454, coatLen: .14, pants: 0x8e6f45, shirt: 0xf2eee4, stubble: 1, watch: 1, shoe: 0x3a2414 },
+  fouad:  { hair: 0x9a9a98, hairStyle: 'short', jacket: 0x6b4a2e, coatLen: .5, pants: 0x3a2c20, shirt: 0xe9e3d3, tie: 0x1f2a44, glasses: 1, moustache: 0x8f8f8c, watch: 1, shoe: 0x2a1a10 },
+  rushdi: { hair: 0x9a9a98, hairStyle: 'short', jacket: 0x7c828a, coatLen: .5, pants: 0x4a3a2c, shirt: 0xe9e3d3, tie: 0x6b1f1f, glasses: 1, moustache: 0x8f8f8c, prop: 'bag', shoe: 0x2a1a10 },
+  hossam: { hair: 0x141210, hairStyle: 'slick', jacket: 0x3d4a3a, coatLen: .14, pants: 0x2e2a26, shirt: 0xf2eee4, stubble: 1, prop: 'camera', shoe: 0x3a2414 },
   salwa:  { hair: 0x2a1d18, hairStyle: 'bob', jacket: 0x7a2633, coatLen: .12, pants: 0x2a2328, skirt: 1, shirt: 0xeadfc8, earrings: 1, prop: 'docbag', female: 1, shoe: 0x1a1414 },
   laila:  { hijab: 0x2f7a78, jacket: 0x3e5f86, coatLen: .1, pants: 0x3d3530, skirt: 1, shirt: 0xd8cfc0, prop: 'book', female: 1, shoe: 0x3a2a22 },
   fawkia: { hijab: 0xeee8d8, jacket: 0x1c1a1f, coatLen: .9, pants: 0x1c1a1f, skirt: 1, shirt: 0x1c1a1f, watch: 1, prop: 'basket', female: 1, shoe: 0x241a14 },
@@ -484,6 +487,7 @@ function buildPerson(p) {
   if (L.prop === 'bag') { const b = mesh(new THREE.BoxGeometry(.24, .17, .08), mat(0x5a3418, { roughness: .6 }), handR, 0, -.12, 0); mesh(new THREE.TorusGeometry(.04, .008, 6, 12, Math.PI), brass, b, 0, .09, 0); }
   if (L.prop === 'docbag') { const b = mesh(new THREE.BoxGeometry(.26, .16, .12), mat(0x111111, { roughness: .35 }), handR, 0, -.11, 0); mesh(new THREE.BoxGeometry(.26, .015, .125), brass, b, 0, .06, 0); }
   if (L.prop === 'book') mesh(new THREE.BoxGeometry(.16, .22, .03), mat(0x8a2e24), handL, 0, -.08, .03);
+  if (L.prop === 'camera') { const cam = mesh(new THREE.BoxGeometry(.14 * t, .09 * t, .07), mat(0x151515, { roughness: .4 }), torso, 0, .36 * t, chestZ + .05); mesh(new THREE.CylinderGeometry(.03, .03, .05, 14), mat(0x2a2a2a, { roughness: .2, metalness: .6 }), cam, 0, 0, .05).rotation.x = Math.PI / 2; }
   if (L.prop === 'punch') mesh(new THREE.BoxGeometry(.03, .1, .02), M.steel, handR, 0, -.06, .02);
   if (L.prop === 'basket') { const bk = mesh(new THREE.CylinderGeometry(.13, .1, .16, 18), mat(0xa77d45, { roughness: 1 }), root, .45, -.36, .05); bk.userData.basket = true; root.userData.basket = bk; }
 
@@ -524,22 +528,24 @@ function placeFor(p, t) {
 // In the real game this data and the check live on the server; here they are inline for the prototype.
 const byId = id => P.find(p => p.id === id);
 const WITNESSES = [
-  { id: 'mourad', name: 'مراد غنيم', color: 0xe0a64a, quote: 'نمت في كابينتي بدري... وغريبة، أنا عمري ما بنام في القطر.' },
-  { id: 'salwa', name: 'د. سلوى حمدي', color: 0xe8607e, quote: 'اتعشيت ورجعت كابينتي، ونمت من الساعة واحدة لحد الصبح. مشفتش حاجة.' },
-  { id: 'laila', name: 'ليلى رزق', color: 0x4fd1c5, quote: 'صحيت على صوت الفرملة. بصيت من الستارة: الدكتورة سلوى كانت في الممر، وراجل طويل بمعطف رمادي عند الباب الورّاني، والكمساري واقف جنبه ماسك كشاف.' },
-  { id: 'fawkia', name: 'الحاجة فوقية', color: 0xa58cff, quote: 'صحيت على صوت فرملة طويلة. ساعتي كانت ٣:٣١. قعدت شوية ورجعت نمت.' },
-  { id: 'sabry', name: 'صبري نور', color: 0x6fa8ff, quote: 'كنت في كابينة الكمساري طول الليل. وعند الإشارة فضلت في مكاني.' },
+  { id: 'hossam', name: 'حسام الدين', color: 0xe0a64a, quote: 'رشدي خرج من الكابينة الساعة ١٢:٤٠ وقال رايح للأستاذ فؤاد يتكلموا، ونمت. صحيت ٢:٤٠ على صوت الباب، لقيت الحاجة فوقية واقفة في الممر.' },
+  { id: 'salwa', name: 'د. سلوى حمدي', color: 0xe8607e, quote: 'إديت الأستاذ فؤاد دواه بعد العشا، ونمت من ١١:٣٠ لحد ما صحّوني الساعة ٥ على الجثة.' },
+  { id: 'laila', name: 'ليلى رشدي', color: 0x4fd1c5, quote: 'صحيت على صوت الفرملة. بصيت من الستارة: الكمساري عند الباب الورّاني ماسك كشاف، وراجل بمعطف رمادي نازل في الضلمة.' },
+  { id: 'fawkia', name: 'الحاجة فوقية', color: 0xa58cff, quote: 'نمت من بدري ومصحيتش غير الصبح. أنا نومي تقيل يا ابني.' },
+  { id: 'sabry', name: 'صبري نور', color: 0x6fa8ff, quote: 'الساعة ١:٠٥ وأنا بعدّي شفت الدكتورة بتخبط على كابينة ٤. نمت ١:٣٠، وصحيت الساعة ٥ لقيت الباب مقفول بالترباس من جوه.' },
 ];
 const GHOSTS = [
-  // He only accounts for himself after the move, so his ghost never shows the cabin he started in.
-  { witness: 'mourad', subject: 'mourad', tl: [[0, 'off'], [m(21, 50), 'c2', 'sit'], [m(23, 40), 'c2', 'sleep']] },
-  { witness: 'salwa', subject: 'salwa', tl: [[0, 'c3', 'sit'], [m(22, 10), 'off'], [m(23, 0), 'c3', 'sit'], [m(1, 0), 'c3', 'sleep'], [m(7, 20), 'c3', 'sit']] },
-  { witness: 'laila', subject: 'laila', tl: [[0, 'c5', 'sit'], [m(23, 15), 'c5', 'sleep'], [m(3, 40), 'c5', 'sit'], [m(3, 46), 'c5', 'sleep'], [m(7, 0), 'c5', 'sit']] },
-  { witness: 'laila', subject: 'salwa', tl: [[0, 'off'], [m(3, 40), 'k:.6'], [m(3, 44), 'off']] },
-  { witness: 'laila', subject: 'adel', unknown: 'راجل طويل بمعطف رمادي', tl: [[0, 'off'], [m(3, 40), 'k:.96'], [m(3, 43), 'off']] },
-  { witness: 'laila', subject: 'sabry', unknown: 'الكمساري', tl: [[0, 'off'], [m(3, 40), 'k:.93'], [m(3, 43), 'off']] },
-  { witness: 'fawkia', subject: 'fawkia', tl: [[0, 'c6', 'sit'], [m(22, 0), 'c6', 'sleep'], [m(3, 31), 'c6', 'sit'], [m(3, 40), 'c6', 'sleep'], [m(6, 30), 'c6', 'sit']] },
-  { witness: 'sabry', subject: 'sabry', tl: [[0, 'k:.12'], [m(21, 20), 'c1', 'sit'], [m(0, 15), 'c1', 'sleep'], [m(3, 14), 'c1', 'sit']] },
+  { witness: 'hossam', subject: 'hossam', tl: [[0, 'c2', 'sit'], [m(22, 10), 'off'], [m(23, 0), 'c2', 'sit'], [m(23, 30), 'c2', 'sleep'], [m(2, 40), 'c2', 'sit'], [m(2, 45), 'c2', 'sleep'], [m(7, 0), 'c2', 'sit']] },
+  { witness: 'hossam', subject: 'rushdi', tl: [[0, 'off'], [m(0, 40), 'k:.3'], [m(0, 43), 'off']] },
+  { witness: 'hossam', subject: 'fawkia', tl: [[0, 'off'], [m(2, 38), 'k:.86'], [m(2, 43), 'off']] },
+  { witness: 'salwa', subject: 'salwa', tl: [[0, 'c3', 'sit'], [m(22, 10), 'off'], [m(23, 0), 'c3', 'sit'], [m(23, 30), 'c3', 'sleep'], [m(5, 8), 'k:.6'], [m(5, 22), 'c3', 'sit']] },
+  { witness: 'laila', subject: 'laila', tl: [[0, 'c5', 'sit'], [m(23, 20), 'c5', 'sleep'], [m(3, 41), 'c5', 'sit'], [m(3, 47), 'c5', 'sleep'], [m(6, 30), 'c5', 'sit']] },
+  { witness: 'laila', subject: 'sabry', unknown: 'الكمساري', tl: [[0, 'off'], [m(3, 40), 'k:.93'], [m(3, 44), 'off']] },
+  // She only saw a grey coat; it looks like her father's.
+  { witness: 'laila', subject: 'rushdi', unknown: 'راجل بمعطف رمادي', tl: [[0, 'off'], [m(3, 40), 'k:.97'], [m(3, 43), 'off']] },
+  { witness: 'fawkia', subject: 'fawkia', tl: [[0, 'c6', 'sit'], [m(22, 0), 'c6', 'sleep'], [m(6, 30), 'c6', 'sit']] },
+  { witness: 'sabry', subject: 'sabry', tl: [[0, 'k:.12'], [m(21, 20), 'c1', 'sit'], [m(1, 3), 'k:.5'], [m(1, 8), 'c1', 'sit'], [m(1, 30), 'c1', 'sleep'], [m(5, 8), 'k:.58'], [m(5, 25), 'c1', 'sit']] },
+  { witness: 'sabry', subject: 'salwa', tl: [[0, 'off'], [m(1, 4), 'k:.55'], [m(1, 8), 'off']] },
 ];
 const shown = new Set(WITNESSES.map(w => w.id));
 function labelSprite(text, color) {
@@ -637,6 +643,9 @@ function animateFigure(g, place, dt, seed) {
 }
 function updatePeople(dt) {
   clockS += dt;
+  // 2:42 Fouad puts on Rushdi's grey coat; by 3:00 Rushdi lies in Fouad's pyjamas.
+  byId('fouad').mesh.userData.jacket.color.setHex(T >= m(2, 42) ? 0x7c828a : 0x6b4a2e);
+  byId('rushdi').mesh.userData.jacket.color.setHex(T >= m(3, 0) ? 0x8a9bb0 : 0x7c828a);
   for (const p of P) {
     animateFigure(p.mesh, mode === 'truth' ? placeFor(p, T) : null, dt, p.tall);
     p.mesh.userData.jacket.emissiveIntensity = selected === p ? .04 : 0;
@@ -717,7 +726,7 @@ function updateWorld(dt) {
   // signal
   signal.position.x = (SIGNAL - km) * S + 1.6;
   signal.visible = Math.abs(signal.position.x) < 90;
-  const isRed = T >= m(3, 15) && T < m(3, 46);
+  const isRed = false; // the stop at km 468 was the emergency brake, not the signal
   redMat.emissiveIntensity = isRed ? 6 : 0; greenMat.emissiveIntensity = isRed ? 0 : 3; redLight.intensity = isRed ? 9 : 0;
   // wheels roll with distance
   for (const w of wheels) w.rotation.y = -off / .42;

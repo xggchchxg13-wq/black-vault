@@ -1,70 +1,100 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lastTrain, checkBoard, m, type TeamState } from '@bv/scenario-last-train/server';
+import { lastTrain, m, STAGES, type TeamState } from '@bv/scenario-last-train/server';
 import type { TrainView } from '../../../scenarios/last-train/shared.ts';
 import { RoomStore } from './rooms.ts';
 
-const ANSWERS = [
-  { type: 'pin', subject: 'salwa', t: m(3, 42) },
-  { type: 'watch', mins: 3 * 60 + 42 },
-  { type: 'km', value: '٤٦٨' },
-  { type: 'tickets', who: 1, comp: 4 },
-  { type: 'give', choice: 1 },
-  { type: 'letter', value: 'مش هوصل' },
-  { type: 'telegram', choice: 1 },
-  { type: 'board', edges: [['أ', 'ب'], ['أ', 'ج'], ['أ', 'د'], ['د', 'هـ']] },
-  { type: 'story', answers: [2, 2, 1, 1, 2] },
+const PINS = [
+  { type: 'pin', subject: 'salwa', t: m(1, 5) },
+  { type: 'pin', subject: 'fawkia', t: m(2, 40) },
+  { type: 'pin', subject: 'sabry', t: m(3, 42) },
+];
+/** One winning action per stage; stage 3 (index 2) takes the three pins in turn. */
+const ANSWERS: unknown[][] = [
+  [{ type: 'pills', value: '١٨' }],
+  [{ type: 'key', value: '7' }],
+  PINS,
+  [{ type: 'watch', mins: 3 * 60 + 31 }],
+  [{ type: 'med', ids: ['shoe', 'scar', 'hand'] }],
+  [{ type: 'tattoo', value: '٣٢٤' }],
+  [{ type: 'record', value: '55182' }],
+  [{ type: 'km', value: '٤٦٨' }],
+  [{ type: 'morse', value: 'km468 0345 first ferry' }],
+  [{ type: 'ferry', port: 'safaga', time: '7:30' }],
+  [{ type: 'crossword', value: 'كتاب ليلي' }],
+  [{ type: 'call', name: 'رشدي عزمي', port: 'safaga', time: '07:30' }],
 ];
 const WRONG = [
-  { type: 'pin', subject: 'mourad', t: m(3, 42) },
-  { type: 'watch', mins: 3 * 60 + 31 },
+  { type: 'pills', value: '28' },
+  { type: 'key', value: '3' },
+  { type: 'pin', subject: 'laila', t: m(3, 42) },
+  { type: 'watch', mins: 3 * 60 + 20 },
+  { type: 'med', ids: ['scar', 'shoe', 'ring'] },
+  { type: 'tattoo', value: '423' },
+  { type: 'record', value: '54371' },
   { type: 'km', value: '467' },
-  { type: 'tickets', who: 0, comp: 4 },
-  { type: 'give', choice: 0 },
-  { type: 'letter', value: 'هوصل' },
-  { type: 'telegram', choice: 2 },
-  { type: 'board', edges: [['أ', 'ب'], ['أ', 'ج'], ['أ', 'د'], ['د', 'و']] },
-  { type: 'story', answers: [2, 2, 0, 1, 2] },
+  { type: 'morse', value: 'km468 0345 first ferr' },
+  { type: 'ferry', port: 'hurghada', time: '7:45' },
+  { type: 'ferry', port: 'marsa', time: '9:30' },
+  { type: 'crossword', value: 'شنطة ليلى' },
+  { type: 'call', name: 'فؤاد الشريف', port: 'safaga', time: '7:30' },
 ];
 
 test('the train: every stage rejects a wrong answer and accepts the right one, in order', () => {
+  assert.equal(ANSWERS.length, STAGES);
   const s: TeamState = lastTrain.createTeam({ teamIndex: 0, seed: 1 });
-  for (let i = 0; i < ANSWERS.length; i++) {
+  for (let i = 0; i < STAGES; i++) {
     // An answer to a later stage never counts.
-    if (i + 1 < ANSWERS.length) assert.equal(lastTrain.act(s, ANSWERS[i + 1]).correct, false);
+    if (i + 1 < STAGES) assert.equal(lastTrain.act(s, ANSWERS[i + 1]![0]).correct, false);
     assert.equal(lastTrain.act(s, WRONG[i]).correct, false, `wrong answer accepted at stage ${i + 1}`);
-    const ok = lastTrain.act(s, ANSWERS[i]);
-    assert.equal(ok.correct, true, `right answer rejected at stage ${i + 1}`);
-    assert.equal(ok.chapterCompleted, true);
+    const steps = ANSWERS[i]!;
+    steps.forEach((a, k) => {
+      const ok = lastTrain.act(s, a);
+      assert.equal(ok.correct, true, `right answer rejected at stage ${i + 1}`);
+      assert.equal(!!ok.chapterCompleted, k === steps.length - 1);
+    });
     assert.equal(s.step, i + 1);
   }
   const v = lastTrain.view(s) as TrainView;
   assert.equal(v.ending, 'solved');
-  assert.equal(v.reveals.length, 9);
-  assert.equal(lastTrain.act(s, ANSWERS[0]).correct, false, 'a solved case takes no more answers');
+  assert.equal(v.reveals.length, STAGES);
+  assert.equal(lastTrain.act(s, ANSWERS[0]![0]).correct, false, 'a solved case takes no more answers');
 });
 
-test('the train: the view only carries reveals already earned and evidence for the current stage', () => {
+test('the train: pins count once each and only inside their minute window', () => {
+  const s: TeamState = { step: 2, pins: [], ending: null };
+  assert.equal(lastTrain.act(s, { type: 'pin', subject: 'salwa', t: m(1, 20) }).correct, false);
+  assert.equal(lastTrain.act(s, PINS[0]).correct, true);
+  const again = lastTrain.act(s, PINS[0]);
+  assert.equal(again.chapterCompleted, undefined);
+  assert.deepEqual((lastTrain.view(s) as TrainView).evidence.pinned, ['salwa']);
+  assert.equal(s.step, 2);
+});
+
+test('the call refuses the killer\'s own name with a hint', () => {
+  const s: TeamState = { step: 11, pins: [], ending: null };
+  const r = lastTrain.act(s, { type: 'call', name: 'فواد', port: 'safaga', time: '7:30' });
+  assert.equal(r.correct, false);
+  assert.match(r.note!, /مش مسافر باسمه/);
+});
+
+test('the train: the view only carries reveals already earned, never the answer key', () => {
   const s: TeamState = lastTrain.createTeam({ teamIndex: 0, seed: 1 });
-  const answers = JSON.stringify(ANSWERS.map((a) => Object.values(a)));
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < STAGES; i++) {
     const v = lastTrain.view(s) as TrainView;
     assert.equal(v.reveals.length, i);
-    const keys = Object.keys(v.evidence);
-    assert.ok(keys.length <= 1);
-    // No stage's answer key travels in the view.
-    assert.ok(!JSON.stringify(v).includes('"answers"'), answers.length > 0 ? 'answer key leaked' : '');
-    lastTrain.act(s, ANSWERS[i]);
+    assert.ok(Object.keys(v.evidence).length <= 1);
+    const json = JSON.stringify(v);
+    const secret = ({ 8: 'KM468', 9: '7:22', 10: 'كتاب ليلى' } as Record<number, string>)[i];
+    if (secret) assert.ok(!json.includes(secret), `stage ${i + 1} leaks ${secret}`);
+    for (const a of ANSWERS[i]!) lastTrain.act(s, a);
   }
 });
 
-test('the train: the board accepts any web of 4 strings and refuses a loose or stray card', () => {
-  assert.equal(checkBoard([['أ', 'ب'], ['ب', 'ج'], ['ج', 'د'], ['د', 'هـ']]), null);
-  assert.equal(checkBoard([['هـ', 'أ'], ['هـ', 'ب'], ['هـ', 'ج'], ['هـ', 'د']]), null);
-  assert.match(checkBoard([['أ', 'ب'], ['ب', 'ج'], ['ج', 'د']])!, /مش متوصّلة/);
-  assert.match(checkBoard([['أ', 'ب'], ['ب', 'ج'], ['ج', 'د'], ['د', 'هـ'], ['هـ', 'و']])!, /مالهاش علاقة/);
-  assert.match(checkBoard([['أ', 'ب'], ['ب', 'ج'], ['ج', 'د'], ['د', 'هـ'], ['أ', 'هـ']])!, /٤ خيوط/);
-  assert.match(checkBoard('nope')!, /مش متوصّلة/);
+test('the train: a room saved before the v2 story does not crash on the pin stage', () => {
+  const s = { step: 2, pinned: null, ending: null } as unknown as TeamState;
+  assert.equal(lastTrain.act(s, PINS[0]).correct, true);
+  assert.ok(Array.isArray((lastTrain.view(s) as TrainView).evidence.pinned));
 });
 
 test('the train: a two-team room ends when one team solves it, and the other gets the late ending', () => {
@@ -75,8 +105,8 @@ test('the train: a two-team room ends when one team solves it, and the other get
   store.claimTeam(room, a!.id);
   store.claimTeam(room, b!.id);
   store.start(room);
-  for (const answer of ANSWERS.slice(0, 3)) store.act(room, b!.id, answer);
-  for (const answer of ANSWERS) store.act(room, a!.id, answer);
+  for (const answer of ANSWERS.slice(0, 3).flat()) store.act(room, b!.id, answer);
+  for (const answer of ANSWERS.flat()) store.act(room, a!.id, answer);
   assert.equal(room.status, 'finished');
   assert.equal(room.winnerTeamId, a!.id);
   assert.equal(b!.lost, true);
