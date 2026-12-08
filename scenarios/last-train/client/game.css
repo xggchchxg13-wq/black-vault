@@ -223,3 +223,9 @@
 @media (prefers-reduced-motion: reduce) {
   .lt *, .lt *::before { transition: none !important; }
 }
+
+/* Case file: solved stages, read-only */
+.lt .solved-list{display:grid;gap:12px;margin-top:12px}
+.lt .solved-card h4{margin:4px 0 6px}
+.lt .solved-card p{margin:0;line-height:1.7}
+.lt .solved-card .step{font-size:.85em;color:var(--paper-dim)}

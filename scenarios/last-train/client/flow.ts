@@ -74,10 +74,20 @@ export function createFlow(root, api, send, onClose) {
       <p class="brief">${s.brief}</p>
       <div class="area" id="area"></div>
       <p class="fb" id="fb" role="status"></p>
-      <div class="row">${s.desk ? '<button type="button" class="btn-primary btn-small" id="open-desk">افتح الدليل</button>' : ''}</div>`;
+      <div class="row">${s.desk ? '<button type="button" class="btn-primary btn-small" id="open-desk">افتح الدليل</button>' : ''}${shown ? `<button type="button" class="btn-small" id="open-file">ملف القضية (${shown.toLocaleString('ar-EG')})</button>` : ''}</div>`;
     $('#sheet-toggle', root).onclick = () => { panel.classList.toggle('min'); render(); };
     s.scene && s.scene($('#area', root));
     if (s.desk) { $('#open-desk', root).onclick = () => openDesk(s.title, s.desk(), s.wire); }
+    const file = $('#open-file', root);
+    if (file) file.onclick = openFile;
+  }
+
+  // Everything solved so far, to look back on (names, ports, times). Read-only.
+  function openFile() {
+    const items = (view?.reveals ?? []).slice(0, shown).map((rv, i) => `<article class="paper solved-card">
+        <p class="step">المرحلة ${(i + 1).toLocaleString('ar-EG')} · ${STEPS[i]?.chapter ?? ''} · ${STEPS[i]?.title ?? ''}</p>
+        <h4>${rv.title}</h4><p>${rv.text}</p></article>`).join('');
+    openDesk('ملف القضية', `<p class="dim">كل اللي حلّيتوه لحد دلوقتي. ارجعوا له وقت ما تحبوا.</p><div class="solved-list">${items}</div>`);
   }
 
   // Phone: the panel is a bottom sheet; tell the scene how tall it is so the train stays in view above it.
