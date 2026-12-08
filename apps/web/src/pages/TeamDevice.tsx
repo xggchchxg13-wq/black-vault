@@ -9,8 +9,10 @@ import { Locks } from '../components/Locks.tsx';
 import { GameGuard } from '../components/GameGuard.tsx';
 import { errorText, request } from '../lib/socket.ts';
 import { RoomFrame } from '../components/RoomFrame.tsx';
+import { CaseTitle } from '../components/CaseTitle.tsx';
 import { formatClock, teamScore, ranking, statusText } from '../lib/format.ts';
 import { useElapsed, useRoom } from '../lib/useRoom.ts';
+import { covers } from '@bv/catalog/covers';
 
 /**
  * The one shared screen a team plays on. Phase 3 mounts the scenario's own game UI in the running state;
@@ -62,22 +64,32 @@ export function TeamDevice() {
     >
       {room && team && (
         <main className="team-main" style={{ ['--team' as string]: team.color }}>
-          <header className="team-bar container">
+          {scenario && (room.status === 'lobby' || room.status === 'finished') && (
+            <div className="stage-art stage-art-dim" aria-hidden="true">
+              <img src={covers[scenario.id]} alt="" />
+            </div>
+          )}
+          <header className="team-bar">
             <p className="team-bar-name">
               <span className="team-swatch" aria-hidden="true" />
               {team.name}
             </p>
-            <p className="team-bar-progress">
-              الفصل {Math.min(team.chapter + 1, room.chapterCount)} من {room.chapterCount}
-            </p>
+            <div className="team-bar-progress">
+              <span className="pips" aria-hidden="true">
+                {Array.from({ length: room.chapterCount }, (_, i) => (
+                  <i key={i} className={i < team.chapter ? 'is-done' : i === team.chapter ? 'is-now' : ''} />
+                ))}
+              </span>
+              <span>
+                الفصل {Math.min(team.chapter + 1, room.chapterCount)} من {room.chapterCount}
+              </span>
+            </div>
             <p className="clock mono">{formatClock(elapsed)}</p>
           </header>
 
           {room.status === 'lobby' && (
             <section className="container stage stage-wait" aria-live="polite">
-              <p className="stage-kicker" dir="ltr">
-                {scenario?.title}
-              </p>
+              {scenario && <CaseTitle title={scenario.title} className="wait-case" as="p" />}
               <h1>مستنيين المضيف يبدأ العملية.</h1>
               <p className="panel-note">قرّبوا من الشاشة. الجهاز ده هو مكتبكم الليلة.</p>
               <ul className="team-roster">
@@ -118,6 +130,7 @@ export function TeamDevice() {
               )}
               {room.status === 'paused' && (
                 <div className="pause-veil" role="status">
+                  <span className="pause-mark" aria-hidden="true" />
                   <h2>العملية متوقفة مؤقتًا</h2>
                   <p>المضيف هيكمّل بعد شوية.</p>
                 </div>

@@ -3,51 +3,49 @@ import type { ScenarioMeta } from '@bv/engine';
 import { isPlayable } from '@bv/engine';
 import { covers } from '@bv/catalog/covers';
 import { ArrowIcon, LockIcon } from './Icons.tsx';
-
-interface Props {
-  scenario: ScenarioMeta;
-  featured?: boolean;
-}
+import { CaseFacts, CaseTitle } from './CaseTitle.tsx';
 
 /**
- * One component for every lobby card. Availability decides everything:
+ * One lobby panel per case. Availability decides everything:
  * only `available` scenarios render a link; `coming_soon` renders no interactive element at all.
  */
-export function ScenarioCard({ scenario, featured = false }: Props) {
+export function ScenarioCard({ scenario }: { scenario: ScenarioMeta }) {
   const playable = isPlayable(scenario);
   const cover = covers[scenario.id];
-  const titleId = `card-${scenario.id}`;
+  const titleId = `case-${scenario.id}`;
+  const { title } = scenario;
+
+  if (!playable) {
+    return (
+      <article className="case case-locked" aria-labelledby={titleId}>
+        <div className="case-art" aria-hidden="true">
+          {cover && <img src={cover} alt="" loading="lazy" decoding="async" />}
+        </div>
+        <p className="case-lock">
+          <LockIcon size={20} />
+          قريبًا
+        </p>
+        <h2 id={titleId} className="case-locked-title">
+          {title}
+        </h2>
+      </article>
+    );
+  }
 
   return (
-    <article
-      className={`card ${featured ? 'card-featured' : ''} ${playable ? 'card-open' : 'card-locked'}`}
-      aria-labelledby={titleId}
-      data-scenario={playable ? scenario.id : undefined}
-    >
-      <div className="card-art">
-        {cover && <img src={cover} alt="" loading={featured ? 'eager' : 'lazy'} decoding="async" />}
+    <article className="case case-open" aria-labelledby={titleId} data-scenario={scenario.id}>
+      <div className="case-art" aria-hidden="true">
+        {cover && <img src={cover} alt="" decoding="async" />}
       </div>
-
-      <div className="card-body">
-        {playable && <p className="card-state card-state-open">متاحة دلوقتي</p>}
-
-        <h2 id={titleId} className="card-title">
-          {scenario.title}
-        </h2>
-
-        {playable && (
-          <Link to={`/play/${scenario.id}`} className="btn btn-primary card-cta">
-            <span>العب دلوقتي</span>
-            <ArrowIcon />
-          </Link>
-        )}
+      <div className="case-body">
+        <CaseFacts facts={scenario.facts} />
+        <CaseTitle id={titleId} title={scenario.title} />
+        <p className="tagline">{scenario.tagline}</p>
+        <Link to={`/play/${scenario.id}`} className="btn btn-primary btn-lg case-cta">
+          <span>العب {scenario.title}</span>
+          <ArrowIcon />
+        </Link>
       </div>
-
-      {!playable && (
-        <div className="card-lock" role="img" aria-label="مقفولة">
-          <LockIcon size={34} />
-        </div>
-      )}
     </article>
   );
 }

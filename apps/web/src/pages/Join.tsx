@@ -3,6 +3,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { PublicRoom } from '@bv/engine';
 import { normalizeCode } from '@bv/engine';
 import { findScenario } from '@bv/catalog';
+import { covers } from '@bv/catalog/covers';
+import { CodeInput } from '../components/CodeInput.tsx';
+import { CaseTitle } from '../components/CaseTitle.tsx';
 import { Brand } from '../components/Brand.tsx';
 import { errorText, request } from '../lib/socket.ts';
 import { readToken, writeToken } from '../lib/storage.ts';
@@ -61,33 +64,26 @@ export function Join() {
   const scenario = room ? findScenario(room.scenarioId) : undefined;
 
   return (
-    <div className="join" data-scenario={scenario?.id}>
-      <header className="topbar container">
+    <div className="join stage-page" data-scenario={scenario?.id}>
+      {scenario && (
+        <div className="stage-art stage-art-dim" aria-hidden="true">
+          <img src={covers[scenario.id]} alt="" />
+        </div>
+      )}
+      <header className="topbar">
         <Brand />
+        <Link to="/" className="btn btn-on-art btn-sm">
+          كل القضايا
+        </Link>
       </header>
       <main className="container join-main">
         {!room ? (
-          <section className="panel join-panel" aria-labelledby="join-title">
+          <section className="plate join-panel" aria-labelledby="join-title">
             <h1 id="join-title">ادخل كود الروم</h1>
             <p className="panel-note">الكود 5 حروف، ظاهر على شاشة المضيف.</p>
             <form onSubmit={submitCode} className="join-form">
-              <label htmlFor="join-code" className="visually-hidden">
-                كود الروم
-              </label>
-              <input
-                id="join-code"
-                className="field code-field"
-                dir="ltr"
-                autoCapitalize="characters"
-                autoComplete="off"
-                spellCheck={false}
-                maxLength={5}
-                placeholder="XXXXX"
-                value={input}
-                onChange={(e) => setInput(normalizeCode(e.target.value))}
-                autoFocus
-              />
-              <button type="submit" className="btn btn-primary" disabled={input.length !== 5}>
+              <CodeInput id="join-code" value={input} onChange={setInput} autoFocus />
+              <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={input.length !== 5}>
                 دخول
               </button>
             </form>
@@ -99,8 +95,9 @@ export function Join() {
           </section>
         ) : (
           <section className="join-teams" aria-labelledby="pick-title">
-            <p className="join-room">
-              {scenario?.title} <span className="mono">{room.code}</span>
+            {scenario && <CaseTitle title={scenario.title} className="join-case" as="p" />}
+            <p className="chip join-code-chip">
+              روم <span className="mono">{room.code}</span>
             </p>
             <h1 id="pick-title">إنتو أنهي فريق؟</h1>
             <p className="panel-note">الجهاز ده هيبقى جهاز الفريق طول اللعبة.</p>
@@ -126,7 +123,7 @@ export function Join() {
                 {error}
               </p>
             )}
-            <Link to="/join" className="btn btn-ghost btn-sm" onClick={() => setRoom(null)}>
+            <Link to="/join" className="btn btn-on-art btn-sm" onClick={() => setRoom(null)}>
               كود تاني
             </Link>
           </section>
