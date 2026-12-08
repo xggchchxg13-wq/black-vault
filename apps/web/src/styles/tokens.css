@@ -1,5 +1,5 @@
-/* Hallmark · v3 · direction: custom, platform shell "double feature" (warm graphite, bone type; each case's art and accent carry the colour) · shape: app screen · posture: restrained · nav: wordmark + room-code field · footer: none · hero: the cases side by side at full height */
-/* critique: the lobby is the cases themselves; every page after it is a title stage over the case's art; one control family platform-wide; no animated backgrounds, no blur. */
+/* Hallmark · v3 · direction: custom, platform shell "bento" (warm graphite, rounded art tiles, pill controls; each case's art and accent carry the colour) · shape: app screen · posture: restrained · nav: wordmark + room-code pill · footer: none · hero: the first case as the large tile */
+/* critique: the lobby is a two-column bento of the cases; each fact appears once per screen; one control family platform-wide (pill buttons, rounded slots, borderless cards); no animated backgrounds, no blur. */
 /* Hallmark · dismissed 3 · the coloured edge is the team's identity colour, the one way teams are told apart at a glance */
 /* Hallmark · dismissed 11 · the user asked for hover effects on the scenario panels; the slow art push and panel widening are the feedback */
 /* Hallmark · dismissed F7 · facts, roster and winner chips are compact status tokens on a game screen, not content boxes */
@@ -7,7 +7,7 @@
 :root {
   /* ── Colour: platform shell ── */
   --bg: #0b0a09;
-  --bg-raise: #151311;
+  --bg-raise: #161412;
   --bg-sunk: #070606;
   --ink: #ece5d8;
   --ink-dim: #a69d8f;
@@ -67,9 +67,13 @@
   --control-sm: 40px;
   --control-md: 48px;
   --control-lg: 56px;
-  --radius-1: 6px;
-  --radius-2: 12px;
-  --radius-pill: 999px;
+  --radius-1: 6px; /* kept for scenario screens */
+  --radius-2: 12px; /* kept for scenario screens */
+  --radius-field: 12px; /* fields, code slots, small surfaces */
+  --radius-card: 20px; /* panels, team tiles, pager */
+  --radius-tile: 28px; /* art tiles and the main cards */
+  --radius-pill: 999px; /* buttons, chips, the code pill */
+  --tile-gap: 14px;
 
   /* ── Motion ── */
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);

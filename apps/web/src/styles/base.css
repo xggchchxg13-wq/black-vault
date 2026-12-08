@@ -77,7 +77,7 @@ input {
 }
 
 /* ───────── Design system: controls ─────────
-   One button family platform-wide and inside scenarios. Variants: primary (the one action), ghost (secondary),
+   One button family platform-wide and inside scenarios: pill-shaped. Variants: primary (the one action), ghost (secondary),
    danger (destructive). Sizes: sm 40, md 48 (default), lg 56. Over art, ghost gets a dark fill so it stays legible. */
 
 .btn {
@@ -86,8 +86,8 @@ input {
   justify-content: center;
   gap: 0.6em;
   min-height: var(--control-md);
-  padding: 0 1.4em;
-  border-radius: var(--radius-1);
+  padding: 0 1.5em;
+  border-radius: var(--radius-pill);
   border: 1px solid transparent;
   font-weight: 700;
   line-height: 1.2;
@@ -112,6 +112,16 @@ input {
 .btn-primary:hover {
   background: var(--ink);
   color: var(--on-ink);
+}
+
+.btn-ink {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.btn-ink:hover {
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 .btn-ghost {
@@ -161,7 +171,7 @@ input {
 
 .btn-lg {
   min-height: var(--control-lg);
-  padding: 0 1.7em;
+  padding: 0 1.9em;
   font-size: 1.0625rem;
 }
 
@@ -174,8 +184,8 @@ input {
   min-height: 52px;
   padding: 0 1em;
   background: var(--bg-sunk);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-field);
   transition: border-color var(--dur-1) var(--ease);
 }
 
@@ -218,9 +228,9 @@ input {
 .code-slot {
   display: grid;
   place-items: center;
-  aspect-ratio: 5 / 6;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-1);
+  aspect-ratio: 1;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-field);
   background: var(--bg-sunk);
   color: var(--accent);
   font: 500 var(--step-2) / 1 var(--font-mono);
@@ -239,7 +249,7 @@ input {
 .code-input:has(input:focus-visible) {
   outline: 2px solid var(--focus);
   outline-offset: 4px;
-  border-radius: var(--radius-1);
+  border-radius: var(--radius-field);
 }
 
 .code-input-sm {
@@ -250,7 +260,41 @@ input {
 .code-input-sm .code-slot {
   aspect-ratio: auto;
   height: var(--control-sm);
+  border-radius: var(--radius-pill);
   font-size: var(--step-1);
+}
+
+/* Choice: a segmented pill for picking one small number (team count). */
+.choice {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--bg-sunk);
+}
+
+.choice-opt {
+  min-height: 46px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--ink-dim);
+  font: 500 var(--step-1) / 1 var(--font-mono);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
+}
+
+.choice-opt:hover {
+  color: var(--ink);
+}
+
+.choice-opt[aria-checked='true'] {
+  background: var(--ink);
+  color: var(--on-ink);
 }
 
 /* Stepper: − value + in one bordered group. */
@@ -259,8 +303,8 @@ input {
   align-items: center;
   gap: var(--space-1);
   padding: var(--space-1);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
 }
 
 .stepper-btn {
@@ -268,7 +312,7 @@ input {
   min-height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-pill);
   font-size: 1.4rem;
   font-weight: 400;
 }
@@ -287,7 +331,7 @@ input {
 
 /* ───────── Design system: surfaces and text roles ───────── */
 
-/* Plate: the one surface for a group of controls, on art or on the page. */
+/* Card: the one surface for a group of controls. Panel on the page (borderless), plate over art. */
 .panel,
 .plate {
   display: grid;
@@ -295,14 +339,33 @@ input {
   align-content: start;
   padding: var(--space-5);
   background: var(--bg-raise);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
   color: var(--ink);
 }
 
 .plate {
+  padding: var(--space-6);
   background: var(--plate);
   border-color: var(--plate-line);
+  border-radius: var(--radius-tile);
+}
+
+/* "or" divider between two ways in. */
+.or-rule {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--ink-faint);
+  font-size: var(--step--1);
+}
+
+.or-rule::before,
+.or-rule::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
 }
 
 .panel h2,

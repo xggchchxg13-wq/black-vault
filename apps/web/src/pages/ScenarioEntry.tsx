@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { isPlayable } from '@bv/engine';
-import { catalog, findScenario } from '@bv/catalog';
+import { findScenario } from '@bv/catalog';
 import { covers } from '@bv/catalog/covers';
 import { Brand } from '../components/Brand.tsx';
 import { CaseFacts, CaseTitle } from '../components/CaseTitle.tsx';
@@ -10,7 +10,7 @@ import { errorText, isPreview, request } from '../lib/socket.ts';
 import { writeToken } from '../lib/storage.ts';
 import { NotFound } from './NotFound.tsx';
 
-/** Title stage: the case's art full-bleed, its title, and one plate with both ways in (host a room / join one). */
+/** Case page: the art as a large tile with the title, and one card with both ways in (host a room / join one). */
 export function ScenarioEntry() {
   const { scenarioId = '' } = useParams();
   const scenario = findScenario(scenarioId);
@@ -39,67 +39,53 @@ export function ScenarioEntry() {
   }
 
   const { min, max } = scenario.teams;
-  const others = catalog.filter((s) => s.id !== scenario.id && isPlayable(s));
+  const counts = Array.from({ length: max - min + 1 }, (_, i) => min + i);
 
   return (
-    <div className="stage-page" data-scenario={scenario.id}>
-      <div className="stage-art" aria-hidden="true">
-        <img src={covers[scenario.id]} alt="" />
-      </div>
-
-      <header className="topbar topbar-over">
+    <div className="entry-page" data-scenario={scenario.id}>
+      <header className="topbar">
         <Brand />
-        <Link to="/" className="btn btn-on-art btn-sm">
+        <Link to="/" className="btn btn-ghost btn-sm">
           كل القضايا
         </Link>
       </header>
 
-      <main className="stage-main">
-        <div className="stage-head">
-          <CaseFacts facts={scenario.facts} />
-          <CaseTitle as="h1" title={scenario.title} />
+      <main className="entry-grid">
+        <section className="tile tile-feature entry-hero" aria-labelledby="case-title">
+          <img className="tile-art" src={covers[scenario.id]} alt="" />
+          <CaseFacts facts={scenario.facts.slice(0, 2)} />
+          <CaseTitle as="h1" id="case-title" title={scenario.title} />
           <p className="tagline">{scenario.tagline}</p>
-        </div>
+        </section>
 
-        {isPreview && (
-          <p className="error-text" role="note">
-            دي نسخة معاينة للشكل بس. اللعب محتاج سيرفر اللعبة شغّال.
-          </p>
-        )}
+        <div className="panel entry-card">
+          {isPreview && (
+            <p className="error-text" role="note">
+              دي نسخة معاينة للشكل بس. اللعب محتاج سيرفر اللعبة شغّال.
+            </p>
+          )}
 
-        <div className="plate entry-plate">
           <section className="entry-group" aria-labelledby="host-h">
             <h2 id="host-h" className="label">
-              إنت المضيف؟ افتح روم جديد
+              عدد الفرق
             </h2>
-            <div className="entry-row">
-              <div className="stepper" role="group" aria-label="عدد الفرق">
+            <div className="choice" role="radiogroup" aria-labelledby="host-h">
+              {counts.map((n) => (
                 <button
+                  key={n}
                   type="button"
-                  className="btn btn-ghost stepper-btn"
-                  onClick={() => setTeamCount((n) => Math.max(min, n - 1))}
-                  disabled={teamCount <= min}
-                  aria-label="فريق أقل"
+                  role="radio"
+                  aria-checked={teamCount === n}
+                  className="choice-opt"
+                  onClick={() => setTeamCount(n)}
                 >
-                  −
+                  {n}
                 </button>
-                <output className="stepper-value" aria-live="polite">
-                  <strong>{teamCount}</strong> فرق
-                </output>
-                <button
-                  type="button"
-                  className="btn btn-ghost stepper-btn"
-                  onClick={() => setTeamCount((n) => Math.min(max, n + 1))}
-                  disabled={teamCount >= max}
-                  aria-label="فريق زيادة"
-                >
-                  +
-                </button>
-              </div>
-              <button type="button" className="btn btn-primary btn-lg" onClick={createRoom} disabled={busy || isPreview}>
-                {busy ? 'بيتفتح…' : 'افتح الروم'}
-              </button>
+              ))}
             </div>
+            <button type="button" className="btn btn-primary btn-lg btn-block" onClick={createRoom} disabled={busy || isPreview}>
+              {busy ? 'بيتفتح…' : 'افتح روم'}
+            </button>
             {error && (
               <p className="error-text" role="alert">
                 {error}
@@ -107,32 +93,15 @@ export function ScenarioEntry() {
             )}
           </section>
 
-          <span className="entry-rule" aria-hidden="true" />
+          <p className="or-rule">أو ادخل روم مفتوحة</p>
 
-          <section className="entry-group" aria-labelledby="join-h">
-            <h2 id="join-h" className="label">
-              على جهاز الفريق؟ اكتب الكود اللي عند المضيف
-            </h2>
-            <form onSubmit={join} className="entry-row">
-              <CodeInput id="entry-code" value={code} onChange={setCode} />
-              <button type="submit" className="btn btn-ghost btn-lg" disabled={code.length !== 5 || isPreview}>
-                دخول
-              </button>
-            </form>
-          </section>
+          <form onSubmit={join} className="entry-group" aria-label="ادخل روم بالكود">
+            <CodeInput id="entry-code" value={code} onChange={setCode} />
+            <button type="submit" className="btn btn-ghost btn-lg btn-block" disabled={code.length !== 5 || isPreview}>
+              دخول
+            </button>
+          </form>
         </div>
-
-        {others.length > 0 && (
-          <nav className="stage-others" aria-label="قضايا تانية">
-            <span className="note">قضايا تانية:</span>
-            {others.map((s) => (
-              <Link key={s.id} to={`/play/${s.id}`} className="other-case">
-                <img src={covers[s.id]} alt="" />
-                {s.title}
-              </Link>
-            ))}
-          </nav>
-        )}
       </main>
     </div>
   );
