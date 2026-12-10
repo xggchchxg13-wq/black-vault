@@ -1,0 +1,68 @@
+/* Hallmark · v1 · direction: custom, scenario theme (Luxor 1924 daylight: limestone paper, ochre, cyanotype blue, sepia ink) · shape: app screen · posture: restrained · nav: platform team bar · footer: none during play · hero: the light table */
+/* Critique: the only light case on the platform. Paper is the surface, sepia is the ink, cyanotype blue marks the one action per step, gold belongs to the mask alone. */
+/* The Golden Face theme. Applied to any page with [data-scenario='golden-face']. */
+[data-scenario='golden-face'] {
+  --bg: #ece2cb;
+  --bg-raise: #f6efdf;
+  --bg-sunk: #e1d4b6;
+  --ink: #2b1d10;
+  --ink-dim: #5d4a34;
+  --ink-faint: #8a7559;
+  --line: rgb(43 29 16 / 0.16);
+  --line-strong: rgb(43 29 16 / 0.3);
+  --scrim: rgb(236 226 203 / 0.92);
+  --scrim-soft: rgb(236 226 203 / 0.6);
+  --on-ink: #f6efdf;
+  --danger: #a8432a;
+  --ok: #4f7a3a;
+  --focus: #1f5d8c;
+  --accent: #1f5d8c;
+  --accent-ink: #f6efdf;
+
+  --plate: rgb(246 239 223 / 0.9);
+  --plate-line: rgb(43 29 16 / 0.18);
+  --on-art-line: rgb(43 29 16 / 0.32);
+  --on-art-fill: rgb(246 239 223 / 0.55);
+  --shade-up: linear-gradient(to top, #ece2cb 8%, rgb(236 226 203 / 0.78) 40%, transparent 72%);
+  --shade-start: linear-gradient(to left, rgb(236 226 203 / 0.9), transparent 60%);
+  --shade-up-tall: linear-gradient(to top, #ece2cb 32%, rgb(236 226 203 / 0.7) 62%, rgb(236 226 203 / 0.25));
+  --shade-panel: linear-gradient(to top, rgb(236 226 203 / 0.97) 10%, rgb(236 226 203 / 0.55) 52%, rgb(236 226 203 / 0.2));
+
+  /* Scenario palette */
+  --gf-paper: #f6efdf;
+  --gf-paper-2: #efe4c9;
+  --gf-paper-edge: #d9c69c;
+  --gf-sepia: #2b1d10;
+  --gf-sepia-dim: #6b543a;
+  --gf-cyan: #1f5d8c;
+  --gf-cyan-deep: #133b5c;
+  --gf-cyan-wash: rgb(31 93 140 / 0.1);
+  --gf-ochre: #c8964a;
+  --gf-ochre-dim: #9c7232;
+  --gf-red: #a8432a;
+  --gf-red-wash: rgb(168 67 42 / 0.1);
+  --gf-gold-1: #f3d27a;
+  --gf-gold-2: #d4a540;
+  --gf-gold-3: #8f6518;
+  --gf-lapis: #23407a;
+  --gf-lapis-2: #3b62a8;
+  --gf-kohl: #15100a;
+  --gf-glass: #20262b;
+  --gf-glass-edge: #59656e;
+  --gf-lamp: #fff8e6;
+  --gf-sand: #e7d3a6;
+  --gf-sand-dark: #b9995c;
+  --gf-shadow: rgb(43 29 16 / 0.55);
+  --gf-tape: #f3ead2;
+  --gf-shade: rgb(43 29 16 / 0.18);
+  --font-doc: 'Amiri', 'IBM Plex Sans Arabic', serif;
+  --font-latin-doc: 'IM Fell English', Georgia, serif;
+
+  /* The page ink is set on <body> from the dark platform theme; re-apply it so tiles and panels inside this light theme stay readable. */
+  color: var(--ink);
+}
+
+[data-scenario='golden-face'] :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
