@@ -1024,3 +1024,32 @@
     font-size: 0.85rem;
   }
 }
+
+/* Phones: keep the manifest columns readable and let the paper scroll sideways. */
+@media (max-width: 560px) {
+  .gf-manifest table {
+    min-width: 540px;
+  }
+}
+
+.gf-latin {
+  white-space: nowrap;
+  unicode-bidi: isolate;
+}
+
+.gf-scroll {
+  direction: ltr;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.gf-scroll:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .gf-scroll .gf-photo {
+    min-width: 520px;
+  }
+}

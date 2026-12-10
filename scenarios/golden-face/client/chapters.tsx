@@ -474,6 +474,7 @@ export function LastPlate({ ev, send, wrong }: { ev: NonNullable<Evidence['shado
     <div className="gf-grid gf-grid-plate">
       <section className="gf-print" aria-label="آخر لوح في شاسيه مارسيل">
         <p className="gf-caption">شاسيه رقم ٧ (بتاع مارسيل) · اللوح الأخير، اتحمّض النهارده · متصوّر من فوق السقالة</p>
+        <div className="gf-scroll" tabIndex={0} aria-label="اللوح، يتسحب يمين وشمال على الموبايل">
         <svg viewBox={`0 0 ${size * M + 40} ${size * M + 40}`} className="gf-photo" role="img" aria-label="صورة من فوق لفتحة البير والشاخص وظله على شبكة متر في متر">
           <rect width="100%" height="100%" fill="var(--gf-sand)" />
           {Array.from({ length: size * 2 + 1 }, (_, i) => (
@@ -499,6 +500,7 @@ export function LastPlate({ ev, send, wrong }: { ev: NonNullable<Evidence['shado
             <text y="14" textAnchor="middle">ش</text>
           </g>
         </svg>
+        </div>
         <p className="gf-small">الشاخص الأحمر طوله ٢ متر وفوقه قرص نحاس، مغروز عند تقاطع {cols[base[0]]}{arDigits(base[1])}. ظل القرص هو الدايرة اللي في آخر الظل. الخطوط المتقطّعة كل نص متر.</p>
       </section>
       <aside className="gf-side-docs">
