@@ -1,6 +1,7 @@
 import type { ScenarioMeta } from '@bv/engine';
 import { meta as blackVault } from '@bv/scenario-black-vault/meta';
 import { meta as lastTrain } from '@bv/scenario-last-train/meta';
+import { meta as goldenFace } from '@bv/scenario-golden-face/meta';
 
 /**
  * The single list of scenarios the platform knows about, in display order.
@@ -21,7 +22,7 @@ const comingSoon = (id: string, title: string): ScenarioMeta => ({
 export const catalog: ScenarioMeta[] = [
   blackVault,
   lastTrain,
-  comingSoon('case-03', 'CASE 03'),
+  goldenFace,
 ];
 
 export function findScenario(id: string): ScenarioMeta | undefined {

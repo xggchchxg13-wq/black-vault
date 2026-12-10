@@ -5,4 +5,5 @@ import type { ScenarioClientProps } from '@bv/engine';
 export const clients: Record<string, ComponentType<ScenarioClientProps>> = {
   'black-vault': lazy(() => import('@bv/scenario-black-vault/client')),
   'last-train': lazy(() => import('@bv/scenario-last-train/client')),
+  'golden-face': lazy(() => import('@bv/scenario-golden-face/client')),
 };
