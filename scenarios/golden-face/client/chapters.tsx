@@ -153,7 +153,7 @@ export function LightTable({ ev, send, wrong }: { ev: NonNullable<Evidence['ligh
         </p>
         <div className={`gf-plate${positive ? ' is-positive' : ''}`}>
           <div className="gf-plate-glass" style={{ transform: mirrored ? 'scaleX(-1)' : undefined }}>
-            <span className="gf-notch" aria-hidden="true" />
+            <span className="gf-tab-mark" aria-hidden="true" />
             <Mask id="plate" marks={ev.marks} band={ev.band} tone="plate" />
           </div>
         </div>
