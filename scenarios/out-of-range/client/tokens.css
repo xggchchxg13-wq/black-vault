@@ -1,0 +1,64 @@
+/* Hallmark · v1 · direction: custom, scenario theme (search-and-rescue ops room, Sinai, December night: deep navy, topographic linework, signal orange for the one action) · shape: app screen · posture: restrained · nav: platform team bar · footer: none during play · hero: the search map */
+/* Critique: modern and functional, unlike the other cases' period paper. Navy surfaces, pale map ink, orange only where a team acts or where the signal is; cyan for measured data. */
+/* The Out of Range theme. Applied to any page with [data-scenario='out-of-range']. */
+[data-scenario='out-of-range'] {
+  --bg: #0a1320;
+  --bg-raise: #111d2e;
+  --bg-sunk: #070d17;
+  --ink: #e6edf5;
+  --ink-dim: #9fb0c3;
+  --ink-faint: #6b7e93;
+  --line: #1f3047;
+  --line-strong: #2e4562;
+  --scrim: rgb(5 10 18 / 0.82);
+  --scrim-soft: rgb(5 10 18 / 0.4);
+  --on-ink: #0a1320;
+  --danger: #ff6b5a;
+  --ok: #8be08b;
+  --focus: #ffb347;
+  --accent: #ff7a1a;
+  --accent-ink: #160a02;
+
+  --plate: rgb(10 19 32 / 0.82);
+  --plate-line: rgb(230 237 245 / 0.16);
+  --on-art-line: rgb(230 237 245 / 0.3);
+  --on-art-fill: rgb(10 19 32 / 0.5);
+  --shade-up: linear-gradient(to top, #0a1320 6%, rgb(10 19 32 / 0.72) 38%, transparent 70%);
+  --shade-start: linear-gradient(to left, rgb(10 19 32 / 0.88), transparent 58%);
+  --shade-up-tall: linear-gradient(to top, #0a1320 30%, rgb(10 19 32 / 0.6) 60%, rgb(10 19 32 / 0.2));
+  --shade-panel: linear-gradient(to top, rgb(7 13 23 / 0.96) 8%, rgb(7 13 23 / 0.45) 50%, rgb(7 13 23 / 0.15));
+
+  /* Scenario palette */
+  --or-night: #0a1320;
+  --or-panel: #111d2e;
+  --or-panel-2: #16253a;
+  --or-map: #0e1a2a;
+  --or-map-line: rgb(159 176 195 / 0.22);
+  --or-map-line-strong: rgb(159 176 195 / 0.45);
+  --or-contour: #3d5a7a;
+  --or-signal: #ff7a1a;
+  --or-signal-soft: rgb(255 122 26 / 0.16);
+  --or-data: #4fd1e8;
+  --or-data-soft: rgb(79 209 232 / 0.14);
+  --or-wadi: #5fa8ff;
+  --or-cliff: #b9c6d4;
+  --or-star: #f4f7ff;
+  --or-sky-1: #050912;
+  --or-sky-2: #0f1d33;
+  --or-ridge: #02050a;
+  --or-photo-sky: #a9c4dc;
+  --or-photo-sky-2: #e8d6b8;
+  --or-rock-1: #8a6a52;
+  --or-rock-2: #5e4636;
+  --or-rock-3: #b48a68;
+  --or-skin: #c6906b;
+  --or-cloth: #2f4a6b;
+  --or-scarf: #e3572b;
+  --or-scarf-2: #f6e7d2;
+  --or-steel: #8d99a6;
+  --or-wave: #4fd1e8;
+  --or-wave-bell: #ff7a1a;
+  --font-or: 'Readex Pro', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+
+  color: var(--ink);
+}
