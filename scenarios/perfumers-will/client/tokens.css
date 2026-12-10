@@ -1,0 +1,59 @@
+/* Hallmark · v1 · direction: custom, scenario theme (a perfumer's shop in Attarine, Alexandria 1956: deep sea-green walls, cream paper, brass art-deco rules, coral for the one action) · shape: app screen · posture: restrained · nav: platform team bar · footer: none during play · hero: the chapter's object */
+/* Critique: warm period paper on a cool sea-green room; brass is ornament only, coral is the action; handwriting appears only where Yannis or a claimant wrote. */
+/* The Perfumer's Will theme. Applied to any page with [data-scenario='perfumers-will']. */
+[data-scenario='perfumers-will'] {
+  --bg: #0d2826;
+  --bg-raise: #133532;
+  --bg-sunk: #08201e;
+  --ink: #f3e9d6;
+  --ink-dim: #c5bba6;
+  --ink-faint: #8c8573;
+  --line: #24453f;
+  --line-strong: #376059;
+  --scrim: rgb(6 22 20 / 0.84);
+  --scrim-soft: rgb(6 22 20 / 0.4);
+  --on-ink: #0d2826;
+  --danger: #ff8a73;
+  --ok: #a7d49b;
+  --focus: #f0c45a;
+  --accent: #e8735a;
+  --accent-ink: #1d0a05;
+
+  --plate: rgb(13 40 38 / 0.82);
+  --plate-line: rgb(243 233 214 / 0.16);
+  --on-art-line: rgb(243 233 214 / 0.3);
+  --on-art-fill: rgb(13 40 38 / 0.5);
+  --shade-up: linear-gradient(to top, #0d2826 6%, rgb(13 40 38 / 0.72) 38%, transparent 70%);
+  --shade-start: linear-gradient(to left, rgb(13 40 38 / 0.88), transparent 58%);
+  --shade-up-tall: linear-gradient(to top, #0d2826 30%, rgb(13 40 38 / 0.62) 60%, rgb(13 40 38 / 0.2));
+  --shade-panel: linear-gradient(to top, rgb(8 32 30 / 0.96) 8%, rgb(8 32 30 / 0.45) 50%, rgb(8 32 30 / 0.15));
+
+  /* Scenario palette */
+  --pw-room: #0d2826;
+  --pw-panel: #133532;
+  --pw-panel-2: #18403c;
+  --pw-paper: #f3e9d6;
+  --pw-paper-2: #e7d9bd;
+  --pw-paper-edge: #cdbb97;
+  --pw-paper-ink: #2b231a;
+  --pw-paper-dim: #6b5d48;
+  --pw-brass: #c99a2e;
+  --pw-brass-soft: rgb(201 154 46 / 0.18);
+  --pw-coral: #e8735a;
+  --pw-coral-soft: rgb(232 115 90 / 0.16);
+  --pw-sea: #2f8f83;
+  --pw-sea-soft: rgb(47 143 131 / 0.16);
+  --pw-lemon: #8a5a1c;
+  --pw-glass: #9fd3c7;
+  --pw-glass-2: #5fa99b;
+  --pw-ticket: #e9d27a;
+  --pw-ticket-2: #f4e7b0;
+  --pw-hole: #0d2826;
+  --pw-steel: #9aa5a3;
+  --pw-pin: #d9c08a;
+  --font-pw-display: 'Reem Kufi', 'IBM Plex Sans Arabic', sans-serif;
+  --font-pw-hand: 'Aref Ruqaa', 'IBM Plex Sans Arabic', serif;
+  --font-pw-greek: 'GFS Didot', 'Noto Serif', Georgia, serif;
+
+  color: var(--ink);
+}

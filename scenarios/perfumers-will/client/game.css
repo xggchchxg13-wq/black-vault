@@ -1,0 +1,994 @@
+/* Hallmark · v1 · direction: custom, scenario screen (a perfumer's shop in 1956: cream papers on a sea-green bench, brass rules, coral for the one action) · shape: app screen · posture: restrained · nav: platform team bar · footer: none during play · hero: the chapter's object */
+/* The Perfumer's Will in-game styles. Colours and faces come from tokens.css. */
+
+.pw {
+  --pw-gap: clamp(12px, 1.6vw, 20px);
+  display: grid;
+  gap: var(--pw-gap);
+  padding: clamp(12px, 2vw, 28px) var(--gutter) 24px;
+  color: var(--ink);
+  font-family: var(--font-body);
+}
+
+.pw-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-4);
+  border-bottom: 1px solid var(--line-strong);
+  padding-bottom: var(--space-3);
+}
+
+.pw-kicker {
+  margin: 0;
+  color: var(--pw-coral);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.pw-title {
+  margin: 2px 0 4px;
+  font-weight: 700;
+  font-size: clamp(1.7rem, 3.4vw, 2.6rem);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.pw-brief {
+  margin: 0;
+  max-width: 64ch;
+  color: var(--ink-dim);
+  line-height: 1.7;
+}
+
+.pw-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 250px;
+  gap: var(--pw-gap);
+  align-items: start;
+}
+
+.pw-work {
+  min-width: 0;
+}
+
+.pw-grid {
+  display: grid;
+  gap: var(--pw-gap);
+  align-items: start;
+}
+
+.pw-side {
+  display: grid;
+  gap: var(--pw-gap);
+}
+
+.pw-panel {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--pw-panel);
+  color: var(--ink-dim);
+  font-size: var(--step--1);
+  line-height: 1.6;
+}
+
+.pw-label {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.pw-small {
+  margin: 0;
+  color: var(--ink-faint);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.pw-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--pw-glass);
+}
+
+.pw-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* ───────── controls ───────── */
+
+.pw-btn {
+  min-height: var(--control-sm);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--pw-panel-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--step--1);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pw-btn:hover:not(:disabled) {
+  border-color: var(--pw-glass);
+}
+
+.pw-btn:active:not(:disabled) {
+  background: var(--pw-sea-soft);
+}
+
+.pw-btn[aria-pressed='true'] {
+  border-color: var(--pw-coral);
+}
+
+.pw-btn-go {
+  min-height: var(--control-md);
+  border-color: var(--pw-coral);
+  background: var(--pw-coral);
+  color: var(--accent-ink);
+}
+
+.pw-btn-go:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+
+.pw-btn-go:active:not(:disabled) {
+  background: var(--pw-coral);
+  color: var(--accent-ink);
+  border-color: var(--ink);
+}
+
+.pw-btn:disabled {
+  border-color: var(--line);
+  background: var(--bg-sunk);
+  color: var(--ink-faint);
+  cursor: not-allowed;
+}
+
+.pw-mute {
+  flex: none;
+}
+
+.pw-answer {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.pw-note {
+  margin: 0;
+  min-height: 1.6em;
+  color: var(--danger);
+  line-height: 1.6;
+}
+
+.pw-warn {
+  display: block;
+  color: var(--ink-faint);
+}
+
+.pw-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.pw-field {
+  display: grid;
+  gap: 4px;
+  color: var(--ink-dim);
+  font-size: var(--step--1);
+}
+
+.pw-input {
+  min-height: var(--control-md);
+  min-width: 5ch;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-field);
+  background: var(--bg-sunk);
+  color: var(--ink);
+  font: inherit;
+  font-family: var(--font-mono);
+}
+
+.pw-input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.pw-input-sm {
+  min-height: var(--control-sm);
+  width: 8ch;
+}
+
+/* Locked instruments: the team can still read, but not act. */
+.play[data-locked~='notebook'] [data-device='notebook'],
+.play[data-locked~='bench'] [data-device='bench'],
+.play[data-locked~='tin'] [data-device='tin'],
+.play[data-locked~='musicbox'] [data-device='musicbox'],
+.play[data-locked~='lamp'] [data-device='lamp'],
+.play[data-locked~='typewriter'] [data-device='typewriter'] {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* ───────── log ───────── */
+
+.pw-file {
+  position: sticky;
+  top: 12px;
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--bg-raise);
+}
+
+.pw-file h3 {
+  margin: 0 0 var(--space-2);
+  font-size: 1.05rem;
+}
+
+.pw-file ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.pw-file button {
+  display: flex;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 40px;
+  align-items: center;
+  padding: 4px var(--space-2);
+  border: 0;
+  border-radius: var(--radius-field);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--step--1);
+  text-align: start;
+  cursor: pointer;
+}
+
+.pw-file button:hover {
+  background: var(--pw-sea-soft);
+}
+
+/* ───────── reveal ───────── */
+
+.pw-reveal {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  padding: var(--gutter);
+  background: var(--scrim);
+}
+
+.pw-reveal-card {
+  display: grid;
+  gap: var(--space-3);
+  width: min(600px, 100%);
+  padding: var(--space-6);
+  border-radius: var(--radius-card);
+  border-top: 4px solid var(--pw-coral);
+  background: var(--pw-panel);
+  color: var(--ink);
+  animation: pw-rise var(--dur-2) var(--ease) both;
+}
+
+.pw-reveal-card h2 {
+  margin: 0;
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  text-wrap: balance;
+}
+
+.pw-reveal-card p {
+  margin: 0;
+  line-height: 1.9;
+  color: var(--ink);
+}
+
+.pw-reveal-card .pw-kicker {
+  color: var(--pw-coral);
+}
+
+.pw-reveal-card .pw-btn-go {
+  justify-self: start;
+}
+
+@keyframes pw-rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+
+/* ───────── intro and ending ───────── */
+
+.pw-intro,
+.pw-ending {
+  position: relative;
+  min-height: calc(100vh - 64px);
+  display: grid;
+  align-items: end;
+  padding: 0;
+  overflow: hidden;
+}
+
+.pw-intro-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+}
+
+.pw-intro::after,
+.pw-ending::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--shade-up-tall);
+}
+
+.pw-intro-text,
+.pw-ending-card {
+  width: min(760px, 100%);
+  padding: clamp(20px, 4vw, 56px) var(--gutter);
+  font-family: var(--font-body);
+}
+
+.pw-intro-line {
+  margin: 0 0 var(--space-3);
+  font-size: clamp(1.1rem, 2vw, 1.45rem);
+  line-height: 1.7;
+  animation: pw-rise var(--dur-3) var(--ease) both;
+}
+
+.pw-intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.pw-ending-card {
+  display: grid;
+  gap: var(--space-4);
+  background: var(--scrim);
+  line-height: 1.8;
+}
+
+.pw-ending-card p {
+  margin: 0;
+}
+
+.pw-epilogue {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-5);
+}
+
+.pw-epilogue li {
+  display: grid;
+  gap: 2px;
+  font-size: var(--step--1);
+  color: var(--ink-dim);
+}
+
+.pw-epilogue strong {
+  color: var(--ink);
+}
+
+.pw-file-end summary {
+  cursor: pointer;
+  color: var(--pw-coral);
+  font-weight: 600;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+}
+
+.pw-file-end ol {
+  display: grid;
+  gap: var(--space-3);
+  padding-inline-start: 1.2em;
+}
+
+.pw-file-end p {
+  color: var(--ink-dim);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pw-reveal-card,
+  .pw-intro-line {
+    animation: none;
+  }
+}
+
+/* ───────── tablet and phone ───────── */
+
+@media (max-width: 1100px) {
+  .pw-desk,
+  .pw-grid-wide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pw-file {
+    position: static;
+  }
+}
+
+@media (max-width: 760px) {
+  .pw-head {
+    flex-direction: column;
+  }
+
+  .pw-epilogue {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ───────── case-specific type and surfaces ───────── */
+
+.pw-title,
+.pw-reveal-card h2,
+.pw-file h3,
+.pw-doc-title {
+  font-family: var(--font-pw-display);
+}
+
+.pw-kicker {
+  color: var(--pw-brass);
+}
+
+.pw-head {
+  border-bottom: 1px solid var(--pw-brass);
+}
+
+.pw-grid-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pw-grid-wide {
+  grid-template-columns: minmax(0, 2.2fr) minmax(220px, 1fr);
+}
+
+.pw-paper {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  padding: var(--space-5);
+  border-radius: var(--radius-field);
+  border: 1px solid var(--pw-paper-edge);
+  background: var(--pw-paper);
+  color: var(--pw-paper-ink);
+  line-height: 1.7;
+}
+
+.pw-paper .pw-small {
+  color: var(--pw-paper-dim);
+}
+
+.pw-doc-title {
+  margin: 0;
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--pw-paper-edge);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.pw-hand {
+  font-family: var(--font-pw-hand);
+  font-size: 1.2rem;
+}
+
+.pw-margin {
+  margin: 0;
+  color: var(--pw-lemon);
+}
+
+.pw-greek {
+  font-family: var(--font-pw-greek);
+}
+
+/* ───────── 1 · note and shelf ───────── */
+
+.pw-greek-note {
+  margin: 0;
+  font-size: clamp(1.3rem, 2.4vw, 1.75rem);
+  line-height: 1.8;
+  word-spacing: 0.3em;
+  overflow-wrap: anywhere;
+}
+
+.pw-greek-note .is-marked {
+  background: var(--pw-coral-soft);
+  outline: 2px solid var(--pw-coral);
+  border-radius: 3px;
+}
+
+.pw-chart {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 4px;
+}
+
+.pw-chart-cell {
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  min-height: 52px;
+  padding: 4px 2px;
+  border: 1px solid var(--pw-paper-edge);
+  border-radius: var(--radius-field);
+  background: var(--pw-paper-2);
+  color: var(--pw-paper-ink);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.pw-chart-cell .pw-greek {
+  font-size: 1.25rem;
+  line-height: 1.1;
+}
+
+.pw-chart-cell:hover {
+  border-color: var(--pw-sea);
+}
+
+.pw-chart-cell:active {
+  background: var(--pw-paper);
+}
+
+.pw-chart-cell[aria-pressed='true'] {
+  border-color: var(--pw-coral);
+  background: var(--pw-paper);
+}
+
+.pw-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  gap: var(--space-2);
+}
+
+.pw-bottle {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: var(--space-2) 4px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-field);
+  background: var(--bg-sunk);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--step--1);
+  cursor: pointer;
+}
+
+.pw-bottle svg {
+  width: 36px;
+  height: auto;
+}
+
+.pw-bottle:hover {
+  border-color: var(--line-strong);
+}
+
+.pw-bottle:active {
+  border-color: var(--pw-glass);
+}
+
+.pw-bottle[aria-checked='true'] {
+  border-color: var(--pw-coral);
+}
+
+.pw-bottle-glass {
+  fill: var(--pw-glass-2);
+  stroke: var(--pw-glass);
+  stroke-width: 1.5;
+}
+
+.pw-bottle-cap {
+  fill: var(--pw-brass);
+}
+
+.pw-bottle-label {
+  fill: var(--pw-paper);
+}
+
+/* ───────── 2 · formula and bench ───────── */
+
+.pw-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.pw-table th,
+.pw-table td {
+  padding: 4px var(--space-2);
+  border-bottom: 1px solid var(--pw-paper-edge);
+  text-align: start;
+}
+
+.pw-table th {
+  color: var(--pw-paper-dim);
+  font-weight: 400;
+  font-size: var(--step--1);
+}
+
+.pw-bench {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.pw-bench li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink);
+}
+
+.pw-step {
+  min-width: var(--control-md);
+  min-height: var(--control-md);
+  padding: 0;
+  font-size: 1.3rem;
+}
+
+.pw-count {
+  width: 5ch;
+  min-width: 0;
+  padding: 0;
+  text-align: center;
+  font-size: 1.2rem;
+}
+
+.pw-flacon {
+  height: 14px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-sunk);
+  border: 1px solid var(--line-strong);
+  overflow: hidden;
+}
+
+.pw-flacon span {
+  display: block;
+  height: 100%;
+  background: var(--pw-glass);
+}
+
+.pw-flacon span.is-over {
+  background: var(--danger);
+}
+
+/* ───────── 3 · tickets ───────── */
+
+.pw-tickets-wrap,
+.pw-claims-wrap {
+  display: grid;
+  gap: var(--pw-gap);
+}
+
+.pw-tickets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: var(--space-3);
+}
+
+.pw-ticket,
+.pw-cylinder {
+  direction: ltr;
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pw-ticket-paper {
+  fill: var(--pw-ticket);
+  stroke: var(--pw-brass);
+}
+
+.pw-ticket-head,
+.pw-ticket-sub,
+.pw-ticket-st {
+  fill: var(--pw-paper-ink);
+  font-family: var(--font-body);
+  font-size: 11px;
+}
+
+.pw-ticket-sub {
+  fill: var(--pw-paper-dim);
+}
+
+.pw-ticket-st {
+  font-size: 10.5px;
+}
+
+.pw-ticket-year {
+  fill: var(--pw-paper-ink);
+  font-family: var(--font-pw-display);
+  font-size: 20px;
+}
+
+.pw-ticket-n {
+  fill: var(--pw-paper-ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pw-hole {
+  fill: var(--pw-hole);
+}
+
+.pw-dot {
+  fill: var(--pw-paper-dim);
+}
+
+.pw-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.pw-field {
+  display: grid;
+  gap: 4px;
+  color: var(--ink-dim);
+  font-size: var(--step--1);
+}
+
+.pw-input {
+  min-height: var(--control-md);
+  min-width: 6ch;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-field);
+  background: var(--bg-sunk);
+  color: var(--ink);
+  font: inherit;
+}
+
+.pw-input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+/* ───────── 4 · music box ───────── */
+
+.pw-drum {
+  fill: var(--pw-panel-2);
+  stroke: var(--pw-brass);
+  stroke-width: 2;
+}
+
+.pw-drum-line {
+  stroke: var(--line-strong);
+}
+
+.pw-col {
+  fill: transparent;
+}
+
+.pw-col.is-on {
+  fill: var(--pw-coral-soft);
+}
+
+.pw-tooth {
+  fill: var(--pw-steel);
+}
+
+.pw-tooth-n {
+  fill: var(--ink);
+  font-family: var(--font-body);
+  font-size: 18px;
+}
+
+.pw-start {
+  fill: var(--pw-coral);
+}
+
+.pw-start-label {
+  fill: var(--pw-coral);
+  font-family: var(--font-body);
+  font-size: 15px;
+}
+
+.pw-pin {
+  fill: var(--pw-pin);
+  stroke: var(--pw-room);
+  stroke-width: 2;
+}
+
+.pw-pin-bent {
+  stroke: var(--pw-pin);
+  stroke-width: 4;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+
+/* ───────── 5 · claims and lemon ink ───────── */
+
+.pw-claims {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--pw-gap);
+}
+
+.pw-claim {
+  border-width: 2px;
+}
+
+.pw-claim.is-picked {
+  border-color: var(--pw-coral);
+}
+
+.pw-claim-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pw-claim-text {
+  margin: 0;
+}
+
+.pw-ink {
+  min-height: 96px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--pw-paper-edge);
+  border-radius: var(--radius-field);
+  color: var(--pw-lemon);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+.pw-ink.is-warming {
+  background: var(--pw-paper-2);
+}
+
+.pw-ink p {
+  margin: 0;
+}
+
+.pw-btn-small {
+  min-height: var(--control-sm);
+  padding: 0 var(--space-3);
+  justify-self: start;
+}
+
+.pw-paper .pw-btn:not(.pw-btn-go) {
+  background: var(--pw-paper-2);
+  border-color: var(--pw-paper-edge);
+  color: var(--pw-paper-ink);
+}
+
+.pw-paper .pw-btn[aria-pressed='true'] {
+  border-color: var(--pw-coral);
+  color: var(--pw-paper-ink);
+}
+
+/* ───────── 6 · label and typewriter ───────── */
+
+.pw-label-plate {
+  display: grid;
+  place-items: center;
+  min-height: 84px;
+  padding: var(--space-3);
+  border: 3px double var(--pw-brass);
+  border-radius: var(--radius-field);
+  background: var(--pw-paper);
+  color: var(--pw-paper-ink);
+  font-size: 2rem;
+  letter-spacing: 0.12em;
+}
+
+.pw-keys {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 4px;
+}
+
+.pw-key {
+  min-height: var(--control-md);
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--bg-sunk);
+  color: var(--ink);
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.pw-key:hover {
+  border-color: var(--pw-glass);
+}
+
+.pw-key:active {
+  background: var(--pw-sea-soft);
+}
+
+.pw-key-wide {
+  grid-column: span 3;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-body);
+  font-size: var(--step--1);
+}
+
+.pw-people {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-field);
+  color: var(--ink);
+}
+
+.pw-people legend {
+  padding: 0 var(--space-2);
+  color: var(--ink-dim);
+}
+
+.pw-person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  cursor: pointer;
+}
+
+.pw-person input {
+  accent-color: var(--pw-coral);
+  width: 20px;
+  height: 20px;
+}
+
+.pw-reveal-card {
+  border-top-color: var(--pw-brass);
+}
+
+@media (max-width: 1100px) {
+  .pw-grid-two,
+  .pw-claims {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .pw-tickets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pw-bench li {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+  }
+}
+
+.pw-paper .pw-num {
+  color: var(--pw-paper-ink);
+  font-weight: 700;
+}

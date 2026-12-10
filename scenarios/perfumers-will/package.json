@@ -1,0 +1,16 @@
+{
+  "name": "@bv/scenario-perfumers-will",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./meta": "./meta.ts",
+    "./cover": "./client/cover.ts",
+    "./theme.css": "./client/tokens.css",
+    "./client": "./client/index.tsx",
+    "./server": "./server/index.ts"
+  },
+  "peerDependencies": {
+    "react": "^19.2.0"
+  }
+}
