@@ -373,6 +373,7 @@ export function Bell({ ev, send, wrong }: { ev: NonNullable<Evidence['bell']>; s
             ▶ شغّلوا الرسالة
           </button>
         </div>
+        <div className="or-scroll" tabIndex={0} aria-label="الصورة بتتسحب يمين وشمال على الموبايل">
         <svg
           viewBox={`0 0 ${W} ${H}`}
           className="or-wave"
@@ -408,6 +409,7 @@ export function Bell({ ev, send, wrong }: { ev: NonNullable<Evidence['bell']>; s
           )}
           {head != null && <line x1={tx(head)} x2={tx(head)} y1={6} y2={142} className="or-head" />}
         </svg>
+        </div>
         <p className="or-small">الأرقام تحت الموجة بالثواني من أول التسجيل. الشَرط الصغيرة كل ٠٫١ ثانية. دوسوا على الموجة تعلّموا وقت.</p>
         <ol className="or-transcript">
           {ev.transcript.map((l) => (
@@ -497,7 +499,7 @@ export function Sms({ ev, send, wrong }: { ev: NonNullable<Evidence['sms']>; sen
       <aside className="or-side">
         <section className="or-panel" aria-label="رسالة سالم">
           <p className="or-label">جهاز عيد · رسالة بالقمر الصناعي</p>
-          <p className="or-sms" dir="ltr">{ev.raw.replace(/_/g, '▯')}</p>
+          <p className="or-sms" dir="ltr">{ev.raw.replace(/_/g, '?')}</p>
           <p className="or-small">
             عيد: «POS = المربع، أول رقم شرق وتاني رقم شمال، وكل واحد بعده رقم المية متر. CHK = آخر رقم في مجموع الأربع أرقام.»
           </p>
@@ -518,14 +520,14 @@ export function Sms({ ev, send, wrong }: { ev: NonNullable<Evidence['sms']>; sen
         >
           <div className="or-fields" dir="ltr">
             <label className="or-field">
-              <span>شرق {ev.e}▯</span>
+              <span>شرق {ev.e}؟</span>
               <select className="or-input" value={e} onChange={(x) => setE(x.target.value)}>
                 <option value="">–</option>
                 {Array.from({ length: 10 }, (_, i) => <option key={i} value={i}>{i}</option>)}
               </select>
             </label>
             <label className="or-field">
-              <span>شمال {ev.n}▯</span>
+              <span>شمال {ev.n}؟</span>
               <select className="or-input" value={n} onChange={(x) => setN(x.target.value)}>
                 <option value="">–</option>
                 {Array.from({ length: 10 }, (_, i) => <option key={i} value={i}>{i}</option>)}
@@ -548,6 +550,7 @@ export function SkyPhoto({ ev, send, wrong }: { ev: NonNullable<Evidence['sky']>
     <div className="or-grid or-grid-wide">
       <section className="or-panel" aria-label="صورة السما" data-device="gallery">
         <p className="or-label">ستوري نور · ٢٢:١٠ · «من بُق الكهف. السما هنا مش طبيعية»</p>
+        <div className="or-scroll" tabIndex={0} aria-label="الصورة بتتسحب يمين وشمال على الموبايل">
         <svg viewBox="0 0 1000 600" className="or-sky" role="img" aria-label="صورة ليل: نجوم فوق خط جبل">
           <defs>
             <linearGradient id={`${id}sky`} x1="0" y1="0" x2="0" y2="1">
@@ -585,6 +588,7 @@ export function SkyPhoto({ ev, send, wrong }: { ev: NonNullable<Evidence['sky']>
           ))}
           <polygon points={`0,600 ${ev.ridge.map(([x, y]) => `${x},${y}`).join(' ')} 1000,600`} fill="var(--or-ridge)" />
         </svg>
+        </div>
         <p className="or-small">النجوم اللامعة بس هي اللي تتختار. دوسوا على النجمة اللي إنتو شايفين إنها النجم القطبي.</p>
       </section>
       <aside className="or-side">
@@ -609,6 +613,7 @@ export function Dispatch({ ev, send, wrong, misdispatch, max }: { ev: NonNullabl
   return (
     <div className="or-grid or-grid-map">
       <section className="or-panel or-mapwrap" aria-label="خريطة النزول" data-device="radio">
+        <div className="or-scroll" tabIndex={0} aria-label="الصورة بتتسحب يمين وشمال على الموبايل">
         <svg viewBox="0 0 2300 1400" className="or-map or-map-wide" role="img" aria-label="خريطة كنتور حوالين الكهف، فيها خط الجبل وأربع أماكن نزول">
           <rect width="2300" height="1400" fill="var(--or-map)" />
           {ev.contours.map((c, i) => (
@@ -654,6 +659,7 @@ export function Dispatch({ ev, send, wrong, misdispatch, max }: { ev: NonNullabl
             <text y="50" textAnchor="middle">ش</text>
           </g>
         </svg>
+        </div>
       </section>
       <aside className="or-side">
         <section className="or-panel" aria-label="كارت الطيار">

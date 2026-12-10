@@ -58,7 +58,7 @@ Every answer is generated per team from the room seed and the team index (`scena
 ## 4 · Salem's message (messenger)
 
 **Evidence.**
-- `POS E▯ N▯ CHK c`: the tens digits are known (same square or the next, since they walked on after 17:00); the units are lost.
+- `POS E? N? CHK c`: the tens digits are known (same square or the next, since they walked on after 17:00); the units are lost.
 - Eid's rule: CHK is the last digit of E + e + N + n.
 - A zoomed map of that square on a 100 m grid, with the wadi and cliffs. Tapping an intersection drops a pin.
 

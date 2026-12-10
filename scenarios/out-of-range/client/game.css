@@ -873,3 +873,26 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Phones: detailed figures keep a readable size and scroll sideways. */
+.or-scroll {
+  direction: ltr;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.or-scroll:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .or-scroll .or-wave {
+    min-width: 640px;
+  }
+
+  .or-scroll .or-sky,
+  .or-scroll .or-map-wide {
+    min-width: 600px;
+  }
+}
