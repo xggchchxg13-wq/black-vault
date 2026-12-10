@@ -14,6 +14,7 @@
     "@bv/scenario-black-vault": "*",
     "@bv/scenario-last-train": "*",
     "@bv/scenario-golden-face": "*",
+    "@bv/scenario-out-of-range": "*",
     "socket.io": "^4.8.3",
     "tsx": "^4.21.0"
   },
