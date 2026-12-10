@@ -15,6 +15,7 @@
     "@bv/scenario-last-train": "*",
     "@bv/scenario-golden-face": "*",
     "@bv/scenario-out-of-range": "*",
+    "@bv/scenario-perfumers-will": "*",
     "socket.io": "^4.8.3",
     "tsx": "^4.21.0"
   },

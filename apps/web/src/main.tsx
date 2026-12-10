@@ -8,6 +8,7 @@ import '@bv/scenario-black-vault/theme.css';
 import '@bv/scenario-last-train/theme.css';
 import '@bv/scenario-golden-face/theme.css';
 import '@bv/scenario-out-of-range/theme.css';
+import '@bv/scenario-perfumers-will/theme.css';
 import { Lobby } from './pages/Lobby.tsx';
 import { ScenarioEntry } from './pages/ScenarioEntry.tsx';
 import { Join } from './pages/Join.tsx';

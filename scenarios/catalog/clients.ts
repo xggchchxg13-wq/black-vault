@@ -7,4 +7,5 @@ export const clients: Record<string, ComponentType<ScenarioClientProps>> = {
   'last-train': lazy(() => import('@bv/scenario-last-train/client')),
   'golden-face': lazy(() => import('@bv/scenario-golden-face/client')),
   'out-of-range': lazy(() => import('@bv/scenario-out-of-range/client')),
+  'perfumers-will': lazy(() => import('@bv/scenario-perfumers-will/client')),
 };

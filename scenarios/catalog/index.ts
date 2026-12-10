@@ -3,6 +3,7 @@ import { meta as blackVault } from '@bv/scenario-black-vault/meta';
 import { meta as lastTrain } from '@bv/scenario-last-train/meta';
 import { meta as goldenFace } from '@bv/scenario-golden-face/meta';
 import { meta as outOfRange } from '@bv/scenario-out-of-range/meta';
+import { meta as perfumersWill } from '@bv/scenario-perfumers-will/meta';
 
 /**
  * The single list of scenarios the platform knows about, in display order.
@@ -25,6 +26,7 @@ export const catalog: ScenarioMeta[] = [
   lastTrain,
   goldenFace,
   outOfRange,
+  perfumersWill,
 ];
 
 export function findScenario(id: string): ScenarioMeta | undefined {
