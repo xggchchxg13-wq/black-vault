@@ -973,6 +973,7 @@
 
 @media (max-width: 1100px) {
   .pw-grid-two,
+  .pw-grid-wide,
   .pw-claims {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -980,7 +981,8 @@
 
 @media (max-width: 560px) {
   .pw-tickets {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 340px);
+    justify-content: center;
   }
 
   .pw-bench li {
@@ -991,4 +993,21 @@
 .pw-paper .pw-num {
   color: var(--pw-paper-ink);
   font-weight: 700;
+}
+
+.pw-scroll {
+  direction: ltr;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.pw-scroll:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .pw-scroll .pw-cylinder {
+    min-width: 600px;
+  }
 }

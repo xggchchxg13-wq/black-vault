@@ -327,6 +327,7 @@ export function MusicBox({ ev, send, wrong }: { ev: NonNullable<Evidence['musicb
             ▶ لفّوا الزمبلك
           </button>
         </div>
+        <div className="pw-scroll" tabIndex={0} aria-label="الأسطوانة، تتسحب يمين وشمال على الموبايل">
         <svg viewBox={`0 0 ${X0 + ev.cols * CW + 20} ${Y0 + 8 * RH + 30}`} className="pw-cylinder" role="img" aria-label="الأسطوانة مفرودة: الأعمدة هي الوقت، والصفوف هي سنان المشط من ١ لـ ٨">
           <rect x={X0} y={Y0} width={ev.cols * CW} height={8 * RH} className="pw-drum" />
           {Array.from({ length: 8 }, (_, i) => (
@@ -350,6 +351,7 @@ export function MusicBox({ ev, send, wrong }: { ev: NonNullable<Evidence['musicb
             );
           })}
         </svg>
+        </div>
         <p className="pw-small">الأسطوانة مفرودة. لما الزمبلك يلف، الأعمدة بتعدّي على المشط واحد ورا التاني من الشمال لليمين، ولما توصل للآخر بتلف تاني من الأول. الدبوس بيضرب السنّة اللي في صفّه.</p>
       </section>
       <aside className="pw-side">
