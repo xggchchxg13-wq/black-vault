@@ -22,11 +22,12 @@ const dateAr = (d: number, m: number) => `${arDigits(d)} ${MONTHS[m - 1]}`;
 // ---------- 1 · the note in Greek letters ----------
 function buildNote(r: Rng) {
   const greek = shuffled(GR, r);
-  const enc = new Map(AR.map((a, i) => [a, greek[i]!]));
-  const chart: Chart = AR.map((a) => [enc.get(a)!, a]);
+  // A plain object, not a Map: team state is saved as JSON.
+  const enc: Record<string, string> = Object.fromEntries(AR.map((a, i) => [a, greek[i]!]));
+  const chart: Chart = AR.map((a) => [enc[a]!, a]);
   const [notHere, here] = shuffled(ESSENCES, r);
   const text = `يا ابني، المفتاح مش في ال${notHere}. المفتاح في ال${here}.`;
-  const encoded = [...text].map((ch) => (ch === '،' ? ',' : enc.get(fold(ch)) ?? ch)).join('');
+  const encoded = [...text].map((ch) => (ch === '،' ? ',' : enc[fold(ch)] ?? ch)).join('');
   return { chart: shuffled(chart, r), enc, greek: encoded, shelf: shuffled(ESSENCES, r), answer: here!, decoy: notHere! };
 }
 
@@ -149,7 +150,7 @@ function createTeam({ teamIndex, seed }: { teamIndex: number; seed: number }): T
 
 /** The name on the label, in this team's chart: ي ح ي ى. */
 function labelAnswer(s: TeamState) {
-  return ['ي', 'ح', 'ي', 'ي'].map((a) => s.note.enc.get(a)!);
+  return ['ي', 'ح', 'ي', 'ي'].map((a) => s.note.enc[a]!);
 }
 
 function evidence(s: TeamState): Evidence {
@@ -256,7 +257,7 @@ function act(s: TeamState, raw: unknown): ActionOutcome {
       const letters = Array.isArray(a.letters) ? a.letters.map((x) => String(x)).slice(0, 12) : [];
       const heir = String(a.heir ?? '');
       const want = labelAnswer(s);
-      const yanni = ['ي', 'ن', 'ي'].map((x) => s.note.enc.get(x)!);
+      const yanni = ['ي', 'ن', 'ي'].map((x) => s.note.enc[x]!);
       if (!letters.length || !PEOPLE.some((p) => p.id === heir)) miss = 'اكتبوا الاسم بالحروف واختاروا الوريث.';
       else if (letters.join('') === yanni.join('')) miss = 'ده «يني»، الاسم اللي الناس عرفته. الوصية بتقول «اسمي».';
       else if (letters.join('') !== want.join('')) miss = 'الحروف دي مش بتقول الاسم الحقيقي. كل حرف عربي ليه حرف يوناني واحد في الجدول.';

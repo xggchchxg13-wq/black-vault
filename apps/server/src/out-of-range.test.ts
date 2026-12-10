@@ -150,3 +150,15 @@ test('when another team is first, the rest get the late ending', () => {
   assert.equal(room.winnerTeamId, 't1');
   assert.equal((outOfRange.view(b!.game as TeamState) as RangeView).ending, 'late');
 });
+
+test('state survives a JSON snapshot between every chapter (server restart, online mode)', () => {
+  for (let seed = 1; seed < 25; seed++) {
+    let s = JSON.parse(JSON.stringify(outOfRange.createTeam({ teamIndex: seed % 6, seed: seed * 31337 }))) as TeamState;
+    for (let i = 0; i < CHAPTERS; i++) {
+      s = JSON.parse(JSON.stringify(s)) as TeamState;
+      JSON.stringify(outOfRange.view(s));
+      const out = outOfRange.act(s, answers(s)[i]!);
+      assert.equal(out.correct, true, `seed ${seed} chapter ${i + 1}: ${out.note}`);
+    }
+  }
+});
