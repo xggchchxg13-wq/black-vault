@@ -34,7 +34,7 @@ def reset():
         sc.cycles.device = 'GPU'
     except Exception as e:
         print('GPU unavailable', e)
-    sc.cycles.samples = 64
+    sc.cycles.samples = 128
     sc.cycles.use_denoising = True
     sc.render.film_transparent = True
     sc.render.resolution_x, sc.render.resolution_y = W, H
@@ -54,6 +54,11 @@ def reset():
     sun.data.angle = .05
     sun.rotation_euler = Vector((.55, .6, -.55)).to_track_quat('-Z', 'Y').to_euler()
     sc.collection.objects.link(sun)
+    rim = bpy.data.objects.new('rim', bpy.data.lights.new('rim', 'SUN'))
+    rim.data.energy = 2.6
+    rim.data.color = (1, .72, .45)
+    rim.rotation_euler = Vector((-.8, -.35, -.45)).to_track_quat('-Z', 'Y').to_euler()
+    sc.collection.objects.link(rim)
 
 
 def camera(cx, cz, width):
@@ -160,14 +165,23 @@ def backgrounds():
         reset()
         granite = mat('granite', srgb(0x9a6a52), srgb(0xc79a78), 3.5, .92, .9, 14)
         gravel = mat('gravel', srgb(0xb08e6c), srgb(0xd3b48f), 9, 1, 1, 45)
-        slope('mountain', prof, 1.3, .35, .09, granite, 11 + k * 5)
-        slope('ground', [(0, 170), (80, 154), (160, 163), (240, 160), (320, 156)], 1.2, -.15, .028, gravel, 3, y0=-1.7)
+        mountain = slope('mountain', prof, 1.3, .35, .09, granite, 11 + k * 5)
+        ground = slope('ground', [(0, 170), (80, 154), (160, 163), (240, 160), (320, 156)], 1.2, -.15, .028, gravel, 3, y0=-1.7)
         rnd = random.Random(k)
         for n in range(70):
             r = rnd.uniform(.008, .04)
             rock(f'peb{n}', (rnd.uniform(0, 3.2), -2.2 - rnd.random() * .6, rnd.uniform(.02, .5)), r, granite, n)
         camera(1.6, 1.1, 3.2)
+        # mountain and ground apart, so compose.py can put haze between them
+        front = [o for o in bpy.context.scene.objects if o.type == 'MESH' and o is not mountain]
+        for o in front:
+            o.hide_render = True
         render(f'bg{k}')
+        if k == 0:
+            mountain.hide_render = True
+            for o in front:
+                o.hide_render = False
+            render('ground')
 
 
 def rock(name, at, r, m, seed, squash=(1, 1, .7), sub=4, rough=.35):
@@ -220,8 +234,11 @@ def nour():
         "phenotype": {"gender": 0.0, "age": 0.45, "muscle": 0.45, "weight": 0.42, "proportions": 0.7, "height": 0.5,
                       "cupsize": 0.45, "firmness": 0.5, "race": {"african": 0.35, "asian": 0.05, "caucasian": 0.6}},
         "rig": "game_engine", "eyes": "high-poly.mhclo", "eyebrows": "eyebrow001.mhclo", "eyelashes": "eyelashes03.mhclo",
-        "teeth": "", "tongue": "", "hair": "long01.mhclo", "proxy": "", "targets": [],
-        "clothes": ["female_casualsuit01.mhclo"], "skin_mhmat": "young_caucasian_female.mhmat",
+        "teeth": "", "tongue": "", "hair": "long01.mhclo", "proxy": "",
+        "targets": [{"target": t, "value": v} for t, v in (
+            ("mouth-corner-puller", .6), ("mouth-elevation", .2), ("eye-left-slit", .2), ("eye-right-slit", .2),
+            ("eyebrows-left-inner-up", .2), ("eyebrows-right-inner-up", .2))],
+        "clothes": ["female_elegantsuit01.mhclo"], "skin_mhmat": "young_caucasian_female.mhmat",
         "skin_material_type": "MAKESKIN", "eyes_material_type": "MAKESKIN", "eyes_mhmat": "brown.mhmat",
         "skin_material_settings": {}, "eyes_material_settings": {}, "alternative_materials": {},
     }
@@ -256,9 +273,9 @@ def nour():
 
     tint(find('body'), (.80, .66, .54))
     tint(find('long01'), (.22, .15, .11))
-    jacket = find('female_casualsuit01')
+    jacket = find('female_elegantsuit01')
     jacket.data.materials.clear()
-    jacket.data.materials.append(mat('khaki', srgb(0x4f5a3c), srgb(0x66704c), 25, .85, .6, 220))
+    jacket.data.materials.append(mat('khaki', srgb(0x55603f), srgb(0x6a744e), 18, .8, .5, 260))
     for p in jacket.data.polygons:
         p.material_index = 0
 
@@ -416,6 +433,32 @@ def nour():
         for p in pts:
             p.y = min(p.y, lim)
     strip('scarf_end', rows)
+
+    # rucksack straps over the shoulders, laid on the jacket
+    leather = mat('strap', srgb(0x4a2f1d), srgb(0x66442b), 40, .6, .5, 200)
+    metal = mat('buckle', srgb(0x6e6a62), None, rough=.35)
+    for side in (-1, 1):
+        verts, faces = [], []
+        for j in range(30):
+            t = j / 29
+            z = neck.z - .055 - t * .38
+            xc = neck.x + side * (.125 - .012 * math.sin(t * math.pi))
+            for i in range(5):
+                x = xc + (i / 4 - .5) * .036
+                y = front(x, z)
+                verts.append(Vector((x, (y if y is not None else neck.y) - .007, z)))
+        for j in range(29):
+            for i in range(4):
+                a = j * 5 + i
+                faces.append((a, a + 5, a + 6, a + 1))
+        o = mesh_obj(f'strap{side}', verts, faces, leather, True)
+        md = o.modifiers.new('t', 'SOLIDIFY')
+        md.thickness, md.offset = .006, 0
+        mid = verts[17 * 5 + 2]
+        bpy.ops.mesh.primitive_cube_add(size=1, location=mid + Vector((0, -.006, 0)))
+        b = bpy.context.object
+        b.scale = (.045, .012, .022)
+        b.data.materials.append(metal)
 
     sample = mat('sample', srgb(0x23211f), srgb(0x4a4642), 40, .6, 1, 160)
     wood = mat('wood', srgb(0x6a4426), srgb(0x8c5f37), 60, .6)
