@@ -1170,7 +1170,47 @@ var PROGRESS = {
   },
   done: { label: "خلّصوا القضية", hints: [] }
 };
+var OWNER_NAME = { watchmaker: "الساعاتي", chemist: "الكيميائي", silent: "الصامت", bookbinder: "الورّاق" };
+var SHAPE_NAME = { triangle: "المثلث", square: "المربع", circle: "الدايرة", cross: "الصليب" };
+var COLOR_NAME = { green: "أخضر", black: "أسود", brown: "بني", white: "أبيض", olive: "زيتي", red: "أحمر" };
+function answers(s) {
+  const { night, tapes, cellar, finale } = s;
+  if (!night || !tapes || !cellar || !finale) return [];
+  const shelf = s.shelves.findIndex((books) => books.some((b) => b.id === s.targetBook));
+  const target = s.shelves[shelf].find((b) => b.id === s.targetBook);
+  const cassette = tapes.cassettes.find((c) => c.id === tapes.target);
+  const fromLeft = (ids, shown) => ids.map((id) => shown.findIndex((x) => x.id === id) + 1).join(" ← ");
+  const presses = Array.from({ length: 64 }, (_, k) => cellar.switches.map((_2, i) => !!(k & 1 << i))).filter((p) => lamps(cellar.switches.map((v, i) => v !== p[i])).every(Boolean)).map((p) => p.flatMap((on, i) => on ? [i + 1] : [])).sort((a, b) => a.length - b.length)[0];
+  const session = finale.sessions.find((x) => x.pid === finale.mole);
+  const evidence5 = (id) => finale.evidence.find((e) => e.id === id);
+  const text2 = {
+    cipher: s.keyWord,
+    collate: `من فوق لتحت، بترتيب مكانهم الأول: ${fromLeft(s.order, s.strips)}`,
+    shelf: `الرف ${shelf + 1} من فوق، الكتاب ال${COLOR_NAME[target.color]}`,
+    drawer: s.drawerWord,
+    tags: night.owners.map((o, i) => `موبايل ${i + 1}: ${OWNER_NAME[o]}`).join("، "),
+    alarm: night.pin,
+    t9: night.t9Word,
+    tap: night.tapWord,
+    timeline: night.order.map((id) => night.cards.find((c) => c.id === id)).map((c) => `${OWNER_NAME[c.from]} ${c.time}`).join(" ← "),
+    cassette: `شريط ${cassette.date}، وش ${cassette.side}، علامة ${SHAPE_NAME[cassette.shape]}`,
+    splice: `رقم القطعة من الشمال زي ما ظهرت أول مرة: ${fromLeft(tapes.order, tapes.pieces)}`,
+    deck: `SPEED ${tapes.speed.toFixed(2)}، TONE ${tapes.hiss}، الاتجاه ${tapes.reversed ? "معكوس" : "عادي"}`,
+    number: tapes.number,
+    pages: "لمّوا التلات ورقات من البدروم (مفيش إجابة تتكتب)",
+    door: cellar.code,
+    power: `دوسوا المفاتيح ${presses.join("، ")} (العدّ من الشمال)`,
+    login: finale.password,
+    ledger: finale.reference,
+    trace: `اقطعوا الجلسة ${finale.mole} (${session.user}، تحويلة ${session.ext})`,
+    board: finale.claims.map((c) => `«${c.text}» ← ${evidence5(finale.links[c.id]).text}`).join(" | "),
+    vault: finale.code,
+    choice: "ابعتوا الفاكس لمدير الأرشيف، مش للقائد"
+  };
+  return ORDER.flatMap((step) => step === "done" ? [] : [{ stepId: step, label: PROGRESS[step].label, text: text2[step] }]);
+}
 var blackVault = {
+  answers,
   id: "black-vault",
   openingPager: ["الأرشيف: ابدأوا بالمحل. الورّاق كان بيخبّي كل حاجة جوه الكتب."],
   createTeam,
@@ -1449,7 +1489,22 @@ var PROGRESS2 = [
   { label: "المرحلة 11: الكلمات المتقاطعة", hints: ["حلّوا الكلمات التمانية، وخدوا الحرف اللي عليه دايرة من كل كلمة.", "الكلمات: كمساري، بنت، قطار، عنب، نيل، صعيد، لمبة، مستشفى."] },
   { label: "المرحلة 12: المكالمة", hints: ["فؤاد مش مسافر باسمه. بأنهي باسبور هيركب؟", "اسم رشدي، ميناء سفاجا، الساعة ٧:٣٠."] }
 ];
+var ANSWER_KEY = [
+  "١٨",
+  "المفتاح رقم ٧",
+  "ثبّتوا ٣ تناقضات: سلوى ١:٠٥، فوقية ٢:٤٠، صبري ٣:٤٢",
+  "٣:٣١",
+  "التلاتة: الجزمة (مقاس الرجل)، العملية القديمة، الإيد",
+  "٣٢٤",
+  "٥٥١٨٢",
+  "٤٦٨",
+  "KM468 0345 FIRST FERRY",
+  "ميناء سفاجا، الساعة ٧:٣٠",
+  "كتاب ليلى",
+  "الاسم رشدي عزمي، ميناء سفاجا، الساعة ٧:٣٠"
+];
 var lastTrain = {
+  answers: () => ANSWER_KEY.map((text2, i) => ({ stepId: `s${i}`, label: PROGRESS2[i].label, text: text2 })),
   id: "last-train",
   openingPager: ["النيابة: الكل متأكد إن رشدي قتل فؤاد وهرب. اتأكدوا بنفسكم."],
   createTeam: () => ({ step: 0, pins: [], ending: null }),
@@ -1849,7 +1904,39 @@ var PROGRESS3 = [
   { label: "الفصل ٦: اللوح الأخير", hints: ["الشاخص طوله ٢ متر، والمربعات متر في متر. اقيسوا الظل من رجل الشاخص لطرفه.", "الظل مايل: عدّوا كام متر ناحية الشرق وكام ناحية الشمال، وطول الظل = الجذر التربيعي لمجموع مربعاتهم.", "قارنوا الطول بجدول إيفلين واختاروا أقرب ساعة."] },
   { label: "الفصل ٧: التقرير", hints: ["كل خانة في التقرير اتجابت في فصل قبل كده: راجعوا ملف القضية.", "الفاعل صاحب الجزمة بالمسامير اللي مقاسها اتطابق. والصندوق اللي وزنه زايد. والساعة من الظل. واللي خبّى الإيصال كان في جيبه."] }
 ];
+var PERSON_NAME = {
+  hartley: "إدموند هارتلي",
+  marcel: "مارسيل دونوا",
+  evelyn: "إيفلين",
+  hassan: "حسن لبيب",
+  reis: "الريّس عبد الصمد",
+  younis: "يونس",
+  bekheet: "عم بخيت"
+};
+var REGION_NAME = {
+  brow: "الحاجب",
+  cheek: "الخد",
+  collar: "العقد",
+  lappet: "طرف النمس",
+  eye: "العين"
+};
+function answers2(s) {
+  const region = (r) => `${REGION_NAME[r.slice(0, -2)]} ${r.endsWith("-l") ? "الشمال" : "اليمين"}`;
+  const { day, month } = s.receipt.answer;
+  const crate = `صندوق رقم ${s.crates.answer}`;
+  const t = s.tracks.answer;
+  return [
+    s.telegram.answer.map((id) => s.telegram.book.find((e) => e.id === id).meaning).join(" · "),
+    `علّموا: ${s.mask.answer.map(region).join("، ")}`,
+    crate,
+    ["a", "b", "c"].map((k) => `الأثر ${k.toUpperCase()}: ${PERSON_NAME[t[k]]}`).join("، "),
+    `${day} ${month === 12 ? "ديسمبر" : "يناير"}`,
+    s.shadow.answer,
+    `الفاعل مارسيل دونوا، ${crate}، الساعة ${s.shadow.answer}، اللي خبّى الإيصال الريّس عبد الصمد`
+  ].map((text2, i) => ({ stepId: `c${i}`, label: PROGRESS3[i].label, text: text2 }));
+}
 var goldenFace = {
+  answers: answers2,
   id: "golden-face",
   openingPager: ["مصلحة الآثار، مكتب قنا: المفتش حسن لبيب اتلقى في قاع بير المقبرة، عايش ومش بيتكلم. المركب بيقوم الضهر بالصناديق. محدش يتشمّع قبل ما توصلوا."],
   createTeam: createTeam2,
@@ -2278,7 +2365,20 @@ var PROGRESS4 = [
   { label: "٥: صورة السما", hints: ["دوّروا على المغرفة: سبع نجوم، أربعة منهم مربع.", "النجمتين اللي في طرف المربع البعيد عن اليد بيشاوروا على النجم القطبي.", "امشوا على نفس الخط حوالي خمس أضعاف المسافة بين النجمتين."] },
   { label: "٦: البلاغ للطيارة", hints: ["كارت الطيار فيه تلات شروط. كل مكان غلط بيكسر شرط واحد.", "الكنتور = خط ارتفاع. لو خط بيعدّي جوا الدايرة، الأرض مايلة.", "الكهف فاتح للشمال (من صورة السما). المكان لازم يبقى شمال خط الجبل، وقريب: ٦٠٠ متر بحد أقصى."] }
 ];
+function answers3(s) {
+  const post = s.ransom.archive.find((x) => x.id === s.ransom.answer);
+  const star = s.sky.sky.stars.find((x) => x.id === s.sky.answer);
+  return [
+    `بوست يوم ${post.date}: «${post.caption}»`,
+    `المربع ${s.towers.answer}`,
+    `${s.bell.answer} متر (مقبول ± ١٥٠)`,
+    `الرقمين الناقصين: ${s.sms.answer.e} (شرق) و ${s.sms.answer.n} (شمال)`,
+    `النجم القطبي: على بعد ${Math.round(star.x / 10)}% من شمال الصورة و ${Math.round(star.y / 6)}% من فوقها`,
+    `مكان النزول ${s.landing.answer}`
+  ].map((text2, i) => ({ stepId: `c${i}`, label: PROGRESS4[i].label, text: text2 }));
+}
 var outOfRange = {
+  answers: answers3,
   id: "out-of-range",
   openingPager: ["غرفة عمليات سانت كاترين: نور كمال وسالم أبو عيد مارجعوش من امبارح. الطيارة جاهزة أول ما النور يطلع. محتاجين مكانهم."],
   createTeam: createTeam3,
@@ -2559,7 +2659,19 @@ var PROGRESS5 = [
   { label: "٥: الطلبات", hints: ["سخّنوا كل جواب باللمبة: فيه كلام مكتوب بالليمون.", "قارنوا الاسم والتاريخ والرقم باللي لقيتوه في التذاكر وصندوق الموسيقى.", "جواب واحد بس التلات حاجات فيه صح."] },
   { label: "٦: اللوحة", hints: ["الاسم الحقيقي في دفتر الملجأ.", "اكتبوه بالجدول: كل حرف عربي بحرفه اليوناني. «ى» زي «ي».", "الوريث هو صاحب الطلب اللي كان صح."] }
 ];
+function answers4(s) {
+  const { station, day, month } = s.tickets.answer;
+  return [
+    `إزازة ${s.note.answer}`,
+    FORMULA.map((name, i) => `${name} ${s.formula.answer[i]}`).join("، "),
+    `محطة ${STATIONS[station]}، يوم ${day} ${MONTHS[month - 1]}`,
+    s.musicbox.answer,
+    `الطلب رقم ${s.claims.answer}`,
+    `الاسم من أوله: ${labelAnswer(s).join(" ، ")} (ي ح ي ى)، والوريث مريم`
+  ].map((text2, i) => ({ stepId: `c${i}`, label: PROGRESS5[i].label, text: text2 }));
+}
 var perfumersWill = {
+  answers: answers4,
   id: "perfumers-will",
   openingPager: ["الأستاذ فهمي رزق، المحامي: الخواجة يني مات امبارح. الوصية في المحل ومحدش لاقيها، وقريبه ستافروس جاي من أثينا وعايز يبيع."],
   createTeam: createTeam4,
@@ -2734,6 +2846,8 @@ var RoomStore = class {
         teamId: t.id,
         label: p?.label ?? "",
         hints: p?.hints ?? [],
+        stepId: p?.stepId ?? "",
+        answers: t.game ? this.module(room).answers?.(t.game) ?? [] : [],
         stepSinceMs: t.stepSinceMs,
         wrongOnStep: t.wrongOnStep,
         pager: t.pager
