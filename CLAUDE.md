@@ -1,6 +1,6 @@
-# UNSEALED platform
+# غسق platform
 
-UNSEALED is the platform; BLACK VAULT is its first scenario.
+غسق (Ghasaq) is the platform; BLACK VAULT is one of its scenarios. Brand: the stamp logo, cut into `apps/web/src/assets/wordmark.webp` (bone, top bar) and `seal.webp` (icons, lobby footer, 404). Rename in one place: `PLATFORM_NAME` in `components/Brand.tsx`, plus the manifest and page titles.
 
 Real-time team puzzle platform. Players sit in one physical room; each team plays on ONE shared device (laptop/tablet); a big screen shows the live race; the host runs the game. The user writes in Egyptian Arabic — reply in Egyptian Arabic, keep technical terms in English.
 

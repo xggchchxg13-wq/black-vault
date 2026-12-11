@@ -38,6 +38,10 @@
   --tile-edge-hover: rgb(236 229 216 / 0.32);
   --shade-panel: linear-gradient(to top, rgb(8 7 6 / 0.96) 8%, rgb(8 7 6 / 0.45) 50%, rgb(8 7 6 / 0.15));
 
+  /* Brand: the stamp's own colours. The seal is cut from the logo; --stamp is its red ring, for brand ornament, not text. */
+  --stamp: #97332b;
+  --paper: #ece5d8;
+
   /* Scenario accent: overridden by [data-scenario] themes */
   --accent: #e6c48a;
   --accent-ink: #0b0a09;

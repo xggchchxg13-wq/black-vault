@@ -12,7 +12,7 @@ web
 - **The room**: a projector or TV shows the big screen (join code, then the live race, then the winner) to everyone at once.
 
 ## Product Purpose
-UNSEALED is a platform of cinematic team mystery scenarios. Teams race on the same case at the same time; the first team to finish wins. Success = a night where the group is gripped by the story, never confused by the interface, and the room reacts to the race on the big screen.
+غسق (Ghasaq) is a platform of cinematic team mystery scenarios. Teams race on the same case at the same time; the first team to finish wins. Success = a night where the group is gripped by the story, never confused by the interface, and the room reacts to the race on the big screen.
 
 ## Positioning
 Not a quiz app and not a SaaS dashboard: each scenario is a deep, story-led case (lore, documents, voices, 2D/3D scenes) played as a physical-room event with a shared big screen. The platform is the "house" that presents many cases; each case brings its own world.
@@ -31,7 +31,7 @@ Not a quiz app and not a SaaS dashboard: each scenario is a deep, story-led case
 - Hosted as static web (GitHub Pages) + server; no gameplay regressions allowed.
 
 ## Brand Commitments
-- Platform name UNSEALED; existing wordmark `src/assets/logo.webp` (condensed bone lettering between gold rules).
+- Platform name غسق ("dusk"). Logo: a rough, angular Arabic brush wordmark inside a red double-ring rubber stamp, supplied by the user. Assets: `src/assets/wordmark.webp` (the lettering in bone, for the top bar) and `src/assets/seal.webp` (the full stamp on a bone disc, for icons and brand moments).
 - Mood: noir, cinematic, premium. The user dislikes generic SaaS / dashboard looks.
 
 ## Evidence on Hand

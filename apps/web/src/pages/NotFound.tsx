@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom';
+import { Seal } from '../components/Brand.tsx';
 
 export function NotFound() {
   return (
     <main className="container center-page not-found">
-      <p className="title-lat" aria-hidden="true">404</p>
-      <h1>الصفحة دي مش موجودة.</h1>
+      <Seal className="seal-lg" />
+      <h1>الملف ده مش موجود.</h1>
       <Link to="/" className="btn btn-primary">
         ارجع للقضايا
       </Link>

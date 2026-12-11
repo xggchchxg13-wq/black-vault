@@ -1,4 +1,4 @@
-# تشغيل UNSEALED على Render
+# تشغيل غسق على Render
 
 ## الخطوات (مرة واحدة)
 1. اعمل حساب على https://render.com وادخل بحساب GitHub.

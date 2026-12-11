@@ -1,5 +1,5 @@
 @echo off
-title UNSEALED
+title Ghasaq
 cd /d "%~dp0"
 node scripts\play.mjs
 pause

@@ -1,8 +1,14 @@
-# UNSEALED design system
+# غسق design system
 
 The platform shell around every case. Direction: **bento**. The lobby is a grid of rounded art tiles: every case tile is the same size. The case page is the art tile plus one card with both ways in. Buttons are pills, cards are borderless and rounded. Each fact appears once per screen. The shell stays warm graphite and bone. Colour comes from each case's art and its `--accent`.
 
 Source of truth: `src/styles/tokens.css` (values), `src/styles/base.css` (components), `src/styles/app.css` (page layouts). Scenario themes override tokens under `[data-scenario='<id>']` and never redefine components.
+
+## Brand
+The identity is a **case-file stamp**. The logo is a rough Arabic wordmark inside a red double-ring seal, like a rubber stamp on a kraft folder. Two cuts of it:
+- **Wordmark** (`wordmark.webp`, bone lettering, transparent): the top bar, 52px tall, via `<Brand>`.
+- **Seal** (`seal.webp`, the whole stamp on a bone disc): `<Seal>` in the lobby footer and the 404 page, rotated -7° like a real stamp. Also the app icons (dark ground, seal at ~75%).
+`--stamp` (the ring's red) and `--paper` (the disc's bone) are brand ornament, never body text; the case's own `--accent` still drives buttons and facts. Don't recolour or redraw the lettering; use the supplied assets.
 
 ## Tokens
 - **Colour:** `--bg`, `--bg-raise`, `--bg-sunk` (grounds); `--ink`, `--ink-dim`, `--ink-faint` (text); `--line`, `--line-strong` (rules); `--accent` / `--accent-ink` (the case's colour, the one primary action); `--danger`, `--ok`, `--focus`.
