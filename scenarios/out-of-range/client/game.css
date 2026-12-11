@@ -897,39 +897,55 @@
   }
 }
 
-/* Salem's message: the two conditions, spelled out */
-.or-steps {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-  padding-inline-start: var(--space-5);
+/* Over the shaded relief, lines and labels get a dark edge so they stay readable */
+.or-terrain text {
+  paint-order: stroke;
+  stroke: var(--or-night);
+  stroke-width: 0.22em;
+  stroke-linejoin: round;
+  fill: var(--ink);
 }
 
-.or-steps li > * {
-  display: block;
+.or-terrain .or-wadi {
+  stroke-width: 4;
 }
 
-.or-sum {
-  font-family: var(--font-mono);
-  font-size: var(--step-1);
+.or-terrain .or-contour {
+  stroke: var(--or-contour-lit);
+  stroke-width: 3.5;
 }
 
-.or-sum.is-ok {
-  color: var(--or-wadi);
+.or-terrain .or-ridge {
+  stroke-width: 5;
+  opacity: 0.85;
 }
 
-.or-guide {
+.or-terrain .or-zone circle {
+  fill: var(--or-night-veil);
+  stroke-width: 6;
+}
+
+.or-terrain .or-zone circle.or-zone-dot {
+  fill: var(--or-data);
+  stroke: none;
+}
+
+.or-terrain .or-zone text {
+  fill: var(--or-data);
+  font-size: 52px;
+}
+
+.or-terrain .or-zone.is-picked circle {
+  fill: var(--or-signal-soft);
   stroke: var(--or-signal);
-  stroke-width: 1.5;
-  stroke-dasharray: 4 6;
-  pointer-events: none;
 }
 
-.or-cliff-label {
-  fill: var(--ink-dim);
-  font-size: 13px;
+.or-terrain .or-zone.is-picked circle.or-zone-dot,
+.or-terrain .or-zone.is-picked text {
+  fill: var(--or-signal);
 }
 
-.or-steps .or-small {
-  color: var(--ink-dim);
+.or-terrain .or-cave circle {
+  stroke: var(--or-signal);
+  stroke-width: 7;
 }

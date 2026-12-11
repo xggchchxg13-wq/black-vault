@@ -36,11 +36,18 @@
   --or-map-line: rgb(159 176 195 / 0.22);
   --or-map-line-strong: rgb(159 176 195 / 0.45);
   --or-contour: #3d5a7a;
+  --or-contour-lit: rgb(236 224 200 / 0.75);
+  --or-night-veil: rgb(10 19 32 / 0.35);
   --or-signal: #ff7a1a;
   --or-signal-soft: rgb(255 122 26 / 0.16);
   --or-data: #4fd1e8;
   --or-data-soft: rgb(79 209 232 / 0.14);
   --or-wadi: #5fa8ff;
+  /* relief maps, moonlit: valley floor, slopes, summits, dry stream bed */
+  --or-terrain-low: #3a3440;
+  --or-terrain-mid: #5a4a45;
+  --or-terrain-high: #8d796a;
+  --or-terrain-sand: #8f7c62;
   --or-cliff: #b9c6d4;
   --or-star: #f4f7ff;
   --or-sky-1: #050912;

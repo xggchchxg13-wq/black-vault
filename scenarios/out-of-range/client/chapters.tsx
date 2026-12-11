@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { lineDistance, rocky, useRelief } from './terrain.ts';
 import type { ActionOutcome } from '@bv/engine';
 import { arDigits } from '@bv/engine';
 import type { Evidence, RangeAction, Scene } from '../shared.ts';
@@ -406,18 +407,38 @@ export function Bell({ ev, send, wrong }: { ev: NonNullable<Evidence['bell']>; s
 export function Sms({ ev, send, wrong }: { ev: NonNullable<Evidence['sms']>; send: Send; wrong: number }) {
   const [e, setE] = useState('');
   const [n, setN] = useState('');
+  const [pins, setPins] = useState<string[]>([]);
   const { busy, note, submit } = useAnswer(send);
   const S = 50; // px per 100 m
   const px = (m: number) => 40 + (m / 100) * S;
   const py = (m: number) => 10 + (10 - m / 100) * S;
-  const done = e !== '' && n !== '';
-  const sum = ev.e + Number(e) + ev.n + Number(n);
-  const passes = done && sum % 10 === ev.chk;
+  const togglePin = (u: number, v: number) => setPins((p) => (p.includes(`${u}${v}`) ? p.filter((x) => x !== `${u}${v}`) : [...p, `${u}${v}`]));
+  // the valley floor is the wadi line; the ground climbs away from it, with a step at each cliff
+  const relief = useRelief(
+    () => ({
+      x0: 0,
+      y0: 0,
+      w: 1000,
+      h: 1000,
+      height: (x, y) => {
+        const d = lineDistance(x, y, ev.wadi);
+        const wall = Math.min(1, Math.max(0, d - 18) / 260);
+        const step = ev.cliffs.reduce((sum, c) => sum + 34 * Math.max(0, 1 - lineDistance(x, y, c) / 45), 0);
+        // bent coordinates turn noise into gullies instead of a quilt
+        const u = x + 90 * rocky(y / 260, x / 260), v = y + 90 * rocky(x / 240, y / 240);
+        return 120 * wall ** 0.8 + step + 150 * rocky(u / 250, v / 250) * Math.min(1, d / 120);
+      },
+      bed: (x, y) => Math.max(0, Math.min(1, (34 + 14 * rocky(x / 60, y / 60) - lineDistance(x, y, ev.wadi)) / 12)),
+    }),
+    JSON.stringify(ev.wadi),
+    700,
+  );
   return (
     <div className="or-grid or-grid-map">
       <section className="or-panel or-mapwrap" aria-label={`مربع ${ev.e}${ev.n} مكبّر`} data-device="messenger">
-        <svg viewBox="0 0 560 560" className="or-map" role="img" aria-label="المربع مكبّر بشبكة ١٠٠ متر، وعليه الوادي والجروف">
+        <svg ref={relief.ref} viewBox="0 0 560 560" className="or-map or-terrain" role="img" aria-label="المربع مكبّر بشبكة ١٠٠ متر، وعليه الوادي والجروف">
           <rect x={px(0)} y={py(1000)} width={10 * S} height={10 * S} fill="var(--or-map)" />
+          {relief.url && <image href={relief.url} x={px(0)} y={py(1000)} width={10 * S} height={10 * S} />}
           {Array.from({ length: 11 }, (_, i) => (
             <g key={i} className="or-gridline">
               <line x1={px(i * 100)} y1={py(0)} x2={px(i * 100)} y2={py(1000)} />
@@ -435,47 +456,44 @@ export function Sms({ ev, send, wrong }: { ev: NonNullable<Evidence['sms']>; sen
           {ev.cliffs.map((c, i) => (
             <polyline key={i} points={c.map(([x, y]) => `${px(x)},${py(y)}`).join(' ')} className="or-cliff" />
           ))}
-          {ev.cliffs[0] && <text x={px(ev.cliffs[0][0]![0])} y={py(ev.cliffs[0][0]![1]) + 20} className="or-cliff-label">جروف</text>}
-          {/* what is chosen so far: a line for one digit, a marker once both are in */}
-          {e !== '' && <line x1={px(Number(e) * 100)} y1={py(0)} x2={px(Number(e) * 100)} y2={py(1000)} className="or-guide" />}
-          {n !== '' && <line x1={px(0)} y1={py(Number(n) * 100)} x2={px(1000)} y2={py(Number(n) * 100)} className="or-guide" />}
           {Array.from({ length: 10 }, (_, u) =>
             Array.from({ length: 10 }, (_, v) => (
-              <circle key={`${u}${v}`} cx={px(u * 100)} cy={py(v * 100)} r={12} className="or-pin-hit" onClick={() => { setE(String(u)); setN(String(v)); }}>
+              <circle
+                key={`${u}${v}`}
+                cx={px(u * 100)}
+                cy={py(v * 100)}
+                r={pins.includes(`${u}${v}`) ? 7 : 9}
+                className={pins.includes(`${u}${v}`) ? 'or-pin' : 'or-pin-hit'}
+                onClick={() => togglePin(u, v)}
+              >
                 <title>{`${ev.e}${u} ${ev.n}${v}`}</title>
               </circle>
             )),
           )}
-          {done && <circle cx={px(Number(e) * 100)} cy={py(Number(n) * 100)} r={9} className="or-pin" />}
         </svg>
-        <p className="or-small">دوسوا على أي تقاطع، والأرقام هتتكتب لوحدها. تحت: شرق. على الجنب: شمال. الخط الأزرق: الوادي.</p>
+        <p className="or-small">كل خط = ١٠٠ متر. الرقم اللي تحت شرق، اللي على الجنب شمال. الخط الأزرق = الوادي، والنُقط البيضا = جروف. دوسوا على أي تقاطع تحطّوا دبوس.</p>
       </section>
       <aside className="or-side">
         <section className="or-panel" aria-label="رسالة سالم">
           <p className="or-label">جهاز عيد · رسالة بالقمر الصناعي</p>
           <p className="or-sms" dir="ltr">{ev.raw.replace(/_/g, '?')}</p>
           <p className="or-small">يعني: «رِجل سالم مكسورة. نور معايا. في كهف جنب الوادي.»</p>
-          <p className="or-small">مكان الكهف هو <span dir="ltr">POS</span>، وفيه رقمين وقعوا. لاقوهم بشرطين:</p>
-          <ol className="or-steps">
-            <li>
-              <strong>مجموع الأربع أرقام لازم آخره {arDigits(ev.chk)}</strong>
-              <span className={`or-sum${passes ? ' is-ok' : ''}`} dir="ltr" aria-live="polite">
-                {ev.e} + {e === '' ? '?' : e} + {ev.n} + {n === '' ? '?' : n} = {done ? sum : '?'} {done ? (passes ? '✓' : '✗') : ''}
-              </span>
-            </li>
-            <li>
-              <strong>النقطة لازم تقع على الوادي</strong>
-              <span className="or-small">بصّوا على الدبوس البرتقالي في الخريطة.</span>
-            </li>
-          </ol>
+          <p className="or-small">
+            عيد: «POS = المربع، أول رقم شرق وتاني رقم شمال، وكل واحد بعده رقم المية متر. CHK = آخر رقم في مجموع الأربع أرقام.»
+          </p>
+          {pins.length > 0 && (
+            <p className="or-small" dir="ltr">
+              {pins.map((p) => `${ev.e}${p[0]} ${ev.n}${p[1]}`).join(' · ')}
+            </p>
+          )}
         </section>
         <Answer
           busy={busy}
-          ready={done}
+          ready={e !== '' && n !== ''}
           note={note}
           wrong={wrong}
           device="messenger"
-          label={done ? `الكهف عند ${ev.e}${e} ${ev.n}${n}` : 'كمّلوا الرقمين'}
+          label={e !== '' && n !== '' ? `الكهف عند ${ev.e}${e} ${ev.n}${n}` : 'كمّلوا الرقمين'}
           onSubmit={() => submit({ type: 'sms', e: Number(e), n: Number(n) })}
         >
           <div className="or-fields" dir="ltr">
@@ -570,12 +588,47 @@ export function Dispatch({ ev, send, wrong, misdispatch, max }: { ev: NonNullabl
   const sx = (x: number) => x - X0;
   const sy = (y: number) => Y1 - y;
   const pts = (l: [number, number][]) => l.map(([x, y]) => `${sx(x)},${sy(y)}`).join(' ');
+  const relief = useRelief(
+    () => {
+      // the contour data is three hills of three rings each, then two parallel lines across a slope
+      const hills = [0, 3, 6].map((i) => {
+        const ring = ev.contours[i + 2]!;
+        const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]);
+        return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2, rx: (Math.max(...xs) - Math.min(...xs)) / 2, ry: (Math.max(...ys) - Math.min(...ys)) / 2 };
+      });
+      const [lower, upper] = ev.contours.slice(9) as [[number, number][], [number, number][]];
+      const mid = (l: [number, number][]) => l[Math.floor(l.length / 2)]!;
+      const centre: [number, number] = [(mid(lower)[0] + mid(upper)[0]) / 2, (mid(lower)[1] + mid(upper)[1]) / 2];
+      return {
+        x0: X0,
+        y0: Y1 - 1400,
+        w: 2300,
+        h: 1400,
+        height: (x, y) => {
+          // bent coordinates give the range spurs and gullies; peaks rise and fall along it
+          const u = x + 130 * (rocky(x / 190, y / 190) - 0.6), v = y + 130 * (rocky(y / 170, x / 170) - 0.6);
+          const crest = lineDistance(u, v, ev.ridge);
+          let h = (130 + 150 * rocky(x / 230, 3)) * Math.max(0, 1 - crest / 260) ** 1.3 + 60 * rocky(u / 120, v / 120) * Math.max(0, 1 - crest / 340);
+          for (const m of hills) {
+            const r = Math.hypot((x - m.x) / m.rx, (y - m.y) / m.ry);
+            h += 130 * Math.max(0, 1 - r * r * 0.75) * (0.6 + 0.65 * rocky(u / 80, v / 80));
+          }
+          const near = Math.max(0, 1 - Math.hypot(x - centre[0], y - centre[1]) / 300);
+          h += 70 * near * Math.max(-1, Math.min(1, (y - centre[1] - (x - centre[0]) * 0.31) / 60));
+          return h + 22 * rocky(x / 170, y / 170);
+        },
+      };
+    },
+    JSON.stringify(ev.zones),
+    900,
+  );
   return (
     <div className="or-grid or-grid-map">
       <section className="or-panel or-mapwrap" aria-label="خريطة النزول" data-device="radio">
         <div className="or-scroll" tabIndex={0} aria-label="الصورة بتتسحب يمين وشمال على الموبايل">
-        <svg viewBox="0 0 2300 1400" className="or-map or-map-wide" role="img" aria-label="خريطة كنتور حوالين الكهف، فيها خط الجبل وأربع أماكن نزول">
+        <svg ref={relief.ref} viewBox="0 0 2300 1400" className="or-map or-map-wide or-terrain" role="img" aria-label="خريطة كنتور حوالين الكهف، فيها خط الجبل وأربع أماكن نزول">
           <rect width="2300" height="1400" fill="var(--or-map)" />
+          {relief.url && <image href={relief.url} width="2300" height="1400" />}
           {ev.contours.map((c, i) => (
             <polyline key={i} points={pts(c)} className="or-contour" />
           ))}
@@ -598,6 +651,7 @@ export function Dispatch({ ev, send, wrong, misdispatch, max }: { ev: NonNullabl
               }}
             >
               <circle cx={sx(z.x)} cy={sy(z.y)} r="40" />
+              <circle cx={sx(z.x)} cy={sy(z.y)} r="6" className="or-zone-dot" />
               <text x={sx(z.x)} y={sy(z.y) - 54} textAnchor="middle">{z.id}</text>
             </g>
           ))}
