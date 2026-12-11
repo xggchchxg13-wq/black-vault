@@ -28,7 +28,7 @@ Source of truth: `src/styles/tokens.css` (values), `src/styles/base.css` (compon
 | Progress | `.seg` / `.seg-done` tracks, `.pips` in the team bar | One chapter grammar everywhere. |
 
 ## Pages
-- **Lobby:** `.bento` of equal `ScenarioCard` tiles, three to a row (two under 1100px, one under 820px), with a short last row centred. Every tile has the same build: facts, title, two-line tagline, العب. The whole tile is the link. Coming-soon tiles are drained, with no interactive element. A light-themed scenario overrides `--shade-tile` so its text stays readable. The bar holds the logo and the `.code-pill`.
+- **Lobby:** `.bento` of equal `ScenarioCard` tiles, three to a row (two under 1100px, one under 820px), with a short last row centred. Every tile has the same build: facts, title, two-line tagline, العب. The whole tile is the link. Coming-soon tiles are drained, with no interactive element. Tile text is always `--tile-ink` (white) over the dark `--shade-tile`, whatever the case's own theme. The bar holds the logo and the `.code-pill`.
 - **Case page:** `.entry-grid` = the art tile (`.entry-hero`) + `.entry-card` (team-count choice, افتح روم, or-rule, code, دخول).
 - **Title stage:** `.stage-page` + `.stage-art` (with `.stage-art-dim`) behind join and the team waiting and results screens.
 - **In room:** `.team-bar` (black bar: team dot, name, pips, clock), `.pause-veil` with `.pause-mark`, host `.team-tile`s, big screen `.lane`s and `.podium`.

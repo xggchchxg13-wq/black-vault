@@ -33,6 +33,7 @@
   --shade-up-tall: linear-gradient(to top, var(--bg) 30%, rgb(11 10 9 / 0.6) 60%, rgb(11 10 9 / 0.2));
   /* Tiles never fade to the page colour, so their edges stay readable. */
   --shade-tile: linear-gradient(to top, rgb(11 10 9 / 0.94) 8%, rgb(11 10 9 / 0.8) 48%, transparent 82%);
+  --tile-ink: #ffffff; /* lobby tiles read white over art, whatever the case's own theme */
   --tile-edge: rgb(236 229 216 / 0.14);
   --tile-edge-hover: rgb(236 229 216 / 0.32);
   --shade-panel: linear-gradient(to top, rgb(8 7 6 / 0.96) 8%, rgb(8 7 6 / 0.45) 50%, rgb(8 7 6 / 0.15));

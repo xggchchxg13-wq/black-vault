@@ -130,6 +130,7 @@
 }
 
 .bento > .tile {
+  color: var(--tile-ink);
   flex: 0 0 calc((100% - 2 * var(--tile-gap)) / 3);
   min-height: 340px;
 }

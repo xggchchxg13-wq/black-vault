@@ -24,7 +24,6 @@
   --on-art-line: rgb(43 29 16 / 0.32);
   --on-art-fill: rgb(246 239 223 / 0.55);
   --shade-up: linear-gradient(to top, #ece2cb 8%, rgb(236 226 203 / 0.78) 40%, transparent 72%);
-  --shade-tile: linear-gradient(to top, rgb(236 226 203 / 0.97) 8%, rgb(236 226 203 / 0.9) 48%, transparent 82%);
   --shade-start: linear-gradient(to left, rgb(236 226 203 / 0.9), transparent 60%);
   --shade-up-tall: linear-gradient(to top, #ece2cb 32%, rgb(236 226 203 / 0.7) 62%, rgb(236 226 203 / 0.25));
   --shade-panel: linear-gradient(to top, rgb(236 226 203 / 0.97) 10%, rgb(236 226 203 / 0.55) 52%, rgb(236 226 203 / 0.2));
@@ -61,6 +60,11 @@
 
   /* The page ink is set on <body> from the dark platform theme; re-apply it so tiles and panels inside this light theme stay readable. */
   color: var(--ink);
+}
+
+/* In the lobby the tile sits on the dark platform page: its fact line is white like the rest of its text. */
+.bento > .tile[data-scenario='golden-face'] .meta {
+  color: var(--tile-ink);
 }
 
 [data-scenario='golden-face'] :focus-visible {
