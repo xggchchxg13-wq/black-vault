@@ -1,6 +1,5 @@
-import { useState, type CSSProperties, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { isPlayable } from '@bv/engine';
 import { catalog } from '@bv/catalog';
 import { PLATFORM_NAME } from '../components/Brand.tsx';
 import { CodeInput } from '../components/CodeInput.tsx';
@@ -8,7 +7,7 @@ import { InstallApp } from '../components/InstallApp.tsx';
 import { ScenarioCard } from '../components/ScenarioCard.tsx';
 import logo from '../assets/logo.webp';
 
-/** The lobby is a bento of the cases: the first playable case as the large tile, the rest stacked beside it. */
+/** The lobby is a grid of the cases, every tile the same size. */
 export function Lobby() {
   const navigate = useNavigate();
   const [code, setCode] = useState('');
@@ -17,9 +16,6 @@ export function Lobby() {
     e.preventDefault();
     if (code.length === 5) navigate(`/join/${code}`);
   }
-
-  const featured = catalog.find(isPlayable);
-  const rest = catalog.filter((s) => s !== featured);
 
   return (
     <div className="lobby">
@@ -36,9 +32,8 @@ export function Lobby() {
         <InstallApp />
       </header>
 
-      <main className="bento" aria-label="القضايا" style={{ '--rows': Math.max(rest.length, 1) } as CSSProperties}>
-        {featured && <ScenarioCard scenario={featured} featured />}
-        {rest.map((s) => (
+      <main className="bento" aria-label="القضايا">
+        {catalog.map((s) => (
           <ScenarioCard key={s.id} scenario={s} />
         ))}
       </main>

@@ -62,6 +62,11 @@
   color: var(--ink);
 }
 
+/* In the lobby the tile sits on the dark platform page: its fact line is white like the rest of its text. */
+.bento > .tile[data-scenario='golden-face'] .meta {
+  color: var(--tile-ink);
+}
+
 [data-scenario='golden-face'] :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
