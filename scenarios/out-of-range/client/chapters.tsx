@@ -406,12 +406,13 @@ export function Bell({ ev, send, wrong }: { ev: NonNullable<Evidence['bell']>; s
 export function Sms({ ev, send, wrong }: { ev: NonNullable<Evidence['sms']>; send: Send; wrong: number }) {
   const [e, setE] = useState('');
   const [n, setN] = useState('');
-  const [pins, setPins] = useState<string[]>([]);
   const { busy, note, submit } = useAnswer(send);
   const S = 50; // px per 100 m
   const px = (m: number) => 40 + (m / 100) * S;
   const py = (m: number) => 10 + (10 - m / 100) * S;
-  const togglePin = (u: number, v: number) => setPins((p) => (p.includes(`${u}${v}`) ? p.filter((x) => x !== `${u}${v}`) : [...p, `${u}${v}`]));
+  const done = e !== '' && n !== '';
+  const sum = ev.e + Number(e) + ev.n + Number(n);
+  const passes = done && sum % 10 === ev.chk;
   return (
     <div className="or-grid or-grid-map">
       <section className="or-panel or-mapwrap" aria-label={`مربع ${ev.e}${ev.n} مكبّر`} data-device="messenger">
@@ -434,43 +435,47 @@ export function Sms({ ev, send, wrong }: { ev: NonNullable<Evidence['sms']>; sen
           {ev.cliffs.map((c, i) => (
             <polyline key={i} points={c.map(([x, y]) => `${px(x)},${py(y)}`).join(' ')} className="or-cliff" />
           ))}
+          {ev.cliffs[0] && <text x={px(ev.cliffs[0][0]![0])} y={py(ev.cliffs[0][0]![1]) + 20} className="or-cliff-label">جروف</text>}
+          {/* what is chosen so far: a line for one digit, a marker once both are in */}
+          {e !== '' && <line x1={px(Number(e) * 100)} y1={py(0)} x2={px(Number(e) * 100)} y2={py(1000)} className="or-guide" />}
+          {n !== '' && <line x1={px(0)} y1={py(Number(n) * 100)} x2={px(1000)} y2={py(Number(n) * 100)} className="or-guide" />}
           {Array.from({ length: 10 }, (_, u) =>
             Array.from({ length: 10 }, (_, v) => (
-              <circle
-                key={`${u}${v}`}
-                cx={px(u * 100)}
-                cy={py(v * 100)}
-                r={pins.includes(`${u}${v}`) ? 7 : 9}
-                className={pins.includes(`${u}${v}`) ? 'or-pin' : 'or-pin-hit'}
-                onClick={() => togglePin(u, v)}
-              >
+              <circle key={`${u}${v}`} cx={px(u * 100)} cy={py(v * 100)} r={12} className="or-pin-hit" onClick={() => { setE(String(u)); setN(String(v)); }}>
                 <title>{`${ev.e}${u} ${ev.n}${v}`}</title>
               </circle>
             )),
           )}
+          {done && <circle cx={px(Number(e) * 100)} cy={py(Number(n) * 100)} r={9} className="or-pin" />}
         </svg>
-        <p className="or-small">كل خط = ١٠٠ متر. الرقم اللي تحت شرق، اللي على الجنب شمال. الخط الأزرق = الوادي، والنُقط البيضا = جروف. دوسوا على أي تقاطع تحطّوا دبوس.</p>
+        <p className="or-small">دوسوا على أي تقاطع، والأرقام هتتكتب لوحدها. تحت: شرق. على الجنب: شمال. الخط الأزرق: الوادي.</p>
       </section>
       <aside className="or-side">
         <section className="or-panel" aria-label="رسالة سالم">
           <p className="or-label">جهاز عيد · رسالة بالقمر الصناعي</p>
           <p className="or-sms" dir="ltr">{ev.raw.replace(/_/g, '?')}</p>
-          <p className="or-small">
-            عيد: «POS = المربع، أول رقم شرق وتاني رقم شمال، وكل واحد بعده رقم المية متر. CHK = آخر رقم في مجموع الأربع أرقام.»
-          </p>
-          {pins.length > 0 && (
-            <p className="or-small" dir="ltr">
-              {pins.map((p) => `${ev.e}${p[0]} ${ev.n}${p[1]}`).join(' · ')}
-            </p>
-          )}
+          <p className="or-small">يعني: «رِجل سالم مكسورة. نور معايا. في كهف جنب الوادي.»</p>
+          <p className="or-small">مكان الكهف هو <span dir="ltr">POS</span>، وفيه رقمين وقعوا. لاقوهم بشرطين:</p>
+          <ol className="or-steps">
+            <li>
+              <strong>مجموع الأربع أرقام لازم آخره {arDigits(ev.chk)}</strong>
+              <span className={`or-sum${passes ? ' is-ok' : ''}`} dir="ltr" aria-live="polite">
+                {ev.e} + {e === '' ? '?' : e} + {ev.n} + {n === '' ? '?' : n} = {done ? sum : '?'} {done ? (passes ? '✓' : '✗') : ''}
+              </span>
+            </li>
+            <li>
+              <strong>النقطة لازم تقع على الوادي</strong>
+              <span className="or-small">بصّوا على الدبوس البرتقالي في الخريطة.</span>
+            </li>
+          </ol>
         </section>
         <Answer
           busy={busy}
-          ready={e !== '' && n !== ''}
+          ready={done}
           note={note}
           wrong={wrong}
           device="messenger"
-          label={e !== '' && n !== '' ? `الكهف عند ${ev.e}${e} ${ev.n}${n}` : 'كمّلوا الرقمين'}
+          label={done ? `الكهف عند ${ev.e}${e} ${ev.n}${n}` : 'كمّلوا الرقمين'}
           onSubmit={() => submit({ type: 'sms', e: Number(e), n: Number(n) })}
         >
           <div className="or-fields" dir="ltr">
