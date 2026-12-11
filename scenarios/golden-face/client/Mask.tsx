@@ -156,9 +156,10 @@ export function Mask({
       {zone('beard', 'M176 342 h48 v88 h-48 Z', 'الدقن')}
       {zone('lappet-l', 'M50 226 h68 v198 h-68 Z', 'الطرحة الشمال')}
       {zone('lappet-r', 'M282 226 h68 v198 h-68 Z', 'الطرحة اليمين')}
-      {zone('collar-l', 'M70 384 h104 v64 h-104 Z', 'العقد الشمال')}
-      {zone('collar-r', 'M226 384 h104 v64 h-104 Z', 'العقد اليمين')}
       {zone('band', 'M128 450 h144 v34 h-144 Z', 'الكتابة')}
+      {/* The collar zones come after the band: the outer beads dip into its box and must still pick the collar. */}
+      {zone('collar-l', 'M70 384 h104 v64 h-26 v18 h-78 Z', 'العقد الشمال')}
+      {zone('collar-r', 'M226 384 h104 v82 h-78 v-18 h-26 Z', 'العقد اليمين')}
     </svg>
   );
 }
