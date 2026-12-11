@@ -95,16 +95,20 @@ export function Mask({
             const t = (i + 0.5) / 15;
             const x = 80 + t * 240;
             const y = 392 + row * 11 + Math.sin(t * Math.PI) * 58;
-            const side = x < 200 ? 'l' : 'r';
-            const lost = row === 2 && has('bead', side) && (side === 'l' ? i === 3 : i === 11);
-            return lost ? (
-              <circle key={i} cx={x} cy={y} r="4.6" fill="var(--gf-sand)" stroke="var(--gf-kohl)" strokeWidth="1.6" strokeDasharray="2 1.6" />
-            ) : (
-              <circle key={i} cx={x} cy={y} r="4.6" fill={row % 2 ? g('lapis') : 'var(--gf-red)'} stroke="var(--gf-gold-3)" strokeWidth="1" />
-            );
+            return <circle key={i} cx={x} cy={y} r="4.6" fill={row % 2 ? g('lapis') : 'var(--gf-red)'} stroke="var(--gf-gold-3)" strokeWidth="1" />;
           })}
         </g>
       ))}
+
+      {/* a stone missing from the collar: a large empty socket, readable at a glance on both gold and plate */}
+      {(['l', 'r'] as const).map((side) =>
+        has('bead', side) ? (
+          <g key={side} transform={`translate(${side === 'l' ? 118 : 282} 436)`}>
+            <circle r="13" fill="var(--gf-sand)" stroke="var(--gf-kohl)" strokeWidth="2.6" />
+            <path d="M-6 -6 L6 6 M6 -6 L-6 6" stroke="var(--gf-kohl)" strokeWidth="2.6" strokeLinecap="round" />
+          </g>
+        ) : null,
+      )}
 
       {/* inscription band across the chest: reads right to left, signs face the start */}
       <g transform="translate(130 452)">
