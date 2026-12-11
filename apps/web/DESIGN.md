@@ -1,6 +1,6 @@
 # UNSEALED design system
 
-The platform shell around every case. Direction: **bento**. The lobby is a two-column grid of rounded art tiles: the first case is the large tile, the rest stack beside it. The case page is the art tile plus one card with both ways in. Buttons are pills, cards are borderless and rounded. Each fact appears once per screen. The shell stays warm graphite and bone. Colour comes from each case's art and its `--accent`.
+The platform shell around every case. Direction: **bento**. The lobby is a grid of rounded art tiles: every case tile is the same size. The case page is the art tile plus one card with both ways in. Buttons are pills, cards are borderless and rounded. Each fact appears once per screen. The shell stays warm graphite and bone. Colour comes from each case's art and its `--accent`.
 
 Source of truth: `src/styles/tokens.css` (values), `src/styles/base.css` (components), `src/styles/app.css` (page layouts). Scenario themes override tokens under `[data-scenario='<id>']` and never redefine components.
 
@@ -21,14 +21,14 @@ Source of truth: `src/styles/tokens.css` (values), `src/styles/base.css` (compon
 | Room code | `<CodeInput>` → `.code-input` (+ `.code-input-sm`) | One real input drawn as five slots. Used in lobby bar, entry and join. |
 | Choice | `.choice` + `.choice-opt` (`role=radio`) | Segmented pill for a small number, like the team count. |
 | Stepper | `.stepper`, `.stepper-btn`, `.stepper-value` | − value + in one pill group. |
-| Tile | `.tile` + `.tile-art`, `.tile-feature`, `.tile-locked`, `.tile-go`, `.tile-cta` | Rounded art card, text at the bottom. The whole tile is the link. |
+| Tile | `.tile` + `.tile-art`, `.tile-feature` (case page hero), `.tile-locked`, `.tile-cta` | Rounded art card, text at the bottom. The whole tile is the link. |
 | Card | `.panel` (on page, borderless), `.plate` (over art) | The one container for grouped controls. Never nested. `.or-rule` divides two ways in. |
 | Text roles | `.label`, `.note`, `.tagline`, `.meta` (fact line in accent), `.title-lat` / `.title-ar` via `<CaseTitle>` | Latin case titles use the display face, Arabic titles use bold body. |
 | Status | `.chip`, `.team-swatch` | Compact status tokens and team identity dots. |
 | Progress | `.seg` / `.seg-done` tracks, `.pips` in the team bar | One chapter grammar everywhere. |
 
 ## Pages
-- **Lobby:** `.bento` grid of `ScenarioCard` tiles. The first playable case is `.tile-feature` (facts, title, tagline, the one العب button) and spans the rows; the rest show facts and title only, with an arrow on hover. Coming-soon tiles are drained, with no interactive element. The bar holds the logo and the `.code-pill`. On ≤820px tiles stack.
+- **Lobby:** `.bento` of equal `ScenarioCard` tiles, three to a row (two under 1100px, one under 820px), with a short last row centred. Every tile has the same build: facts, title, two-line tagline, العب. The whole tile is the link. Coming-soon tiles are drained, with no interactive element. A light-themed scenario overrides `--shade-tile` so its text stays readable. The bar holds the logo and the `.code-pill`.
 - **Case page:** `.entry-grid` = the art tile (`.entry-hero`) + `.entry-card` (team-count choice, افتح روم, or-rule, code, دخول).
 - **Title stage:** `.stage-page` + `.stage-art` (with `.stage-art-dim`) behind join and the team waiting and results screens.
 - **In room:** `.team-bar` (black bar: team dot, name, pips, clock), `.pause-veil` with `.pause-mark`, host `.team-tile`s, big screen `.lane`s and `.podium`.
