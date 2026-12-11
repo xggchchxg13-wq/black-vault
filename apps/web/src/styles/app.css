@@ -167,7 +167,23 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: var(--shade-up);
+  background: var(--shade-tile);
+}
+
+/* A hairline ring above the art: every tile reads as its own box, even where the art is dark. */
+.tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 1px solid var(--tile-edge);
+  border-radius: inherit;
+  pointer-events: none;
+  transition: border-color var(--dur-1) var(--ease);
+}
+
+.tile:has(a:hover)::after {
+  border-color: var(--tile-edge-hover);
 }
 
 .tile:has(a:hover) .tile-art {
@@ -188,11 +204,17 @@
 }
 
 /* The whole tile is the link's hit area. */
-.tile-cta::after,
-.tile-go::after {
+.tile-cta::after {
   content: '';
   position: absolute;
   inset: 0;
+}
+
+.tile-link {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
 }
 
 .tile-title {
@@ -218,7 +240,7 @@
 }
 
 .tile:hover .tile-go,
-.tile-go:focus-visible {
+.tile-link:focus-visible .tile-go {
   background: var(--ink);
   color: var(--on-ink);
 }
@@ -248,6 +270,7 @@
 }
 
 .entry-card {
+  border-color: var(--tile-edge);
   align-content: center;
   gap: var(--space-5);
   padding: var(--space-6);

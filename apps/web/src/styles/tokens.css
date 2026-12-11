@@ -31,6 +31,10 @@
   --shade-up: linear-gradient(to top, var(--bg) 6%, rgb(11 10 9 / 0.72) 38%, transparent 70%);
   --shade-start: linear-gradient(to left, rgb(11 10 9 / 0.85), transparent 58%);
   --shade-up-tall: linear-gradient(to top, var(--bg) 30%, rgb(11 10 9 / 0.6) 60%, rgb(11 10 9 / 0.2));
+  /* Tiles never fade to the page colour, so their edges stay readable. */
+  --shade-tile: linear-gradient(to top, rgb(11 10 9 / 0.86) 4%, rgb(11 10 9 / 0.5) 42%, transparent 72%);
+  --tile-edge: rgb(236 229 216 / 0.14);
+  --tile-edge-hover: rgb(236 229 216 / 0.32);
   --shade-panel: linear-gradient(to top, rgb(8 7 6 / 0.96) 8%, rgb(8 7 6 / 0.45) 50%, rgb(8 7 6 / 0.15));
 
   /* Scenario accent: overridden by [data-scenario] themes */
