@@ -122,7 +122,7 @@ export function TeamDevice() {
               ) : (
                 <p className="panel-note play-loading">بنفتح الملف…</p>
               )}
-              {priv && <Pager messages={priv.pager} phone={scenario?.messenger === 'phone'} />}
+              {priv && <Pager messages={priv.pager} kind={scenario?.messenger} />}
               {sendError && (
                 <p className="play-error" role="alert">
                   {sendError}

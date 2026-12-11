@@ -851,13 +851,13 @@
   color: var(--ink-dim);
 }
 
-/* The same channel as a phone: a notification card, and a thread of bubbles when opened. */
-.is-phone .pager-device {
+/* The same channel as a phone or as telegrams: a card with the sender, and a thread when opened. */
+.is-thread .pager-device {
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
 }
 
-.is-phone .pager-head {
+.is-thread .pager-head {
   align-items: center;
 }
 
@@ -887,20 +887,42 @@
   font-size: var(--step--1);
 }
 
-.is-phone .pager-log li {
+.is-thread .pager-log li {
   justify-self: start;
   max-width: 88%;
   border-end-start-radius: var(--space-1);
 }
 
-.is-phone .pager-log p {
+.is-thread .pager-log p {
   margin: 0;
 }
 
-.is-phone .pager-log .mono {
+.is-thread .pager-log .mono {
   display: block;
   text-align: end;
   font-size: 0.75rem;
+}
+
+/* Telegrams: ruled paper slips, square cut. */
+.is-telegram .pager-device,
+.is-telegram .pager-log,
+.is-telegram .pager-log li {
+  border-radius: var(--radius-1);
+}
+
+.is-telegram .pager-device {
+  border-style: double;
+  border-width: 4px;
+}
+
+.is-telegram .pager-log li {
+  justify-self: stretch;
+  max-width: none;
+  border-block-end: 1px dashed var(--line-strong);
+}
+
+.is-telegram .phone-app svg {
+  fill: var(--ink-dim);
 }
 
 /* ───────── Host live detail ───────── */

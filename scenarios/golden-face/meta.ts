@@ -7,6 +7,7 @@ export const meta: ScenarioMeta = {
   title: 'الوجه الذهبي',
   tagline: 'الأقصر، يناير ١٩٢٤. مفتش الآثار في قاع البير، والقناع في صندوقه متشمّع. والمركب بيقوم الضهر.',
   facts: ['تحقيق آثار', 'من 2 لـ 6 فرق', 'جهاز واحد لكل فريق'],
+  messenger: 'telegram',
   chapterCount: 7,
   teams: { min: 2, max: 6 },
   teamSlots: [
