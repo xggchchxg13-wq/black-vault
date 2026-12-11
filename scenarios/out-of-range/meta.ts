@@ -8,6 +8,7 @@ export const meta: ScenarioMeta = {
   tagline: 'سانت كاترين، ديسمبر ٢٠٢٦. طالبة ودليل مارجعوش من الجبل، وحساب مجهول بيطلب فدية. الطيارة بتقوم أول ما النور يطلع.',
   facts: ['بحث وإنقاذ', 'من 2 لـ 6 فرق', 'جهاز واحد لكل فريق'],
   chapterCount: 6,
+  messenger: 'phone',
   teams: { min: 2, max: 6 },
   teamSlots: [
     { name: 'دورية الطور', color: '#ff7a1a' },

@@ -14,14 +14,14 @@ Nour Kamal (23, geology student) went out on 9 December with her family's old gu
 | Salem Abu Eid | Jebeliya guide, 60s | broke his leg on the scree at dusk; sent one satellite message |
 | Eid | Salem's son, guide | taught his father the check digit for cold-finger typos |
 | Mona | Nour's mother | almost paid the ransom |
-| Major Hisham Fathy | ops room lead | voice of the pager, practical |
+| Major Hisham Fathy | ops room lead | voice of the ops room's phone messages, practical |
 | Dr Kamal (dead, 2019) | Nour's father | Salem carried him off the mountain when his heart stopped |
 
 ## Hidden relationships and the twist
 
 There is no kidnapping. The ransom photo is a cropped, greyscale copy of an old post from Nour's public feed, lifted by a scam account created the same evening after Nour's friends posted that she was missing.
 
-The real story is a debt of loyalty. In 2019 Salem carried Nour's father down the mountain and never left him. Now Salem is the one who cannot walk, and Nour refuses to leave him, even to reach signal. Mona reveals the 2019 story on the pager before the last chapter, so the final line lands: Nour will not board the first lift until Salem is on it.
+The real story is a debt of loyalty. In 2019 Salem carried Nour's father down the mountain and never left him. Now Salem is the one who cannot walk, and Nour refuses to leave him, even to reach signal. Mona reveals the 2019 story on the phone before the last chapter, so the final line lands: Nour will not board the first lift until Salem is on it.
 
 ## Structure (six chapters, one device per chapter)
 

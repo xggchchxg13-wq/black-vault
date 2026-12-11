@@ -851,6 +851,58 @@
   color: var(--ink-dim);
 }
 
+/* The same channel as a phone: a notification card, and a thread of bubbles when opened. */
+.is-phone .pager-device {
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+}
+
+.is-phone .pager-head {
+  align-items: center;
+}
+
+.phone-app {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.phone-app svg {
+  width: 22px;
+  height: 22px;
+  fill: var(--ok);
+}
+
+.phone-preview {
+  display: grid;
+  color: var(--ink);
+}
+
+.phone-preview span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  color: var(--ink-dim);
+  font-size: var(--step--1);
+}
+
+.is-phone .pager-log li {
+  justify-self: start;
+  max-width: 88%;
+  border-end-start-radius: var(--space-1);
+}
+
+.is-phone .pager-log p {
+  margin: 0;
+}
+
+.is-phone .pager-log .mono {
+  display: block;
+  text-align: end;
+  font-size: 0.75rem;
+}
+
 /* ───────── Host live detail ───────── */
 
 .live {

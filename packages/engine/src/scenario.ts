@@ -31,6 +31,8 @@ export interface ScenarioMeta {
   teams: { min: number; max: number };
   /** Ordered team identities; a room with N teams uses the first N. */
   teamSlots: TeamSlot[];
+  /** How story messages and hints reach the team: the default pager, or a phone for present-day stories. */
+  messenger?: 'phone';
 }
 
 export function isPlayable(meta: ScenarioMeta | undefined): meta is ScenarioMeta {
