@@ -10,7 +10,7 @@ from mathutils import Vector, Matrix, noise
 OUT = sys.argv[1]
 WHAT = sys.argv[2] if len(sys.argv) > 2 else 'all'
 os.makedirs(OUT, exist_ok=True)
-SK = r"C:\Users\Salman\AppData\Roaming\Blender Foundation\Blender\4.5\extensions\.user\user_default\mpfb\data\skins"
+SK = os.path.join(os.environ["APPDATA"], r"Blender Foundation\Blender\4.5\extensions\.user\user_default\mpfb\data\skins")
 W, H = 960, 660
 
 

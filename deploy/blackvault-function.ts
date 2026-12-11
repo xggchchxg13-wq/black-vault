@@ -5,14 +5,41 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 // packages/engine/src/scenario.ts
-function isPlayable(meta3) {
-  return !!meta3 && meta3.status === "available";
+function isPlayable(meta6) {
+  return !!meta6 && meta6.status === "available";
 }
 
 // packages/engine/src/protocol.ts
 function normalizeCode(raw) {
   return raw.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5);
 }
+
+// packages/engine/src/seed.ts
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = a + 1831565813 >>> 0;
+    let t = a;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function shuffled(items, r) {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+var pick = (items, r) => items[Math.floor(r() * items.length)];
+var between = (lo, hi, r) => lo + Math.floor(r() * (hi - lo + 1));
+var perTeam = (pool, seed, salt, teamIndex) => shuffled(pool, rng(seed ^ Math.imul(salt, 2654435761)))[teamIndex % pool.length];
+function normAnswer(v) {
+  return String(typeof v === "string" || typeof v === "number" ? v : "").slice(0, 80).replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[\s‏‎:.,\-/·_'"]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").toLowerCase();
+}
+var arDigits = (v) => String(v).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
 
 // apps/server/src/rooms.ts
 import { randomBytes, randomInt, randomUUID } from "node:crypto";
@@ -55,21 +82,72 @@ var meta2 = {
   ]
 };
 
+// scenarios/golden-face/meta.ts
+var meta3 = {
+  id: "golden-face",
+  status: "available",
+  title: "الوجه الذهبي",
+  tagline: "الأقصر، يناير ١٩٢٤. مفتش الآثار في قاع البير، والقناع في صندوقه متشمّع. والمركب بيقوم الضهر.",
+  facts: ["تحقيق آثار", "من 2 لـ 6 فرق", "جهاز واحد لكل فريق"],
+  messenger: "telegram",
+  chapterCount: 7,
+  teams: { min: 2, max: 6 },
+  teamSlots: [
+    { name: "بعثة قنا", color: "#1f5d8c" },
+    { name: "بعثة إسنا", color: "#a8432a" },
+    { name: "بعثة أرمنت", color: "#4f7a3a" },
+    { name: "بعثة قفط", color: "#7a4e9a" },
+    { name: "بعثة إدفو", color: "#b07a14" },
+    { name: "بعثة دندرة", color: "#2a7f7a" }
+  ]
+};
+
+// scenarios/out-of-range/meta.ts
+var meta4 = {
+  id: "out-of-range",
+  status: "available",
+  title: "خارج التغطية",
+  tagline: "سانت كاترين، ديسمبر ٢٠٢٦. طالبة ودليل مارجعوش من الجبل، وحساب مجهول بيطلب فدية. الطيارة بتقوم أول ما النور يطلع.",
+  facts: ["بحث وإنقاذ", "من 2 لـ 6 فرق", "جهاز واحد لكل فريق"],
+  chapterCount: 6,
+  messenger: "phone",
+  teams: { min: 2, max: 6 },
+  teamSlots: [
+    { name: "دورية الطور", color: "#ff7a1a" },
+    { name: "دورية دهب", color: "#38c3d6" },
+    { name: "دورية نويبع", color: "#a6d63a" },
+    { name: "دورية شرم", color: "#ff5d8f" },
+    { name: "دورية أبو زنيمة", color: "#ffd23f" },
+    { name: "دورية رأس سدر", color: "#a98bff" }
+  ]
+};
+
+// scenarios/perfumers-will/meta.ts
+var meta5 = {
+  id: "perfumers-will",
+  status: "available",
+  title: "وصية العطّار",
+  tagline: "إسكندرية، نوفمبر ١٩٥٦. عطّار العطارين اليوناني مات، والوصية سطر واحد: «المحل للّي يعرف اسمي». أربعة بيقولوا إنهم عارفينه.",
+  facts: ["ورث وأسرار", "من 2 لـ 6 فرق", "جهاز واحد لكل فريق"],
+  chapterCount: 6,
+  teams: { min: 2, max: 6 },
+  teamSlots: [
+    { name: "مكتب المنشية", color: "#e8735a" },
+    { name: "مكتب العطارين", color: "#2f8f83" },
+    { name: "مكتب الجمرك", color: "#c99a2e" },
+    { name: "مكتب محرم بك", color: "#5a6fc2" },
+    { name: "مكتب الإبراهيمية", color: "#b5527c" },
+    { name: "مكتب كرموز", color: "#6f8f3a" }
+  ]
+};
+
 // scenarios/catalog/index.ts
-var comingSoon = (id, title) => ({
-  id,
-  status: "coming_soon",
-  title,
-  tagline: "",
-  facts: [],
-  chapterCount: 0,
-  teams: { min: 0, max: 0 },
-  teamSlots: []
-});
 var catalog = [
   meta,
   meta2,
-  comingSoon("case-03", "CASE 03")
+  meta3,
+  meta4,
+  meta5
 ];
 function findScenario(id) {
   return catalog.find((s) => s.id === id);
@@ -135,7 +213,7 @@ var NIGHT = [
 var DRAFT = "القائد بس اللي كان عارف إحنا فين.";
 
 // scenarios/black-vault/server/random.ts
-function rng(seed) {
+function rng2(seed) {
   let a = seed >>> 0;
   return () => {
     a = a + 1831565813 >>> 0;
@@ -145,7 +223,7 @@ function rng(seed) {
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
 }
-function shuffled(items, r) {
+function shuffled2(items, r) {
   const out = [...items];
   for (let i = out.length - 1; i > 0; i--) {
     const j = Math.floor(r() * (i + 1));
@@ -153,7 +231,7 @@ function shuffled(items, r) {
   }
   return out;
 }
-var pick = (items, r) => items[Math.floor(r() * items.length)];
+var pick2 = (items, r) => items[Math.floor(r() * items.length)];
 
 // scenarios/black-vault/server/chapter2.ts
 var OWNERS = ["watchmaker", "chemist", "silent", "bookbinder"];
@@ -179,19 +257,19 @@ function tapCode(word2, grid) {
 }
 var clock = (minutes) => `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 function createChapter2(teamIndex, seed) {
-  const room = rng(seed ^ 11308);
-  const own = (pool) => shuffled(pool, room)[teamIndex % pool.length];
-  const owners = own(permutations(OWNERS));
-  const pin = own(STOPS);
-  const t9Word = own(T9_WORDS);
-  const tapWord = own(TAP_WORDS);
-  const grid = square(own(GRID_KEYS));
-  const fast = own(FAST_BY);
-  const start = own([0, 4, 9, 13, 17, 21]);
-  const r = rng(seed + (teamIndex + 1) * 104729);
+  const room = rng2(seed ^ 11308);
+  const own4 = (pool) => shuffled2(pool, room)[teamIndex % pool.length];
+  const owners = own4(permutations(OWNERS));
+  const pin = own4(STOPS);
+  const t9Word = own4(T9_WORDS);
+  const tapWord = own4(TAP_WORDS);
+  const grid = square(own4(GRID_KEYS));
+  const fast = own4(FAST_BY);
+  const start = own4([0, 4, 9, 13, 17, 21]);
+  const r = rng2(seed + (teamIndex + 1) * 104729);
   const stop = `${pin.slice(0, 2)}:${pin.slice(2)}`;
-  const alarms = shuffled([stop, ...shuffled(DECOY_ALARMS, r).slice(0, 4)], r);
-  const ids = shuffled(["c", "f", "h", "j", "n", "q", "s", "w"], r);
+  const alarms = shuffled2([stop, ...shuffled2(DECOY_ALARMS, r).slice(0, 4)], r);
+  const ids = shuffled2(["c", "f", "h", "j", "n", "q", "s", "w"], r);
   let at = 22 * 60 + 10 + start;
   const night = NIGHT.map((m2, i) => {
     at += 3 + Math.floor(r() * 3);
@@ -200,7 +278,7 @@ function createChapter2(teamIndex, seed) {
   });
   return {
     owners,
-    habits: shuffled(HABITS, r),
+    habits: shuffled2(HABITS, r),
     pin,
     alarms,
     t9Word,
@@ -308,18 +386,18 @@ function dtmf(digit) {
   return [DTMF_LOW[Math.floor(at / 3)], DTMF_HIGH[at % 3]];
 }
 function createChapter3(teamIndex, seed, fast) {
-  const room = rng(seed ^ 15420);
-  const own = (pool) => shuffled(pool, room)[teamIndex % pool.length];
-  const speed = own(SPEEDS);
-  const hiss = own(HISS);
-  const number = own(NUMBERS);
-  const r = rng(seed + (teamIndex + 1) * 15485863);
-  const legend = shuffled(SHAPES, r).map((shape2, i) => ({ shape: shape2, who: MEMBERS[i] }));
-  const member = shuffled(MEMBERS, r)[0];
+  const room = rng2(seed ^ 15420);
+  const own4 = (pool) => shuffled2(pool, room)[teamIndex % pool.length];
+  const speed = own4(SPEEDS);
+  const hiss = own4(HISS);
+  const number = own4(NUMBERS);
+  const r = rng2(seed + (teamIndex + 1) * 15485863);
+  const legend = shuffled2(SHAPES, r).map((shape2, i) => ({ shape: shape2, who: MEMBERS[i] }));
+  const member = shuffled2(MEMBERS, r)[0];
   const shape = legend.find((l) => l.who === member).shape;
   const side = r() < 0.5 ? "A" : "B";
   const otherSide = side === "A" ? "B" : "A";
-  const [s1, s2, s3] = shuffled(SHAPES.filter((s) => s !== shape), r);
+  const [s1, s2, s3] = shuffled2(SHAPES.filter((s) => s !== shape), r);
   const date = (days) => `${33 - days}.10`;
   const wanted = { date: date(fast), side, shape };
   const decoys = [
@@ -331,16 +409,16 @@ function createChapter3(teamIndex, seed, fast) {
     { date: date(fast - 1), side: otherSide, shape: s3 },
     { date: date(fast + 1), side, shape: s1 }
   ];
-  const ids = shuffled(["a", "d", "g", "l", "o", "u", "y", "e"], r);
-  const cassettes = shuffled([wanted, ...decoys], r).map((c, i) => ({ id: ids[i], ...c }));
+  const ids = shuffled2(["a", "d", "g", "l", "o", "u", "y", "e"], r);
+  const cassettes = shuffled2([wanted, ...decoys], r).map((c, i) => ({ id: ids[i], ...c }));
   const target = cassettes.find((c) => c.date === wanted.date && c.side === side && c.shape === shape).id;
-  const joints = shuffled([8, 20, 32, 44, 56, 68, 80, 92], r);
-  const pieceIds = shuffled(["b", "f", "k", "m", "q", "t", "w"], r);
+  const joints = shuffled2([8, 20, 32, 44, 56, 68, 80, 92], r);
+  const pieceIds = shuffled2(["b", "f", "k", "m", "q", "t", "w"], r);
   const ordered = pieceIds.map((id, i) => ({
     id,
     points: [joints[i], ...Array.from({ length: 5 }, () => 5 + Math.floor(r() * 90)), joints[i + 1]]
   }));
-  let pieces = shuffled(ordered, r);
+  let pieces = shuffled2(ordered, r);
   if (pieces.every((p, i) => p === ordered[i])) pieces = [...pieces].reverse();
   return {
     cassettes,
@@ -426,7 +504,7 @@ function carve(r) {
   g[1][1] = ".";
   while (stack.length) {
     const { x, y } = stack[stack.length - 1];
-    const next = shuffled(Object.values(MOVES), r).find(([dx2, dy2]) => g[y + dy2 * 2]?.[x + dx2 * 2] === "#");
+    const next = shuffled2(Object.values(MOVES), r).find(([dx2, dy2]) => g[y + dy2 * 2]?.[x + dx2 * 2] === "#");
     if (!next) {
       stack.pop();
       continue;
@@ -490,9 +568,9 @@ function lamps(switches) {
   return switches.map((_, i) => [i - 1, i, i + 1].filter((j) => switches[j]).length % 2 === 1);
 }
 function createChapter4(teamIndex, seed) {
-  const room = rng(seed ^ 19789);
-  const code = shuffled(DOORS, room)[teamIndex % DOORS.length];
-  const r = rng(seed + (teamIndex + 1) * 32452843);
+  const room = rng2(seed ^ 19789);
+  const code = shuffled2(DOORS, room)[teamIndex % DOORS.length];
+  const r = rng2(seed + (teamIndex + 1) * 32452843);
   const start = { x: 1, y: 1 };
   const floor = [];
   for (let y = 1; y < MAP_H; y += 2) for (let x = 1; x < MAP_W; x += 2) if (x + y > 4) floor.push({ x, y });
@@ -500,7 +578,7 @@ function createChapter4(teamIndex, seed) {
   let best = Infinity;
   for (let tries = 0; tries < 300; tries++) {
     const map2 = carve(r).map((row) => row.join(""));
-    const [door2, ...rest] = shuffled(floor, r);
+    const [door2, ...rest] = shuffled2(floor, r);
     const spots2 = rest.slice(0, 3);
     const marks2 = rest.slice(3, 7);
     const off = Math.abs(route(map2, start, spots2, [...marks2, door2]) - ROUTE_AIM);
@@ -511,10 +589,10 @@ function createChapter4(teamIndex, seed) {
     if (off <= ROUTE_SLACK) break;
   }
   const { map, door, spots, marks } = layout;
-  const order = shuffled(SHAPES2, r);
+  const order = shuffled2(SHAPES2, r);
   const plaques = marks.map((p, i) => ({ ...p, shape: order[i], count: 0 }));
   const name = { triangle: "المثلث", square: "المربع", circle: "الدايرة", cross: "الصليب" };
-  const asked = shuffled(plaques, r);
+  const asked = shuffled2(plaques, r);
   asked.forEach((p, i) => p.count = Number(code[i]));
   const [a, b, c, d] = asked.map((p) => name[p.shape]);
   const pages = [
@@ -599,13 +677,13 @@ var COMPUTER = { device: "computer", label: "الكمبيوتر" };
 var FAX = { device: "fax", label: "الفاكس" };
 var pad = (n) => String(n).padStart(2, "0");
 function createFinale(teamIndex, seed, from) {
-  const r = rng(seed + (teamIndex + 1) * 49979687);
+  const r = rng2(seed + (teamIndex + 1) * 49979687);
   const { account, fast, tapeDay, drawerWord } = from;
-  const refs = shuffled(["TX-1184", "TX-2307", "TX-3951", "TX-4420", "TX-5063", "TX-6718", "TX-7249", "TX-8836"], r);
+  const refs = shuffled2(["TX-1184", "TX-2307", "TX-3951", "TX-4420", "TX-5063", "TX-6718", "TX-7249", "TX-8836"], r);
   const other = () => String(1e6 + Math.floor(r() * 8999999));
   const paid = `${tapeDay}.10.95`;
   const row = (i, date, to, amount) => ({ ref: refs[i], date, from: "MANSOUR TRADING", to, amount });
-  const ledger = shuffled(
+  const ledger = shuffled2(
     [
       row(0, paid, account, 25e4),
       row(1, `${tapeDay - 2}.10.95`, account, 4e4),
@@ -618,9 +696,9 @@ function createFinale(teamIndex, seed, from) {
     r
   );
   const ext = account.slice(-3);
-  const pids = shuffled(["204", "317", "458", "562", "691"], r);
-  const exts = shuffled(["110", "245", "388", "514", "733", "862", "907"].filter((e) => e !== ext), r);
-  const sessions = shuffled(
+  const pids = shuffled2(["204", "317", "458", "562", "691"], r);
+  const exts = shuffled2(["110", "245", "388", "514", "733", "862", "907"].filter((e) => e !== ext), r);
+  const sessions = shuffled2(
     [
       { pid: pids[0], user: "SYSOP", ext, since: "05:02" },
       { pid: pids[1], user: "ARCHIVE", ext: exts[0], since: "05:03" },
@@ -640,7 +718,7 @@ function createFinale(teamIndex, seed, from) {
     { id: "", kind: "DRAFT", text: "الصامت: القائد بس اللي كان عارف إحنا فين.", claim: "knew" },
     { id: "", kind: "CALL", text: "الصامت: رنّة واحدة للورّاق." }
   ];
-  const ids = shuffled(["e1", "e2", "e3", "e4", "e5", "e6", "e7", "e8"], r);
+  const ids = shuffled2(["e1", "e2", "e3", "e4", "e5", "e6", "e7", "e8"], r);
   cards.forEach((c, i) => c.id = ids[i]);
   const links = Object.fromEntries(cards.filter((c) => c.claim).map((c) => [c.claim, c.id]));
   return {
@@ -655,7 +733,7 @@ function createFinale(teamIndex, seed, from) {
       { id: "changed", text: "ميعاد المخزن اتغيّر من ورا الخلية." },
       { id: "knew", text: "ومحدش غيره كان يعرف مكانهم." }
     ],
-    evidence: shuffled(cards, r).map(({ id, kind, text: text2 }) => ({ id, kind, text: text2 })),
+    evidence: shuffled2(cards, r).map(({ id, kind, text: text2 }) => ({ id, kind, text: text2 })),
     links,
     code: `${pad(tapeDay)}${pad(fast)}${account.slice(-2)}`,
     sentTo: null,
@@ -802,8 +880,8 @@ function buildShelves(color, shelfIndex, r) {
   let n = 0;
   let target = "";
   const shelves = Array.from({ length: 4 }, (_, s) => {
-    const colors = [color, ...Array.from({ length: 8 }, () => pick(others, r))];
-    return shuffled(colors, r).map((c) => {
+    const colors = [color, ...Array.from({ length: 8 }, () => pick2(others, r))];
+    return shuffled2(colors, r).map((c) => {
       const id = `b${++n}${Math.floor(r() * 1e6).toString(36)}`;
       if (s === shelfIndex && c === color) target = id;
       return { id, color: c, height: 70 + Math.floor(r() * 24), width: 7 + Math.floor(r() * 5) };
@@ -812,19 +890,19 @@ function buildShelves(color, shelfIndex, r) {
   return { shelves, target };
 }
 function createTeam({ teamIndex, seed }) {
-  const room = rng(seed);
-  const shift = shuffled(SHIFTS, room)[teamIndex % SHIFTS.length];
-  const cipher = shuffled(CIPHERS, room)[teamIndex % CIPHERS.length];
-  const collation = shuffled(COLLATIONS, room)[teamIndex % COLLATIONS.length];
-  const drawerWord = shuffled(WORDS, room)[teamIndex % WORDS.length];
+  const room = rng2(seed);
+  const shift = shuffled2(SHIFTS, room)[teamIndex % SHIFTS.length];
+  const cipher = shuffled2(CIPHERS, room)[teamIndex % CIPHERS.length];
+  const collation = shuffled2(COLLATIONS, room)[teamIndex % COLLATIONS.length];
+  const drawerWord = shuffled2(WORDS, room)[teamIndex % WORDS.length];
   const night = createChapter2(teamIndex, seed);
   const tapes = createChapter3(teamIndex, seed, night.fast);
   const finale = createFinale(teamIndex, seed, { drawerWord, fast: night.fast, account: tapes.number, tapeDay: tapes.day });
-  const r = rng(seed + (teamIndex + 1) * 7919);
+  const r = rng2(seed + (teamIndex + 1) * 7919);
   const glyphs = `${collation.color.toUpperCase().padEnd(5, " ")}·S${collation.shelf}`.replace(/ /g, "·").slice(0, 8);
-  const ids = shuffled(["k", "m", "p", "r", "t", "v", "x", "z"], r);
+  const ids = shuffled2(["k", "m", "p", "r", "t", "v", "x", "z"], r);
   const ordered = [...glyphs].map((glyph, i) => ({ id: ids[i], mark: i, glyph }));
-  let strips = shuffled(ordered, r);
+  let strips = shuffled2(ordered, r);
   if (strips.every((s, i) => s.mark === i)) strips = [...strips].reverse();
   const { shelves, target } = buildShelves(collation.color, collation.shelf - 1, r);
   const chunks = ["WHOSENT", "YOUOPENWITH", drawerWord];
@@ -1383,10 +1461,1127 @@ var lastTrain = {
   }
 };
 
+// scenarios/golden-face/server/index.ts
+var CHAPTERS = 7;
+var MESSAGE = ["STOP ALL SEALING", "THE FACE IS FALSE", "COMPARE AGAINST", "GLASS PLATE NUMBER"];
+var NAIVE = ["SEAL AND SHIP TODAY", "THE FACE IS SOUND"];
+var FILLER = [
+  "ALL WELL HERE",
+  "SEND MONEY BY POST",
+  "ARRIVE BY NIGHT TRAIN",
+  "REPORT TO CAIRO",
+  "INSPECTOR DELAYED",
+  "COMPARE AGAINST CRATE LIST",
+  "FIELD DIARY PAGE",
+  "WAIT FOR MY LETTER",
+  "WEATHER FAIR",
+  "SHAFT CLEARED",
+  "WORKMEN PAID",
+  "PHOTOGRAPHS FOLLOW"
+];
+var NUMBER_WORDS = {
+  21: "TWENTY ONE",
+  22: "TWENTY TWO",
+  23: "TWENTY THREE",
+  24: "TWENTY FOUR",
+  25: "TWENTY FIVE",
+  26: "TWENTY SIX",
+  27: "TWENTY SEVEN",
+  28: "TWENTY EIGHT",
+  29: "TWENTY NINE",
+  31: "THIRTY ONE",
+  32: "THIRTY TWO",
+  33: "THIRTY THREE",
+  34: "THIRTY FOUR",
+  35: "THIRTY FIVE",
+  36: "THIRTY SIX",
+  37: "THIRTY SEVEN",
+  38: "THIRTY EIGHT"
+};
+var PLATES = Object.keys(NUMBER_WORDS).map(Number);
+function codeWords(n, r) {
+  const C = "BDFGKLMNPRSTVZ", V = "AEIOU";
+  const out = /* @__PURE__ */ new Set();
+  while (out.size < n) {
+    const w = [C, V, C, V, C].map((set) => pick([...set], r)).join("");
+    const back = [...w].reverse().join("");
+    if (w === back || out.has(back)) continue;
+    out.add(w);
+  }
+  return [...out];
+}
+function buildTelegram(plate, r) {
+  const decoyNumbers = shuffled(PLATES.filter((p) => p !== plate), r).slice(0, 6);
+  const words = codeWords(4 + 1 + FILLER.length + decoyNumbers.length + 3, r);
+  let w = 0;
+  const book = [];
+  const add = (code, meaning) => {
+    const e = { id: `c${book.length + 1}${Math.floor(r() * 1e4).toString(36)}`, code, meaning };
+    book.push(e);
+    return e;
+  };
+  const truth = [...MESSAGE, NUMBER_WORDS[plate]].map((m2) => add(words[w++], m2));
+  const reversed = truth.map((e) => [...e.code].reverse().join(""));
+  add(reversed[0], NAIVE[0]);
+  add(reversed[1], NAIVE[1]);
+  add(reversed[4], NUMBER_WORDS[decoyNumbers[0]]);
+  for (const f of FILLER) add(words[w++], f);
+  for (const d of decoyNumbers.slice(1)) add(words[w++], NUMBER_WORDS[d]);
+  book.sort((a, b) => a.code.localeCompare(b.code));
+  return { words: reversed, book, answer: truth.map((e) => e.id) };
+}
+var FAMILY = { crack: "brow", chip: "cheek", bead: "collar", stripe: "lappet", dent: "eye" };
+var mirror = (region) => region.endsWith("-l") ? region.replace(/-l$/, "-r") : region.replace(/-r$/, "-l");
+function buildMask(r) {
+  const kinds = shuffled(Object.keys(FAMILY), r);
+  const marks = kinds.map((kind) => ({ kind, region: `${FAMILY[kind]}-${r() < 0.5 ? "l" : "r"}` }));
+  const moved = new Set(shuffled(kinds, r).slice(0, 3));
+  const replica = marks.map((m2) => moved.has(m2.kind) ? { ...m2, region: mirror(m2.region) } : m2);
+  return { marks, replica, answer: replica.filter((m2) => moved.has(m2.kind)).map((m2) => m2.region).sort() };
+}
+var U = { big: 6, small: 3.5, plate: 0.25, jar: 1.5, bigJar: 4, statue: 2, beads: 0.2, cast: 2.5, basket: 0.8, papyrus: 0.3 };
+var UNITS = [
+  { name: "صندوق كبير فاضي، بالقش", kg: U.big },
+  { name: "صندوق صغير فاضي، بالقش", kg: U.small },
+  { name: "لوح زجاج سالب ١٨×٢٤", kg: U.plate },
+  { name: "جرّة فخار صغيرة", kg: U.jar },
+  { name: "جرّة فخار كبيرة", kg: U.bigJar },
+  { name: "تمثال خشب صغير", kg: U.statue },
+  { name: "عقد خرز", kg: U.beads },
+  { name: "قالب جبس (نسخة رسم)", kg: U.cast },
+  { name: "سبت خوص", kg: U.basket },
+  { name: "ملف بردي بين لوحين", kg: U.papyrus }
+];
+var round1 = (n) => Math.round(n * 10) / 10;
+function buildCrates(r) {
+  const maskKg = round1(9.6 + between(0, 16, r) / 10);
+  const replicaKg = round1(3 + between(0, 8, r) / 10);
+  const nos = shuffled(Array.from({ length: 22 }, (_, i) => i + 3), r).slice(0, 8);
+  const plates = between(36, 48, r);
+  const removed = between(8, 14, r);
+  const jars = between(2, 5, r), statues = between(1, 3, r), casts = between(3, 5, r);
+  const crates = [
+    { no: nos[0], label: "القناع الذهبي، للمتحف المصري", big: true, items: [{ name: "القناع", count: 1 }], declared: U.big + maskKg, weighed: U.big + replicaKg },
+    { no: nos[1], label: "ألواح تصوير، هشّ، لمرسيليا", big: true, items: [{ name: "لوح زجاج سالب ١٨×٢٤", count: plates }], declared: U.big + plates * U.plate, weighed: U.big + (plates - removed) * U.plate + maskKg },
+    { no: nos[2], label: "فخار من المقبرة", big: true, items: [{ name: "جرّة فخار صغيرة", count: jars }, { name: "تمثال خشب صغير", count: statues }], declared: U.big + jars * U.jar + statues * U.statue, weighed: U.big + (jars + 1) * U.jar + statues * U.statue, note: "زوّدنا جرّة صغيرة يوم ١٢ يناير. — الريّس" },
+    { no: nos[3], label: "نسخ جبس للرسم", big: false, items: [{ name: "قالب جبس (نسخة رسم)", count: casts }], declared: U.small + casts * U.cast, weighed: U.small + (casts - 1) * U.cast, note: "سحبت قالب أكمّل عليه الرسم. — إيفلين" },
+    { no: nos[4], label: "جرار التخزين", big: true, items: [{ name: "جرّة فخار كبيرة", count: 2 }, { name: "سبت خوص", count: 2 }], declared: 0, weighed: 0 },
+    { no: nos[5], label: "خرز ومشغولات", big: false, items: [{ name: "عقد خرز", count: between(6, 12, r) }], declared: 0, weighed: 0 },
+    { no: nos[6], label: "بردي", big: false, items: [{ name: "ملف بردي بين لوحين", count: between(4, 9, r) }], declared: 0, weighed: 0 },
+    { no: nos[7], label: "تماثيل الخدم", big: true, items: [{ name: "تمثال خشب صغير", count: between(3, 5, r) }, { name: "سبت خوص", count: 1 }], declared: 0, weighed: 0 }
+  ];
+  for (const c of crates) {
+    if (!c.declared) c.declared = (c.big ? U.big : U.small) + c.items.reduce((sum, i) => sum + i.count * UNITS.find((u) => u.name === i.name).kg, 0);
+    if (!c.weighed) c.weighed = c.declared + pick([0, 0, 0.1, -0.1], r);
+    c.declared = round1(c.declared);
+    c.weighed = round1(c.weighed);
+  }
+  return { crates: crates.sort((a, b) => a.no - b.no), units: UNITS, maskKg, answer: nos[1], maskCrate: nos[0] };
+}
+var half = (lo, hi, r) => lo + between(0, Math.round((hi - lo) * 2), r) / 2;
+var inches = (cm) => {
+  const q = Math.round(cm / 2.54 * 4);
+  const whole = Math.floor(q / 4), frac = ["", "¼", "½", "¾"][q % 4];
+  return `${whole}${frac}`;
+};
+function buildTracks(r) {
+  const marcel = half(27, 29, r);
+  const hartley = marcel + pick([2.5, 3], r);
+  const reis = half(26.5, 28.5, r);
+  const bekheet = reis + pick([-2, 2], r);
+  const hassan = half(28, 29.5, r);
+  const boots = [
+    { who: "hartley", sole: "hob", cm: hartley },
+    { who: "marcel", sole: "hob", cm: marcel },
+    { who: "hassan", sole: "star", cm: hassan },
+    { who: "evelyn", sole: "heel", cm: 24 },
+    { who: "reis", sole: "slipper", cm: reis },
+    { who: "bekheet", sole: "slipper", cm: bekheet },
+    { who: "younis", sole: "bare", cm: 25 }
+  ];
+  const ids = shuffled(["a", "b", "c"], r);
+  const tracks = [
+    { id: ids[0], sole: "star", inches: inches(hassan), note: "ماشي لحد حافة البير. مفيش خطوة راجعة." },
+    { id: ids[1], sole: "hob", inches: inches(marcel), note: "ماشي لحد الحافة، وراجع بخطوات واسعة على البوز بس. كان بيجري." },
+    { id: ids[2], sole: "slipper", inches: inches(reis), note: "جاي من ناحية البيت، وقف على الحافة، لفّ حوالين نفسه، ورجع. فوق كل الأثرين التانيين." }
+  ];
+  const byId = Object.fromEntries(tracks.map((t, i) => [t.id, ["hassan", "marcel", "reis"][i]]));
+  return { tracks: tracks.sort((a, b) => a.id.localeCompare(b.id)), boots: shuffled(boots, r), answer: byId };
+}
+var COPTIC_MONTH = "كيهك";
+var fromKiahk = (d) => d <= 21 ? { day: 10 + d, month: 12 } : { day: d - 21, month: 1 };
+var dayKey = ({ day, month }) => `${month}-${String(day).padStart(2, "0")}`;
+var ERRAND_FILLER = [
+  "جاز للفوانيس من البندر",
+  "خيط ودوبار للتغليف",
+  "جواب للبوستة لمصر",
+  "سكر وشاي لعم بخيت",
+  "شمع للدارك روم",
+  "تلج من المركب",
+  "حبر شيني للست إيفلين",
+  "دخان للخواجة الكبير",
+  "مسامير للصناديق",
+  "قماش أبيض لتغطية اللقى",
+  "عيش من الفرن البلدي",
+  "جاز للموتور",
+  "ورق نشّاف",
+  "غاز للفانوس الكبير"
+];
+function buildReceipt(r, teamIndex, seed) {
+  const kiahk = perTeam([9, 11, 13, 14, 16, 18, 20, 23, 25, 27], seed, 51, teamIndex);
+  const truth = fromKiahk(kiahk);
+  const naive = { day: kiahk, month: 12 };
+  const days = [];
+  for (let d = 18; d <= 31; d++) days.push({ day: d, month: 12 });
+  for (let d = 1; d <= 9; d++) days.push({ day: d, month: 1 });
+  const same = (a, b) => a.day === b.day && a.month === b.month;
+  const free = shuffled(days.filter((d) => !same(d, truth) && !same(d, naive)), r);
+  const metwalli = "مشوار الحاج متولي الدهّاب";
+  const errands = [
+    { ...truth, text: `${metwalli}، للخواجة مارسيل` },
+    // The trap: reading Kiahk as if it were December lands on Evelyn's errand.
+    { ...naive.day >= 18 ? naive : free.pop(), text: `${metwalli}، للست إيفلين` },
+    { ...free.pop(), text: `${metwalli}، لمستر هارتلي (سلسلة الساعة)` },
+    { ...free.pop(), text: `${metwalli}، لأبويا الريّس (خاتم أمي)` },
+    ...free.slice(0, 12).map((d, i) => ({ ...d, text: ERRAND_FILLER[i] }))
+  ].map((e) => ({ day: dayKey(e), text: e.text, at: e.month === 1 ? 100 + e.day : e.day }));
+  errands.sort((a, b) => a.at - b.at);
+  return {
+    coptic: `${arDigits(kiahk)} ${COPTIC_MONTH} ${arDigits(1640)} للشهداء`,
+    errands: errands.map(({ day, text: text2 }) => ({ day, text: text2 })),
+    answer: truth
+  };
+}
+function shadowMetres(minutes) {
+  const rad = Math.PI / 180;
+  const lat = 25.7 * rad, dec = -21.5 * rad;
+  const hourAngle = (minutes - (11 * 60 + 58)) / 4 * rad;
+  const sinH = Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(hourAngle);
+  return 2 / Math.tan(Math.asin(sinH));
+}
+var hhmm = (m2) => `${Math.floor(m2 / 60)}:${String(m2 % 60).padStart(2, "0")}`;
+var TABLE_FROM = 14 * 60;
+var TABLE_TO = 16 * 60 + 30;
+function buildShadow(teamIndex, seed) {
+  const table = [];
+  for (let t = TABLE_FROM; t <= TABLE_TO; t += 15) table.push({ time: hhmm(t), metres: round1(shadowMetres(t)) });
+  const at = perTeam([15 * 60, 15 * 60 + 15, 15 * 60 + 30, 15 * 60 + 45, 16 * 60, 16 * 60 + 15], seed, 61, teamIndex);
+  const target = round1(shadowMetres(at));
+  let best = [0, 0], err = Infinity;
+  for (let x = 1; x <= 26; x++) for (let y = 1; y <= 26; y++) {
+    const dx = x / 2, dy = y / 2, ang = Math.atan2(dy, dx) * (180 / Math.PI);
+    if (ang < 28 || ang > 62) continue;
+    const e = Math.abs(Math.hypot(dx, dy) - target);
+    if (e < err) {
+      err = e;
+      best = [dx, dy];
+    }
+  }
+  return { tip: best, table, answer: hhmm(at) };
+}
+function createTeam2({ teamIndex, seed }) {
+  const r = rng(seed + (teamIndex + 1) * 104729);
+  const plate = perTeam(PLATES, seed, 11, teamIndex);
+  return {
+    step: 0,
+    wrong: 0,
+    plate,
+    telegram: buildTelegram(plate, r),
+    mask: buildMask(r),
+    crates: buildCrates(r),
+    tracks: buildTracks(r),
+    receipt: buildReceipt(r, teamIndex, seed),
+    shadow: buildShadow(teamIndex, seed),
+    ending: null
+  };
+}
+var PEOPLE = ["hartley", "marcel", "evelyn", "hassan", "reis", "younis", "bekheet"];
+function evidence2(s) {
+  switch (s.step) {
+    case 0:
+      return { telegram: { words: s.telegram.words, book: s.telegram.book } };
+    case 1:
+      return { lightTable: { plate: s.plate, marks: s.mask.marks, replica: s.mask.replica, band: "nfr-mrt" } };
+    case 2:
+      return { crates: { units: s.crates.units, crates: s.crates.crates, maskKg: s.crates.maskKg } };
+    case 3:
+      return { tracks: { tracks: s.tracks.tracks, boots: s.tracks.boots } };
+    case 4:
+      return { receipt: { coptic: s.receipt.coptic, errands: s.receipt.errands } };
+    case 5:
+      return { shadow: { tip: s.shadow.tip, table: s.shadow.table } };
+    case 6:
+      return { report: { people: PEOPLE } };
+    default:
+      return {};
+  }
+}
+function reveals(s) {
+  const crate = arDigits(s.crates.answer), maskCrate = arDigits(s.crates.maskCrate);
+  const { day, month } = s.receipt.answer;
+  const date = `${arDigits(day)} ${month === 12 ? "ديسمبر" : "يناير"}`;
+  const time = arDigits(s.shadow.answer);
+  const all = [
+    { title: "STOP ALL SEALING · THE FACE IS FALSE", text: `البرقية اتفكّت: «وقّفوا التشميع. الوش مزيّف. قارنوا باللوح الزجاج رقم ${arDigits(s.plate)}.» حسن لبيب بعتها الساعة ٢:٤٠ الضهر، قبل ما يتلاقى في قاع البير بساعة ونص.` },
+    { title: "الوش معكوس", text: "لما اللوح اتعدل على النوتش، تلات علامات زمن في القناع اللي في الصندوق طلعوا في الناحية التانية، واتنين في مكانهم. اللي عمل النسخة نقل من حاجتين: رسومات إيفلين المعدولة، وصور مطبوعة من اللوح بالمقلوب. وصلّح الكتابة علشان تتقري. ده مش القناع اللي طلع من المقبرة. والصور المطبوعة دي مفيش غير اتنين بيطبعوها: مارسيل في الدارك روم، وإيفلين للرسم." },
+    { title: `الصندوق رقم ${crate}`, text: `صندوق القناع (رقم ${maskCrate}) ناقص أكتر من ستة كيلو: جواه جبس ودهب ورق. وصندوق ألواح التصوير رقم ${crate}، اللي رايح مرسيليا باسم مارسيل، زيادة بوزن القناع بالظبط بعد ما اتشال منه شوية ألواح. القناع الحقيقي متغلّف بين الزجاج.` },
+    { title: "تلات آثار على الحافة", text: "أثر حسن رايح للبير ومارجعش. أثر جزمة بمسامير، مقاسها مقاس مارسيل مش مستر هارتلي، رايح وراجع جري. وأثر مداس الريّس عبد الصمد فوقهم الاتنين، الفجر. الريّس لقى حسن الأول، ونزل له، وماقالش لحد على حاجة لقاها في الرمل." },
+    { title: `${date}: ورق الدهب`, text: `الإيصال اللي كان في جيب الريّس: ٤٠ ورقة دهب من عند الحاج متولي. التاريخ القبطي بيقابل ${date}، ويومها يونس كتب في كشكوله إنه راح للحاج متولي «للخواجة مارسيل». الريّس خبّى الإيصال علشان كان فاكر ابنه متورّط. يونس مايعرفش حاجة: افتكره ورق لتذهيب البراويز.` },
+    { title: `الساعة ${time}`, text: `آخر لوح في شاسيه مارسيل رقم ٧ اتحمّض: فتحة البير، والشاخص، وظلّه. طول الظل بيقول إن الصورة اتاخدت الساعة ${time}. مارسيل قال إنه كان في الدارك روم من ٣ لـ ٦. كان واقف على الحافة، ومعاه الكاميرا، في نفس اللحظة اللي ساعة حسن وقفت فيها.` },
+    { title: "القضية اتقفلت", text: `مركز قنا وقّف المركب «دلتا» على الرصيف، والصندوق رقم ${crate} اتفتح قدّام المأمور: القناع الحقيقي، ملفوف في قماش أسود بين ألواح الزجاج. مارسيل دونوا اتقبض عليه على السلم. وحسن لبيب صحي في مستشفى الأقصر، وأول كلمة قالها: «قال لي محدش بيفتّش صندوق إزاز».` }
+  ];
+  return all.slice(0, Math.min(s.step, CHAPTERS));
+}
+function view3(s) {
+  return {
+    step: s.step,
+    reveals: reveals(s),
+    evidence: s.step < CHAPTERS ? evidence2(s) : {},
+    wrong: s.wrong,
+    ending: s.ending
+  };
+}
+var DEVICE = {
+  telegram: "codebook",
+  mirror: "lighttable",
+  crate: "scale",
+  tracks: "sketch",
+  receipt: "almanac",
+  shadow: "darkroom",
+  report: "telegraph"
+};
+var DEVICE_LABEL = {
+  codebook: "كتاب الشفرة",
+  lighttable: "ترابيزة النور",
+  scale: "الميزان",
+  sketch: "كراسة الرسم",
+  almanac: "النتيجة",
+  darkroom: "الدارك روم",
+  telegraph: "التلغراف"
+};
+var STEP_OF = { telegram: 0, mirror: 1, crate: 2, tracks: 3, receipt: 4, shadow: 5, report: 6 };
+var own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+var stale7 = { correct: false, note: "الفصل ده اتقفل خلاص." };
+var isPerson = (v) => typeof v === "string" && PEOPLE.includes(v);
+function act3(s, raw) {
+  const a = raw && typeof raw === "object" ? raw : {};
+  const type = String(a.type);
+  const step = own(STEP_OF, type) ? STEP_OF[type] : void 0;
+  if (step === void 0 || s.ending || step !== s.step) return stale7;
+  let miss = null;
+  switch (type) {
+    case "telegram": {
+      const ids = Array.isArray(a.ids) ? a.ids.map(String).slice(0, 8) : [];
+      if (ids.length !== 5) miss = "البرقية خمس كلمات. اختاروا معنى لكل كلمة.";
+      else if (ids.join() !== s.telegram.answer.join()) {
+        const naive = s.telegram.book.filter((e) => s.telegram.words.includes(e.code)).map((e) => e.id);
+        miss = ids.some((id) => naive.includes(id)) ? "الرسالة كده مش راكبة على بعضها: مفتش بيبعت «اشحنوا» وبعدها بيطلب مقارنة؟ اقروا الصفحة الأولى من الكتاب." : "مش ده نص البرقية. كل كلمة ليها معنى واحد بس في الكتاب.";
+      }
+      break;
+    }
+    case "mirror": {
+      const regions = Array.isArray(a.regions) ? [...new Set(a.regions.map(String))].sort() : [];
+      if (regions.length !== 3) miss = "علّموا على تلات علامات بالظبط.";
+      else if (regions.includes("band")) miss = "الكتابة في الاتنين بتتقري صح لما اللوح يتعدل. اتأكدوا من النوتش قبل ما تقارنوا.";
+      else if (regions.join() !== s.mask.answer.join()) miss = "مش دي التلات علامات. عدلوا اللوح الأول على النوتش، وبعدين قارنوا مكان كل علامة.";
+      break;
+    }
+    case "crate": {
+      const no = Number(a.no);
+      if (no === s.crates.maskCrate) miss = "ده الصندوق اللي فيه النسخة. القناع الحقيقي راح فين؟ دوّروا على وزن زيادة مالوش تفسير.";
+      else if (no !== s.crates.answer) miss = "الصندوق ده وزنه طالع مظبوط، أو فرقه متفسّر في الهامش.";
+      break;
+    }
+    case "tracks": {
+      if (!isPerson(a.a) || !isPerson(a.b) || !isPerson(a.c)) miss = "اختاروا صاحب كل أثر.";
+      else if (a.a !== s.tracks.answer.a || a.b !== s.tracks.answer.b || a.c !== s.tracks.answer.c)
+        miss = "مش كل الآثار في مكانها. نوع النعل الأول، وبعدين حوّلوا البوصة لسنتي (البوصة ٢٫٥٤ سم).";
+      break;
+    }
+    case "receipt": {
+      const day = Number(a.day), month = Number(a.month);
+      const t = s.receipt.answer;
+      if (!(day === t.day && month === t.month)) miss = "التاريخ ده مش اليوم اللي في الإيصال. أول كيهك مش أول ديسمبر: بصّوا على النتيجة.";
+      break;
+    }
+    case "shadow":
+      if (normAnswer(a.time) !== normAnswer(s.shadow.answer)) miss = "الظل ده طوله مختلف. قيسوا من رجل الشاخص لطرف الظل على المربعات (المربع متر).";
+      break;
+    case "report": {
+      if (!isPerson(a.culprit) || !isPerson(a.hid)) miss = "كمّلوا التقرير.";
+      else if (a.culprit !== "marcel") miss = "المأمور مش مقتنع: الشخص ده عنده اللي يثبت إنه ماكانش على الحافة.";
+      else if (Number(a.crate) !== s.crates.answer) miss = "الصندوق اللي في التقرير مش اللي فيه القناع.";
+      else if (normAnswer(a.time) !== normAnswer(s.shadow.answer)) miss = "الساعة في التقرير مش ساعة اللوح الأخير.";
+      else if (a.hid !== "reis") miss = "مين اللي خبّى الإيصال؟ راجعوا جيوب المعاطف.";
+      break;
+    }
+  }
+  if (miss) {
+    s.wrong += 1;
+    const out2 = { correct: false, note: miss };
+    if (s.wrong >= 2) {
+      const device = DEVICE[type];
+      out2.lock = { device, label: DEVICE_LABEL[device], ms: Math.min(3e4 * (s.wrong - 1), 12e4) };
+    }
+    return out2;
+  }
+  s.step += 1;
+  s.wrong = 0;
+  const out = { correct: true, chapterCompleted: true, pager: PAGER[s.step - 1] };
+  if (s.step === CHAPTERS) s.ending = "solved";
+  return out;
+}
+var PAGER = [
+  ["مكتب التلغراف في الأقصر: البرقية دي اتبعتت من «بيت البعثة» مع الولد يونس، ابن الريّس."],
+  ["إيفلين هارتلي: أنا اللي بعت جواب من غير إمضا لمصلحة الآثار. خالي مديون، والممول في لندن عايز القناع. خفت."],
+  ["الريّس عبد الصمد: الصناديق اتقفلت امبارح بالليل. الخواجة مارسيل قال إن صندوق الزجاج بتاعه، ومحدش يلمسه."],
+  ["عم بخيت الطبّاخ: الريّس صحّاني الفجر وإيده فيها رمل ودم. قال «حسن أفندي وقع». وشه كان شايل همّ أكبر من كده."],
+  ["يونس: أنا جبت الورق للخواجة مارسيل. قال لي ده للبراويز. أبويا ضربني لما لقى الإيصال، وقال لي ماتجيبش سيرة."],
+  ["مستر هارتلي: مارسيل عليه ديون قمار في مصر لتاجر اسمه كومباس. أنا كنت عارف. ماكنتش فاكر إنه يوصل لكده."],
+  []
+];
+var PROGRESS3 = [
+  { label: "الفصل ١: البرقية", hints: ["أول صفحة في كتاب الشفرة فيها قاعدة لرسايل المفتشين.", "اقلبوا حروف كل كلمة في البرقية، وبعدين دوّروا عليها في الكتاب.", "أول كلمتين: STOP ALL SEALING · THE FACE IS FALSE. والأخيرة رقم اللوح."] },
+  { label: "الفصل ٢: ترابيزة النور", hints: ["اللوح سالب ومحطوط مقلوب. شغّلوا «اعكس الألوان»، واقلبوه لحد ما النوتش ييجي في الركن اللي فوق على اليمين.", "لما اللوح يتعدل، الكتابة هتتقري زي اللي على القناع. قارنوا مكان كل علامة زمن (شرخ، خرزة ناقصة، شطفة...).", "فيه خمس علامات. اتنين في مكانهم الصح، وتلاتة في الناحية العكس. علّموا التلاتة دول بس."] },
+  { label: "الفصل ٣: الميزان", hints: ["احسبوا الوزن المفروض لكل صندوق من الكشف ووزن الوحدة، وقارنوه بالميزان.", "تجاهلوا فرق ١٠٠ جرام، وتجاهلوا أي فرق متفسّر في الهامش.", "صندوق ناقص وصندوق زايد. القناع الحقيقي في اللي زايد."] },
+  { label: "الفصل ٤: الآثار", hints: ["كل أثر ليه نوع نعل: مسامير، نجمة في الكعب، مداس، كعب صغير، حافي.", "إيفلين كاتبة الطول بالبوصة. اضربوا في ٢٫٥٤ تطلع سنتي، وقارنوه بمقاسات الجزم.", "النجمة نعل حسن. المسامير عند اتنين، والطول بيفرّق بينهم. والمداس عند اتنين برضه."] },
+  { label: "الفصل ٥: الإيصال", hints: ["الإيصال بالتقويم القبطي. النتيجة بتقول أول كيهك ١٦٤٠ وقع يوم إيه.", "أول كيهك = ١١ ديسمبر. يعني كيهك ٥ = ١٥ ديسمبر، وكيهك ٢٢ = ١ يناير.", "لما تحوّلوا التاريخ، دوّروا عليه في كشكول يونس."] },
+  { label: "الفصل ٦: اللوح الأخير", hints: ["الشاخص طوله ٢ متر، والمربعات متر في متر. اقيسوا الظل من رجل الشاخص لطرفه.", "الظل مايل: عدّوا كام متر ناحية الشرق وكام ناحية الشمال، وطول الظل = الجذر التربيعي لمجموع مربعاتهم.", "قارنوا الطول بجدول إيفلين واختاروا أقرب ساعة."] },
+  { label: "الفصل ٧: التقرير", hints: ["كل خانة في التقرير اتجابت في فصل قبل كده: راجعوا ملف القضية.", "الفاعل صاحب الجزمة بالمسامير اللي مقاسها اتطابق. والصندوق اللي وزنه زايد. والساعة من الظل. واللي خبّى الإيصال كان في جيبه."] }
+];
+var goldenFace = {
+  id: "golden-face",
+  openingPager: ["مصلحة الآثار، مكتب قنا: المفتش حسن لبيب اتلقى في قاع بير المقبرة، عايش ومش بيتكلم. المركب بيقوم الضهر بالصناديق. محدش يتشمّع قبل ما توصلوا."],
+  createTeam: createTeam2,
+  view: view3,
+  act: act3,
+  progress: (s) => s.step >= CHAPTERS ? { stepId: "done", label: "القضية اتقفلت", hints: [] } : { stepId: `c${s.step}`, ...PROGRESS3[s.step] },
+  timeUp(s) {
+    s.ending = "late";
+  },
+  deviceOf: (raw) => {
+    const t = raw && typeof raw === "object" ? String(raw.type) : "";
+    return own(DEVICE, t) ? DEVICE[t] : null;
+  }
+};
+
+// scenarios/out-of-range/server/index.ts
+var CHAPTERS2 = 6;
+var COLS = "ABCDEFGHIJ";
+var TA_KM = 0.55;
+var SOUND = 343;
+var MONASTERY = [1.6, 2.4];
+var MAX_MISDISPATCH = 3;
+var dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+var r2 = (n) => Math.round(n * 100) / 100;
+var CAPTIONS = [
+  "جرانيت وردي، وادي الحَصَى. الصخرة دي عندها ٦٠٠ مليون سنة 🪨",
+  "أول يوم شغل ميداني في الماستر",
+  "عمّو سالم بيقول الجبل بيتكلم للي بيسمع",
+  "عيّنة ١٤ · بازلت بفقاعات",
+  "الطريق للنبع بعد المطر",
+  "مكان بابا المفضل. وحشتني يا بابا",
+  "كوم حجارة علّمنا بيه الطريق",
+  "شاي على النار والجبل ساكت"
+];
+function sceneKey(s) {
+  return `${s.ridge}${s.scarf}${s.hand}${s.cairn ? 1 : 0}`;
+}
+function buildRansom(r) {
+  const truth = { ridge: pick([0, 1, 2, 3], r), scarf: pick(["plain", "stripes", "dots"], r), hand: pick(["rock", "hammer", "none"], r), cairn: r() < 0.5 };
+  const vary = [
+    (s) => ({ ...s, ridge: pick([0, 1, 2, 3].filter((x) => x !== s.ridge), r) }),
+    (s) => ({ ...s, scarf: pick(["plain", "stripes", "dots"].filter((x) => x !== s.scarf), r) }),
+    (s) => ({ ...s, hand: pick(["rock", "hammer", "none"].filter((x) => x !== s.hand), r) }),
+    (s) => ({ ...s, cairn: !s.cairn })
+  ];
+  const seen = /* @__PURE__ */ new Set([sceneKey(truth)]);
+  const decoys = [];
+  let guard = 0;
+  while (decoys.length < 5 && guard++ < 200) {
+    const d = vary[decoys.length % 4](truth);
+    if (seen.has(sceneKey(d))) continue;
+    seen.add(sceneKey(d));
+    decoys.push(d);
+  }
+  const days = shuffled(
+    ["2025-03-14", "2025-04-02", "2025-06-21", "2025-10-08", "2025-11-30", "2026-02-17", "2026-04-25", "2026-07-03", "2026-09-12"],
+    r
+  ).slice(0, 6).sort().reverse();
+  const caps = shuffled(CAPTIONS, r);
+  const scenes = shuffled([truth, ...decoys], r);
+  const archive = scenes.map((scene, i) => ({
+    id: `p${i}${Math.floor(r() * 1e5).toString(36)}`,
+    date: days[i],
+    likes: between(40, 380, r),
+    caption: caps[i],
+    scene
+  }));
+  const answer = archive[scenes.indexOf(truth)];
+  return { scene: truth, archive, answer: answer.id, answerDate: answer.date };
+}
+function cellOf(x, y) {
+  return `${COLS[Math.floor(x)]}${Math.floor(y) + 1}`;
+}
+function buildTowers(r) {
+  const names = ["برج الدير", "برج وادي الراحة", "برج طريق نويبع"];
+  for (let attempt = 0; attempt < 400; attempt++) {
+    const towers = [
+      { id: "T1", name: names[0], x: r2(0.6 + r() * 1.2), y: r2(7.6 + r() * 1.8), ta: 0 },
+      { id: "T2", name: names[1], x: r2(8.2 + r() * 1.4), y: r2(8 + r() * 1.6), ta: 0 },
+      { id: "T3", name: names[2], x: r2(7.4 + r() * 2), y: r2(0.5 + r() * 1.4), ta: 0 }
+    ];
+    const P = [r2(3.3 + r() * 5), r2(3.8 + r() * 4.8)];
+    const fx = P[0] - Math.floor(P[0]), fy = P[1] - Math.floor(P[1]);
+    if (fx < 0.3 || fx > 0.7 || fy < 0.3 || fy > 0.7) continue;
+    for (const t of towers) t.ta = Math.round(dist(P, [t.x, t.y]) / TA_KM);
+    const fits2 = [];
+    for (let cx = 0; cx < 10; cx++) for (let cy = 0; cy < 10; cy++) {
+      let ok = false;
+      for (let i = 0; i <= 10 && !ok; i++) for (let j = 0; j <= 10 && !ok; j++) {
+        const q = [cx + i / 10, cy + j / 10];
+        ok = towers.every((t) => Math.abs(dist(q, [t.x, t.y]) - t.ta * TA_KM) <= TA_KM / 2);
+      }
+      if (ok) fits2.push(cellOf(cx + 0.5, cy + 0.5));
+    }
+    if (fits2.length === 1 && fits2[0] === cellOf(P[0], P[1]) && dist(P, MONASTERY) > 2.2) return { towers, P, answer: fits2[0] };
+  }
+  throw new Error("towers: no unique layout");
+}
+function buildBell(P, r) {
+  const metres = dist(P, MONASTERY) * 1e3;
+  const delay = metres / SOUND;
+  const startOffset = Math.round((0.6 + r() * 1.8) * 10) / 10;
+  const bellAt = Math.round((delay - startOffset) * 20) / 20;
+  const echoAt = Math.round((bellAt + 1.2 + r() * 1.3) * 20) / 20;
+  const length = Math.ceil(echoAt + 3.5);
+  const env = [];
+  const spans = [[0.4, Math.min(bellAt - 1.2, 4.6)], [echoAt + 2.4, length - 0.3]];
+  const voice = spans.filter(([a, b]) => b - a > 0.8);
+  for (let i = 0; i < length * 20; i++) {
+    const t = i / 20;
+    let v = 0.05 + r() * 0.04;
+    for (const [a, b] of voice) if (t >= a && t <= b) v = Math.max(v, 0.25 + 0.3 * Math.abs(Math.sin(t * 7.3)) * (0.6 + r() * 0.4));
+    if (t >= bellAt) v = Math.max(v, Math.exp(-(t - bellAt) / 0.9));
+    if (t >= echoAt) v = Math.max(v, 0.42 * Math.exp(-(t - echoAt) / 0.8));
+    env.push(Math.round(Math.min(1, v) * 100) / 100);
+  }
+  const wave = {
+    startOffset,
+    length,
+    env,
+    events: [
+      ...voice.map(([a]) => ({ at: a, kind: "voice" })),
+      { at: bellAt, kind: "bell" },
+      { at: echoAt, kind: "echo" }
+    ],
+    transcript: [
+      { at: voice[0]?.[0] ?? 0.4, text: "ماما… الشبكة بتقطع. إحنا كويسين، والله كويسين." },
+      { at: echoAt + 2.4, text: "سامعة جرس الدير؟ يبقى إحنا مش بعيد. عمو سالم مش قادر يمشي… هنستنى هنا." }
+    ]
+  };
+  return { wave, answer: Math.round(delay * SOUND) };
+}
+function segDist(p, a, b) {
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+  const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+}
+var lineDist = (p, line) => Math.min(...line.slice(1).map((b, i) => segDist(p, line[i], b)));
+function buildSms(P, r) {
+  const E = Math.min(9, Math.floor(P[0]) + pick([0, 1], r));
+  const N = Math.min(9, Math.floor(P[1]) + pick([0, 1], r));
+  for (let attempt = 0; attempt < 500; attempt++) {
+    const wadi = [];
+    let y = 150 + r() * 700;
+    for (let x = 0; x <= 1e3; x += 125) {
+      wadi.push([x, Math.round(y)]);
+      y = Math.max(80, Math.min(920, y + (r() - 0.5) * 300));
+    }
+    const near = [];
+    for (let u2 = 1; u2 <= 9; u2++) for (let v2 = 1; v2 <= 9; v2++) if (lineDist([u2 * 100, v2 * 100], wadi) <= 35) near.push([u2, v2]);
+    if (!near.length) continue;
+    const [u, v] = pick(near, r);
+    const chk = (E + u + N + v) % 10;
+    let unique = true;
+    for (let u2 = 0; u2 <= 9 && unique; u2++) {
+      if (u2 === u) continue;
+      const v2 = ((chk - E - N - u2) % 10 + 10) % 10;
+      if (lineDist([u2 * 100, v2 * 100], wadi) < 130) unique = false;
+    }
+    if (!unique) continue;
+    const cliffs = [];
+    for (let k = 0; k < 3; k++) {
+      const cx = 100 + r() * 800, cy = 100 + r() * 800;
+      if (lineDist([cx, cy], wadi) < 160) continue;
+      cliffs.push(Array.from({ length: 5 }, (_, i) => [Math.round(cx + i * 40 - 80), Math.round(cy + Math.sin(i) * 30)]));
+    }
+    const cell = { e: E, n: N, chk, wadi, cliffs };
+    return { cell, raw: `inReach · 21:42 · POS ${E}_ ${N}_ CHK ${chk} · RIGL SALEM MAKSOURA. NOUR MA3AYA. FI KAHF GANB EL WADI`, answer: { e: u, n: v } };
+  }
+  throw new Error("sms: no unique layout");
+}
+var PLOUGH = [[0, 0], [1, 0.25], [1.85, 0.35], [2.7, 0.45], [2.85, 1.3], [4, 1.35], [4.05, 0.45]];
+function buildSky(r) {
+  const W = 1e3, H = 600, HORIZON = 470;
+  for (let attempt = 0; attempt < 500; attempt++) {
+    const s = 34 + r() * 12;
+    const th = (r() - 0.5) * 1.4 + Math.PI;
+    const ox = 220 + r() * 300, oy = 300 + r() * 120;
+    const rot = ([x, y]) => [
+      ox + s * (x * Math.cos(th) - y * Math.sin(th)),
+      oy + s * (x * Math.sin(th) + y * Math.cos(th))
+    ];
+    const plough = PLOUGH.map(rot).map(([x, y]) => [Math.round(x), Math.round(y)]);
+    const merak = plough[5], dubhe = plough[6];
+    const step = [dubhe[0] - merak[0], dubhe[1] - merak[1]];
+    const at = (k, turn = 0) => {
+      const c = Math.cos(turn), sn = Math.sin(turn);
+      const v = [step[0] * c - step[1] * sn, step[0] * sn + step[1] * c];
+      return [dubhe[0] + k * v[0], dubhe[1] + k * v[1]];
+    };
+    const polaris = at(5);
+    const decoys = [at(3, 0.05), at(7.5, -0.04), at(5, 0.45), at(4.6, -0.5)];
+    const inside = ([x, y]) => x > 30 && x < W - 30 && y > 30 && y < HORIZON - 40;
+    if (![...plough, polaris].every(inside)) continue;
+    const cands = [polaris, ...decoys.filter(inside)];
+    if (cands.length < 4) continue;
+    for (let k = 0; k < 2; k++) cands.push([60 + r() * (W - 120), 50 + r() * (HORIZON - 120)]);
+    const all = [...plough, ...cands];
+    if (cands.some((c) => all.some((o) => o !== c && dist(o, c) < 28))) continue;
+    const stars = cands.map(([x, y], i) => ({ id: `s${Math.floor(r() * 1e6).toString(36)}${i}`, x: Math.round(x), y: Math.round(y), mag: i === 0 ? 2 : 1.8 + r() * 0.6, pick: true }));
+    const answer = stars[0].id;
+    for (let k = 0; k < 70; k++) {
+      const x = r() * W, y = r() * (HORIZON - 10);
+      if (all.some((o) => dist(o, [x, y]) < 22)) continue;
+      stars.push({ id: `f${k}`, x: Math.round(x), y: Math.round(y), mag: 3.6 + r() * 1.6, pick: false });
+    }
+    const ridge = [];
+    for (let x = 0; x <= W; x += 50) ridge.push([x, Math.round(HORIZON + Math.sin(x / 90 + r()) * 18 + r() * 30)]);
+    const sky = { stars: shuffled(stars, r), plough, ridge };
+    return { sky, answer };
+  }
+  throw new Error("sky: no layout");
+}
+var ellipse = (cx, cy, rx, ry) => Array.from({ length: 37 }, (_, i) => [Math.round(cx + rx * Math.cos(i / 36 * 2 * Math.PI)), Math.round(cy + ry * Math.sin(i / 36 * 2 * Math.PI))]);
+function buildLanding(r) {
+  for (let attempt = 0; attempt < 800; attempt++) {
+    const ridge = [];
+    for (let x = -1100; x <= 1100; x += 220) ridge.push([x, Math.round(-70 + (r() - 0.5) * 60)]);
+    const side = r() < 0.5 ? 1 : -1;
+    const ang = (lo, hi) => (lo + r() * (hi - lo)) * (Math.PI / 180);
+    const polar = (d, a) => [Math.round(d * Math.cos(a)), Math.round(d * Math.sin(a))];
+    const good = polar(280 + r() * 220, ang(30, 150));
+    const slope = polar(220 + r() * 250, ang(20, 160));
+    const far = polar(850 + r() * 120, side > 0 ? ang(10, 40) : ang(140, 170));
+    const south = polar(260 + r() * 220, ang(-150, -30));
+    const z = [good, slope, far, south];
+    if (z.some(([, y]) => Math.abs(y) > 640) || z.some(([x]) => Math.abs(x) > 1040)) continue;
+    const ridgeY = (x) => {
+      for (let i = 1; i < ridge.length; i++) if (x <= ridge[i][0]) {
+        const [a, b] = [ridge[i - 1], ridge[i]];
+        return a[1] + (x - a[0]) / (b[0] - a[0]) * (b[1] - a[1]);
+      }
+      return ridge[ridge.length - 1][1];
+    };
+    if ([good, slope, far].some(([x, y]) => y - ridgeY(x) < 90) || south[1] - ridgeY(south[0]) > -90) continue;
+    if (z.some((a, i) => z.some((b, j) => i !== j && dist(a, b) < 180))) continue;
+    const contours = [];
+    let ok = true;
+    for (let h = 0; h < 3 && ok; h++) {
+      let placed = false;
+      for (let t = 0; t < 40 && !placed; t++) {
+        const c = [Math.round(-900 + r() * 1800), Math.round(-560 + r() * 1120)];
+        const rx = 70 + r() * 90, ry = 50 + r() * 70;
+        const rings = [0, 45, 90].map((k) => ellipse(c[0], c[1], rx + k, ry + k));
+        if (z.every((p) => rings.every((ring) => lineDist(p, ring) > 70)) && dist(c, [0, 0]) > rx + 160) {
+          contours.push(...rings);
+          placed = true;
+        }
+      }
+      ok = placed;
+    }
+    if (!ok) continue;
+    for (const off of [-28, 26]) {
+      const line = [];
+      for (let k = -4; k <= 4; k++) line.push([Math.round(slope[0] + k * 70), Math.round(slope[1] + off + k * 22 + Math.sin(k) * 10)]);
+      contours.push(line);
+    }
+    if ([good, far, south].some((p) => contours.slice(-2).some((l) => lineDist(p, l) < 70))) continue;
+    const ids = shuffled(["A", "B", "C", "D"], r);
+    const zones = [good, slope, far, south].map(([x, y], i) => ({ id: ids[i], x, y }));
+    const landing = { ridge, contours, zones: [...zones].sort((a, b) => a.id.localeCompare(b.id)), caveOpens: "north" };
+    return { landing, answer: ids[0], traps: { slope: ids[1], far: ids[2], south: ids[3] } };
+  }
+  throw new Error("landing: no layout");
+}
+function createTeam3({ teamIndex, seed }) {
+  const r = rng(seed + (teamIndex + 1) * 7919);
+  const towers = buildTowers(r);
+  return {
+    step: 0,
+    wrong: 0,
+    misdispatch: 0,
+    ransom: buildRansom(r),
+    towers,
+    bell: buildBell(towers.P, r),
+    sms: buildSms(towers.P, r),
+    sky: buildSky(r),
+    landing: buildLanding(r),
+    ending: null
+  };
+}
+function evidence3(s) {
+  switch (s.step) {
+    case 0:
+      return {
+        ransom: {
+          scene: s.ransom.scene,
+          handle: "@sinai.hostage.news",
+          posted: "2026-12-09 · 21:14",
+          text: "البنت دي معانا من النهارده الصبح. اللي عايزها يحوّل ٥٠٠ ألف على المحفظة اللي في البايو قبل الضهر. لو بلّغتوا البوليس مش هتشوفوها.",
+          archive: s.ransom.archive
+        }
+      };
+    case 1:
+      return { towers: { towers: s.towers.towers, taMetres: TA_KM * 1e3, monastery: MONASTERY } };
+    case 2:
+      return { bell: { ...s.bell.wave, monastery: MONASTERY } };
+    case 3:
+      return { sms: { ...s.sms.cell, raw: s.sms.raw } };
+    case 4:
+      return { sky: s.sky.sky };
+    case 5:
+      return { landing: s.landing.landing };
+    default:
+      return {};
+  }
+}
+function reveals2(s) {
+  const d = s.ransom.answerDate.split("-").map(Number);
+  const months = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+  const date = `${arDigits(d[2])} ${months[d[1] - 1]} ${arDigits(d[0])}`;
+  const km = arDigits((s.bell.answer / 1e3).toFixed(1));
+  const { e, n } = s.sms.answer;
+  const grid = arDigits(`${s.sms.cell.e}${e} ${s.sms.cell.n}${n}`);
+  const all = [
+    { title: "الصورة قديمة", text: `صورة «الفدية» هي نفس الصورة اللي نور نزّلتها يوم ${date}، بعد ما حد شال ألوانها وقصّها. الحساب اتعمل امبارح بالليل، وعنده ٣ متابعين. ده نصب: محدش خاطف نور. لكن ده معناه حاجة أصعب: هي لسه في الجبل، والليلة كانت تحت الصفر.` },
+    { title: `آخر إشارة: ${s.towers.answer}`, text: `التلات حلقات بتتقابل في مربع ${s.towers.answer}. ده المكان اللي تليفون نور لقط فيه شبكة لآخر مرة، الساعة ٥ العصر، ثواني بس.` },
+    { title: `${km} كيلو من الدير`, text: `الجرس اتضرب ٥:٠٠:٠٠ بالظبط، ووصل لتليفون نور بعدها بكام ثانية. الصوت بيمشي ٣٤٣ متر في الثانية: يعني كانت على بعد ${km} كيلو من الدير، ودي نفس مسافة مربع ${s.towers.answer}. والصدى اللي بعده جاي من جرف قريب، مش جرس تاني.` },
+    { title: `الكهف عند ${grid}`, text: `رسالة سالم كانت ناقصة رقمين. رقم المراجعة اللي عيد علّمه لأبوه يخلّي عشر قراءات ممكنة، وواحدة بس منهم على الوادي: ${grid}. «رِجل سالم مكسورة. نور معايا. في كهف جنب الوادي.»` },
+    { title: "الكهف بيبص للشمال", text: "نور صوّرت السما من بُق الكهف. النجمتين اللي في طرف المغرفة بيشاوروا على النجم القطبي، والنجم القطبي دايمًا فوق الشمال بالظبط. الكاميرا كانت شايفاه فوق خط الجبل: يعني الكهف فاتح ناحية الشمال، والجبل اللي ورا الكهف هو اللي حاجب الشبكة." },
+    { title: "الطيارة نزلت", text: "الهليكوبتر نزلت في المكان الصح، ونور كانت واقفة على الصخرة بتلوّح ببطانية الطوارئ البرتقاني. سالم اتنقل لمستشفى شرم. ونور رفضت تطلع في أول طلعة: «لما يركب هو الأول»." }
+  ];
+  return all.slice(0, Math.min(s.step, CHAPTERS2));
+}
+function view4(s) {
+  return { step: s.step, reveals: reveals2(s), evidence: s.step < CHAPTERS2 ? evidence3(s) : {}, wrong: s.wrong, misdispatch: s.misdispatch, ending: s.ending };
+}
+var DEVICE2 = { ransom: "phone", tower: "map", bell: "recorder", sms: "messenger", sky: "gallery", dispatch: "radio" };
+var DEVICE_LABEL2 = { phone: "تليفون الأم", map: "خريطة الأبراج", recorder: "الرسالة الصوتية", messenger: "جهاز عيد", gallery: "صورة السما", radio: "جهاز الطيارة" };
+var STEP_OF2 = { ransom: 0, tower: 1, bell: 2, sms: 3, sky: 4, dispatch: 5 };
+var own2 = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+var stale8 = { correct: false, note: "الخطوة دي اتقفلت خلاص." };
+var DISPATCH_PENALTY = 3 * 6e4;
+function act4(s, raw) {
+  const a = raw && typeof raw === "object" ? raw : {};
+  const type = String(a.type);
+  const step = own2(STEP_OF2, type) ? STEP_OF2[type] : void 0;
+  if (step === void 0 || s.ending || step !== s.step) return stale8;
+  let miss = null;
+  switch (type) {
+    case "ransom": {
+      const post = String(a.post ?? "");
+      const hit = s.ransom.archive.find((p) => p.id === post);
+      if (!hit) miss = "اختاروا بوست من أرشيف نور.";
+      else if (post !== s.ransom.answer) miss = "قرّبتوا، بس فيه حاجة واحدة مختلفة بين الصورتين. قارنوا الجبل، والطرحة، واللي في إيدها، وكوم الحجارة.";
+      break;
+    }
+    case "tower": {
+      const cell = normAnswer(a.cell).toUpperCase();
+      if (!/^[A-J](10|[1-9])$/.test(cell)) miss = "اكتبوا المربع زي ما هو على الخريطة: حرف ورقم، زي E6.";
+      else if (cell !== s.towers.answer) miss = "التلات حلقات مش بتتقابل هنا. اتأكدوا إن نص القطر = TA × ٥٥٠ متر لكل برج.";
+      break;
+    }
+    case "bell": {
+      const m2 = Number(normAnswer(a.metres));
+      if (!Number.isFinite(m2) || m2 <= 0) miss = "اكتبوا المسافة بالمتر.";
+      else if (Math.abs(m2 - s.bell.answer) > 150) {
+        const echo = s.bell.wave.events.find((e) => e.kind === "echo");
+        const viaEcho = (echo.at + s.bell.wave.startOffset) * SOUND;
+        miss = Math.abs(m2 - viaEcho) <= 200 ? "دي مسافة الصدى، مش الجرس. أول ضربة هي اللي جاية من الدير على طول." : "المسافة دي مش راكبة. التسجيل ما بداش ٥:٠٠:٠٠ بالظبط: زوّدوا وقت البداية على مكان الضربة.";
+      }
+      break;
+    }
+    case "sms": {
+      const e = Number(a.e), n = Number(a.n);
+      if (!Number.isInteger(e) || !Number.isInteger(n) || e < 0 || e > 9 || n < 0 || n > 9) miss = "كل خانة ناقصة رقم واحد من ٠ لـ ٩.";
+      else if ((s.sms.cell.e + e + s.sms.cell.n + n) % 10 !== s.sms.cell.chk) miss = "الرقمين دول مش بيعدّوا رقم المراجعة. اجمعوا الأربع أرقام وخدوا آخر رقم في المجموع.";
+      else if (e !== s.sms.answer.e || n !== s.sms.answer.n) miss = "الرقمين بيعدّوا المراجعة، بس النقطة دي مش على الوادي. سالم قال «جنب الوادي».";
+      break;
+    }
+    case "sky": {
+      const star = String(a.star ?? "");
+      if (!s.sky.sky.stars.some((x) => x.id === star && x.pick)) miss = "اختاروا نجمة من اللي بتنوّر.";
+      else if (star !== s.sky.answer) miss = "مش هي. مدّوا الخط من النجمتين اللي في آخر المغرفة، حوالي خمس أضعاف المسافة اللي بينهم.";
+      break;
+    }
+    case "dispatch": {
+      const zone = String(a.zone ?? "");
+      const t = s.landing.traps;
+      if (!["A", "B", "C", "D"].includes(zone)) return { correct: false, note: "اختاروا مكان نزول من الأربعة." };
+      if (zone === s.landing.answer) break;
+      s.misdispatch += 1;
+      const why = zone === t.slope ? "الطيار: «المكان مايل، فيه خطوط كنتور جوا الدايرة. مش هنزل هنا.»" : zone === t.far ? "الطيار: «نزلت، بس ده بعيد قوي عن الكهف. نقّالة على الصخر كده هتاخد ساعة.»" : "الطيار: «ده ورا الجبل. الكهف فاتح من الناحية التانية.»";
+      if (s.misdispatch >= MAX_MISDISPATCH) {
+        s.ending = "lost";
+        return { correct: false, note: `${why} والطيارة لازم ترجع تموّن. البلاغ اتسحب منكم.`, lost: true };
+      }
+      return {
+        correct: false,
+        note: `${why} الطلعة دي خدت ٣ دقايق من وقتكم. فاضل ${arDigits(MAX_MISDISPATCH - s.misdispatch)} قبل ما الطيارة ترجع.`,
+        lock: { device: "radio", label: DEVICE_LABEL2.radio, ms: 45e3 }
+      };
+    }
+  }
+  if (miss) {
+    s.wrong += 1;
+    const out2 = { correct: false, note: miss };
+    if (s.wrong >= 2) {
+      const device = DEVICE2[type];
+      out2.lock = { device, label: DEVICE_LABEL2[device], ms: Math.min(3e4 * (s.wrong - 1), 12e4) };
+    }
+    return out2;
+  }
+  s.step += 1;
+  s.wrong = 0;
+  const out = { correct: true, chapterCompleted: true, pager: PAGER2[s.step - 1] };
+  if (s.step === CHAPTERS2) {
+    s.ending = "rescued";
+    if (s.misdispatch) out.penaltyMs = s.misdispatch * DISPATCH_PENALTY;
+  }
+  return out;
+}
+var PAGER2 = [
+  ["منى (أم نور): الحساب ده كلّمني الساعة ٩ ونص بالليل، بعد ما صحاب نور نزّلوا بوست إنها مختفية. أنا كنت هحوّل."],
+  ["الرائد هشام فتحي، غرفة عمليات سانت كاترين: عندنا عربيتين على طريق الوادي. محتاجين نقطة أدق قبل ما الطيارة تقوم."],
+  ["عيد (ابن سالم): أبويا عمره ما يسيب حد في الجبل. ولو اتأخر، يبقى حد مش قادر يمشي."],
+  ["عيد: أنا اللي علّمت أبويا يكتب رقم المراجعة في آخر الرسالة، علشان صوابعه بتغلط في البرد."],
+  ["منى: سالم كان دليل كمال جوزي عشرين سنة. سنة ٢٠١٩ شاله على ضهره من الجبل لما قلبه وقف. كمال مات في العيادة، وسالم ما سابوش لحظة."],
+  []
+];
+var PROGRESS4 = [
+  { label: "١: صورة الفدية", hints: ["الصورة متشالة ألوانها ومقصوصة. قارنوا الأشكال مش الألوان.", "فيه أربع حاجات تتشاف: شكل الجبل ورا، نقشة الطرحة، اللي في إيدها، وكوم الحجارة.", "كل بوست في الأرشيف مختلف عن صورة الفدية في حاجة واحدة بس، ماعدا واحد."] },
+  { label: "٢: الأبراج", hints: ["كل برج بيقول المسافة بوحدات TA. الوحدة = ٥٥٠ متر.", "ارسموا حلقة حوالين كل برج بنص قطر TA × ٠٫٥٥ كيلو.", "المربع اللي التلات حلقات بيتقابلوا فيه هو الإجابة. المربع كيلو في كيلو."] },
+  { label: "٣: الجرس", hints: ["الجرس بيضرب ٥:٠٠:٠٠ بالظبط. التسجيل بدأ بعدها بشوية: البداية مكتوبة فوق الموجة.", "وقت الوصول = وقت بداية التسجيل + مكان أول ضربة على الموجة. ده وقت سفر الصوت.", "المسافة = الوقت × ٣٤٣ متر. الضربة التانية الأضعف صدى، سيبوها."] },
+  { label: "٤: رسالة سالم", hints: ["الرسالة فيها رقمين ناقصين. رقم المراجعة CHK = آخر رقم في مجموع الأربع أرقام.", "جرّبوا كل رقم من ٠ لـ ٩ في الخانة الأولى؛ التانية بتتحسب من المراجعة. هيطلع عشر نقط.", "ارسموا العشر نقط على مربع الخريطة. واحدة بس على الوادي."] },
+  { label: "٥: صورة السما", hints: ["دوّروا على المغرفة: سبع نجوم، أربعة منهم مربع.", "النجمتين اللي في طرف المربع البعيد عن اليد بيشاوروا على النجم القطبي.", "امشوا على نفس الخط حوالي خمس أضعاف المسافة بين النجمتين."] },
+  { label: "٦: البلاغ للطيارة", hints: ["كارت الطيار فيه تلات شروط. كل مكان غلط بيكسر شرط واحد.", "الكنتور = خط ارتفاع. لو خط بيعدّي جوا الدايرة، الأرض مايلة.", "الكهف فاتح للشمال (من صورة السما). المكان لازم يبقى شمال خط الجبل، وقريب: ٦٠٠ متر بحد أقصى."] }
+];
+var outOfRange = {
+  id: "out-of-range",
+  openingPager: ["غرفة عمليات سانت كاترين: نور كمال وسالم أبو عيد مارجعوش من امبارح. الطيارة جاهزة أول ما النور يطلع. محتاجين مكانهم."],
+  createTeam: createTeam3,
+  view: view4,
+  act: act4,
+  progress: (s) => s.step >= CHAPTERS2 ? { stepId: "done", label: "اتلقوا", hints: [] } : { stepId: `c${s.step}`, ...PROGRESS4[s.step] },
+  timeUp(s) {
+    if (!s.ending) s.ending = "late";
+  },
+  deviceOf: (raw) => {
+    const t = raw && typeof raw === "object" ? String(raw.type) : "";
+    return own2(DEVICE2, t) ? DEVICE2[t] : null;
+  }
+};
+
+// scenarios/perfumers-will/server/index.ts
+var CHAPTERS3 = 6;
+var AR = ["ا", "ب", "ت", "ج", "ح", "خ", "د", "ر", "ز", "س", "ش", "ص", "ض", "ط", "ع", "ف", "ق", "ك", "ل", "م", "ن", "ه", "و", "ي"];
+var GR = "αβγδεζηθικλμνξοπρστυφχψω".split("");
+var ESSENCES = ["ياسمين", "صندل", "عنبر", "مسك", "ورد", "نعناع", "ليمون", "قرنفل", "لبان", "فل", "نرجس", "زعفران"];
+var STATIONS = ["الشاطبي", "كامب شيزار", "الإبراهيمية", "سبورتنج", "كليوباترا", "سيدي جابر", "رشدي", "بولكلي", "جناكليس", "سان استفانو", "فيكتوريا", "مصطفى باشا"];
+var MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+var PEOPLE2 = [
+  { id: "stavros", name: "ستافروس كالوجيروبولوس" },
+  { id: "mahmoud", name: "المعلّم محمود عبد العال" },
+  { id: "fotini", name: "فوتيني" },
+  { id: "maryam", name: "مريم عبد الله" }
+];
+var fold = (ch) => /[أإآ]/.test(ch) ? "ا" : ch === "ة" ? "ه" : ch === "ى" ? "ي" : ch;
+var dateAr = (d, m2) => `${arDigits(d)} ${MONTHS[m2 - 1]}`;
+function buildNote(r) {
+  const greek = shuffled(GR, r);
+  const enc = Object.fromEntries(AR.map((a, i) => [a, greek[i]]));
+  const chart = AR.map((a) => [enc[a], a]);
+  const [notHere, here] = shuffled(ESSENCES, r);
+  const text2 = `يا ابني، المفتاح مش في ال${notHere}. المفتاح في ال${here}.`;
+  const encoded = [...text2].map((ch) => ch === "،" ? "," : enc[fold(ch)] ?? ch).join("");
+  return { chart: shuffled(chart, r), enc, greek: encoded, shelf: shuffled(ESSENCES, r), answer: here, decoy: notHere };
+}
+var FORMULA = ["ياسمين", "عنبر", "ليمون", "صندل"];
+function buildFormula(r) {
+  for (; ; ) {
+    const summer = [between(2, 5, r), between(1, 3, r), pick([2, 4, 6], r), between(1, 4, r)];
+    const winter = [summer[0], summer[1] * 2, summer[2] / 2, summer[3]];
+    const sum = winter.reduce((a, b) => a + b, 0);
+    const ks = [2, 3, 4, 5].filter((k2) => sum * k2 >= 24 && sum * k2 <= 60);
+    if (!ks.length) continue;
+    const k = pick(ks, r);
+    return { summer, drops: sum * k, answer: winter.map((x) => x * k) };
+  }
+}
+function buildTickets(r) {
+  const st = shuffled(STATIONS.map((_, i) => i), r);
+  const ritualStation = st[0], homeStation = st[1];
+  const day = between(1, 28, r), month = pick([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12], r);
+  const years = shuffled([1946, 1947, 1948, 1949, 1950, 1951, 1952, 1953, 1954, 1955], r);
+  const used = /* @__PURE__ */ new Set([`${day}-${month}`]);
+  const freshDate = () => {
+    for (; ; ) {
+      const d = between(1, 28, r), m2 = between(1, 12, r);
+      if (!used.has(`${d}-${m2}`)) {
+        used.add(`${d}-${m2}`);
+        return [d, m2];
+      }
+    }
+  };
+  const tickets = years.slice(0, 6).map((year) => ({ year, day, month, station: ritualStation }));
+  for (let i = 0; i < 3; i++) {
+    const [d, m2] = freshDate();
+    tickets.push({ year: pick(years, r), day: d, month: m2, station: homeStation });
+  }
+  for (const s of st.slice(2, 7)) {
+    const [d, m2] = freshDate();
+    tickets.push({ year: pick(years, r), day: d, month: m2, station: s });
+  }
+  const ids = shuffled(Array.from({ length: tickets.length }, (_, i) => `k${i + 1}`), r);
+  return {
+    tickets: shuffled(tickets, r).map((t, i) => ({ ...t, id: ids[i] })),
+    answer: { station: ritualStation, day, month },
+    homeStation
+  };
+}
+var COLS2 = 16;
+function buildMusicbox(r) {
+  for (; ; ) {
+    const d = Array.from({ length: 4 }, () => between(1, 8, r));
+    const s = d.join("");
+    const rots = [1, 2, 3].map((k) => [...d.slice(k), ...d.slice(0, k)].join(""));
+    if (rots.includes(s)) continue;
+    const notch = pick([2, 4, 6], r);
+    const pins = Array.from({ length: 8 }, (_, i) => ({ col: (notch + 2 * i) % COLS2, tooth: d[i % 4], bent: false }));
+    for (const col of shuffled([1, 3, 5, 7, 9, 11, 13, 15], r).slice(0, 2)) pins.push({ col, tooth: between(1, 8, r), bent: true });
+    const fromEdge = pins.filter((p) => !p.bent).sort((a, b) => a.col - b.col).slice(0, 4).map((p) => p.tooth).join("");
+    return { notch, pins: pins.sort((a, b) => a.col - b.col), answer: s, rotations: rots, fromEdge };
+  }
+}
+function buildClaims(r, t, m2) {
+  const nos = shuffled(Array.from({ length: 300 }, (_, i) => 100 + i), r).slice(0, 4);
+  const date = dateAr(t.answer.day, t.answer.month);
+  const station = STATIONS[t.answer.station];
+  let wrongDay = t.answer.day, wrongMonth = t.answer.month;
+  while (wrongDay === t.answer.day && wrongMonth === t.answer.month) [wrongDay, wrongMonth] = [between(1, 28, r), between(1, 12, r)];
+  const wrongNumber = pick(m2.rotations, r);
+  const byId = {
+    stavros: {
+      text: "أنا من دم العيلة. جدّي وأبو الخواجة كانوا إخوات، ومعايا ورق مختوم من أثينا. القانون في صفّي، والمحل لازم يتباع قبل ما الدنيا تبوظ أكتر.",
+      ink: ""
+    },
+    mahmoud: {
+      text: "عشرين سنة واقف ورا البنك ده. أنا اللي بفرق بين الصندل الهندي والمغشوش من ريحته. المحل من غيري يقفل في شهر.",
+      ink: `كان اسمه يحيى؛ سمعته مرة بيكلّم نفسه في المخزن. وكل سنة يوم ${date} كان بيقفل بدري. ورقمه في الملجأ ${arDigits(wrongNumber)}.`
+    },
+    fotini: {
+      text: "أنا في البيت ده من سنة ١٩٢٥. أنا اللي كنت بعمل له الأكل وهو صغير، وكان بيعيط بالليل وينادي على أمه بالعربي.",
+      ink: `الخواجة كوستا قال لي السر قبل ما يموت: اسمه يحيى، ورقمه ${arDigits(m2.answer)}. يوم ما جه البيت كان ${dateAr(wrongDay, wrongMonth)}.`
+    },
+    maryam: {
+      text: "أنا مش من العيلة، ولا بشتغل في المحل غير من سنتين. بس هو اللي علّمني إن الريحة بتفتكر اللي الناس بتنساه.",
+      ink: `عمّ يحيى كان بياخدني كل سنة يوم ${date} في الترام لمحطة ${station}، ويقف قدام باب الملجأ ويقول: «أنا كنت رقم ${arDigits(m2.answer)}، وإنتي رقم ٤٢٠٧».`
+    }
+  };
+  const order = shuffled(PEOPLE2.map((p) => p.id), r);
+  const claims = order.map((id, i) => ({ no: nos[i], ...byId[id] }));
+  const noOf = Object.fromEntries(order.map((id, i) => [id, nos[i]]));
+  return { claims, answer: noOf.maryam, noOf };
+}
+function createTeam4({ teamIndex, seed }) {
+  const r = rng(seed + (teamIndex + 1) * 6151);
+  const note = buildNote(r);
+  const formula = buildFormula(r);
+  const tickets = buildTickets(r);
+  const musicbox = buildMusicbox(r);
+  return { step: 0, wrong: 0, note, formula, tickets, musicbox, claims: buildClaims(r, tickets, musicbox), ending: null };
+}
+function labelAnswer(s) {
+  return ["ي", "ح", "ي", "ي"].map((a) => s.note.enc[a]);
+}
+function evidence4(s) {
+  switch (s.step) {
+    case 0:
+      return { note: { greek: s.note.greek, chart: s.note.chart, shelf: s.note.shelf } };
+    case 1:
+      return {
+        formula: {
+          essences: FORMULA,
+          summer: s.formula.summer,
+          rule: "في الشتا (من نوفمبر لفبراير): العنبر ضعف، والليمون النص.",
+          drops: s.formula.drops,
+          batchDate: "آخر دفعة اتعملت ليلة ١ نوفمبر ١٩٥٦"
+        }
+      };
+    case 2:
+      return { tickets: { tickets: s.tickets.tickets, stations: STATIONS } };
+    case 3:
+      return { musicbox: { cols: COLS2, notch: s.musicbox.notch, pins: s.musicbox.pins, lid: "الرقم اللي ماتنساهوش" } };
+    case 4:
+      return { claims: { claims: s.claims.claims } };
+    case 5:
+      return { label: { chart: s.note.chart, people: PEOPLE2 } };
+    default:
+      return {};
+  }
+}
+function reveals3(s) {
+  const t = s.tickets.answer;
+  const date = dateAr(t.day, t.month);
+  const station = STATIONS[t.station];
+  const no = arDigits(s.musicbox.answer);
+  const all = [
+    { title: `المفتاح في إزازة ال${s.note.answer}`, text: `الورقة عربي، بس مكتوبة بحروف يوناني، بخط الخواجة نفسه: «يا ابني، المفتاح مش في ال${s.note.decoy}. المفتاح في ال${s.note.answer}.» واحد يوناني اتولد في أثينا، ليه بيفكّر بالعربي وهو بيكتب لنفسه؟` },
+    { title: "تركيبة الشتا", text: `الدرج اتفتح على ${arDigits(s.formula.drops)} نقطة بالظبط. جوّاه: الوصية، وعلبة صفيح فيها تذاكر ترام قديمة، وصندوق موسيقى صغير. الوصية سطر واحد بخطّه: «المحل وتركيبة نسمة البحر للّي يعرف اسمي.»` },
+    { title: `${station}، يوم ${date}`, text: `ست تذاكر من ست سنين مختلفة، في نفس اليوم ونفس المحطة. الأستاذ فهمي: «جنب محطة ${station} فيه ملجأ الرحمة للأيتام. الخواجة كان بيبعت لهم ريحة كل عيد.»` },
+    { title: `رقم ${no}`, text: `دفتر ملجأ الرحمة، سنة ١٩١٩: «رقم ${no}: يحيى، ١١ سنة، أبوه وأمه ماتوا في الحمّى. خرج يوم ${date} مع الخواجة كوستا كالوجيروبولوس العطّار.» ابن كوستا، يني، كان مات بالتيفود في نفس الشهر. الخواجة يني ما كانش يوناني. كان يحيى، وعاش ٣٧ سنة باسم ولد مات.` },
+    { title: `الطلب رقم ${arDigits(s.claims.answer)}: مريم`, text: "مريم عبد الله، ١٩ سنة، من نفس الملجأ. هو اللي صرف على تعليمها، وكانت بتركب معاه الترام كل سنة. هي الوحيدة اللي كتبت بالليمون صح، زي ما علّمها. ومحمود وفوتيني عرفوا الاسم بس، من غير الحكاية. أما ستافروس: لو يني ما كانش ابن كوستا، يبقى مالوش دم في الحكاية أصلًا." },
+    { title: "يحيى", text: "الأستاذ فهمي قرا الوصية قدام الكل، واللوحة اتكتبت بحروف الخواجة. ستافروس ركب المركب يوم الخميس لوحده." }
+  ];
+  return all.slice(0, Math.min(s.step, CHAPTERS3));
+}
+function view5(s) {
+  return { step: s.step, reveals: reveals3(s), evidence: s.step < CHAPTERS3 ? evidence4(s) : {}, wrong: s.wrong, ending: s.ending };
+}
+var DEVICE3 = { bottle: "notebook", formula: "bench", ticket: "tin", musicbox: "musicbox", claim: "lamp", label: "typewriter" };
+var DEVICE_LABEL3 = { notebook: "الرف", bench: "بنك التركيب", tin: "علبة التذاكر", musicbox: "صندوق الموسيقى", lamp: "اللمبة", typewriter: "الآلة الكاتبة" };
+var STEP_OF3 = { bottle: 0, formula: 1, ticket: 2, musicbox: 3, claim: 4, label: 5 };
+var own3 = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+var stale9 = { correct: false, note: "الخطوة دي اتقفلت خلاص." };
+function act5(s, raw) {
+  const a = raw && typeof raw === "object" ? raw : {};
+  const type = String(a.type);
+  const step = own3(STEP_OF3, type) ? STEP_OF3[type] : void 0;
+  if (step === void 0 || s.ending || step !== s.step) return stale9;
+  let miss = null;
+  switch (type) {
+    case "bottle": {
+      const e = String(a.essence ?? "");
+      if (!ESSENCES.includes(e)) miss = "اختاروا إزازة من على الرف.";
+      else if (e === s.note.decoy) miss = "الكلمة دي في الورقة فعلًا، بس اقروا الجملة لآخرها.";
+      else if (e !== s.note.answer) miss = "الإزازة دي فاضية. فكّوا الحروف حرف حرف من الجدول.";
+      break;
+    }
+    case "formula": {
+      const d = Array.isArray(a.drops) ? a.drops.map(Number) : [];
+      const ans = s.formula.answer;
+      const total = d.reduce((x, y) => x + y, 0);
+      if (d.length !== 4 || d.some((x) => !Number.isInteger(x) || x < 0 || x > 99)) miss = "حطّوا عدد نقط لكل إزازة.";
+      else if (d.every((x, i) => x === ans[i])) break;
+      else if (total !== s.formula.drops) miss = `الفلاكون بياخد ${arDigits(s.formula.drops)} نقطة بالظبط، ولا نقطة زيادة ولا ناقصة.`;
+      else if (d.every((x, i) => x * s.formula.summer.reduce((p, q) => p + q, 0) === s.formula.summer[i] * total)) miss = "دي تركيبة الصيف. الدفعة دي اتعملت في نوفمبر.";
+      else miss = "الريحة مش مظبوطة. خلّوا النسب زي الكارت بعد تعديل الشتا، وبعدين كبّروها لحد ما الفلاكون يتملي.";
+      break;
+    }
+    case "ticket": {
+      const st = Number(a.station), day = Number(a.day), month = Number(a.month);
+      const t = s.tickets.answer;
+      if (![st, day, month].every(Number.isInteger) || st < 0 || st >= STATIONS.length || day < 1 || day > 31 || month < 1 || month > 12) miss = "اختاروا محطة ويوم وشهر.";
+      else if (st === s.tickets.homeStation && st !== t.station) miss = "المحطة دي متكررة، بس كل مرة في يوم مختلف. دوّروا على اليوم اللي بيرجع كل سنة.";
+      else if (st !== t.station) miss = "المحطة دي مش اللي بيرجع لها.";
+      else if (day !== t.day || month !== t.month) miss = "المحطة صح، بس التاريخ لأ. بصّوا على الخرم في اليوم والشهر.";
+      break;
+    }
+    case "musicbox": {
+      const n = normAnswer(a.number);
+      if (!/^\d+$/.test(n)) miss = "اكتبوا الرقم.";
+      else if (n === s.musicbox.answer) break;
+      else if (n.length !== 4) miss = "فيه دبابيس معووجة مابتضربش، وفيه لحن بيتعاد مرتين. الرقم ٤ خانات.";
+      else if (s.musicbox.rotations.includes(n)) miss = "الأرقام صح بس البداية غلط. الصندوق بيبتدي يلعب من العلامة.";
+      else miss = "مش ده. كل سنّة في المشط عليها رقم، والدبوس بيضرب السنّة اللي قصاده.";
+      break;
+    }
+    case "claim": {
+      const no = Number(a.no);
+      const c = s.claims;
+      if (!c.claims.some((x) => x.no === no)) miss = "اختاروا طلب من الأربعة.";
+      else if (no === c.noOf.stavros) miss = "الجواب ده مافيهوش ولا حرف بالليمون. صاحبه ماكانش يعرف سرّ الخواجة أصلًا.";
+      else if (no === c.noOf.mahmoud) miss = "الاسم والتاريخ صح، بس الرقم ده مش رقم الملجأ. قارنوه بصندوق الموسيقى.";
+      else if (no === c.noOf.fotini) miss = "الاسم والرقم صح، بس التاريخ ده مش اليوم اللي في التذاكر.";
+      break;
+    }
+    case "label": {
+      const letters = Array.isArray(a.letters) ? a.letters.map((x) => String(x)).slice(0, 12) : [];
+      const heir = String(a.heir ?? "");
+      const want = labelAnswer(s);
+      const yanni = ["ي", "ن", "ي"].map((x) => s.note.enc[x]);
+      if (!letters.length || !PEOPLE2.some((p) => p.id === heir)) miss = "اكتبوا الاسم بالحروف واختاروا الوريث.";
+      else if (letters.join("") === yanni.join("")) miss = "ده «يني»، الاسم اللي الناس عرفته. الوصية بتقول «اسمي».";
+      else if (letters.join("") !== want.join("")) miss = "الحروف دي مش بتقول الاسم الحقيقي. كل حرف عربي ليه حرف يوناني واحد في الجدول.";
+      else if (heir !== "maryam") miss = "الاسم صح. بس الوصية للّي عارف الاسم والحكاية، مش للّي عارف الاسم بس.";
+      break;
+    }
+  }
+  if (miss) {
+    s.wrong += 1;
+    const out = { correct: false, note: miss };
+    if (s.wrong >= 2) {
+      const device = DEVICE3[type];
+      out.lock = { device, label: DEVICE_LABEL3[device], ms: Math.min(3e4 * (s.wrong - 1), 12e4) };
+    }
+    return out;
+  }
+  s.step += 1;
+  s.wrong = 0;
+  if (s.step === CHAPTERS3) s.ending = "heir";
+  return { correct: true, chapterCompleted: true, pager: PAGER3[s.step - 1] };
+}
+var PAGER3 = [
+  ["ستافروس: «أنا مش هستنى. المركب يوم الخميس، والسمسار جاي بكرة الصبح يتمّن المحل.»"],
+  ["المعلّم محمود: «الخواجة كان بيقفل الدكان يوم في السنة ويطلع لوحده. عمره ما قال رايح فين.»"],
+  ["فوتيني: «كان بيدندن نفس اللحن ده وهو بيقطّر. لحن صغير، أربع نغمات، ويعيدهم.»"],
+  ["الأستاذ فهمي: «وصلني أربع طلبات وراثة. شلت الأسامي وحطّيت أرقام، علشان الحكم يبقى على الكلام مش على الناس. الخواجة كان بيعلّم ناس قليلة تكتب بالليمون.»"],
+  ["مريم: «هو كان عايز اسمه الحقيقي يتكتب على إزازة نسمة البحر اللي هتتحط على قبره. بحروفه هو.»"],
+  []
+];
+var PROGRESS5 = [
+  { label: "١: الورقة", hints: ["الورقة عربي، بس كل حرف عربي اتكتب بحرف يوناني.", "استخدموا الجدول: لكل حرف يوناني حرف عربي واحد. ابدأوا بالكلمات القصيرة.", "الجملة فيها إزازتين. واحدة «مش فيها» وواحدة «فيها»."] },
+  { label: "٢: التركيبة", hints: ["الكارت مكتوب للصيف، والدفعة اتعملت في نوفمبر.", "في الشتا: العنبر ضعف، والليمون النص. اجمعوا الأجزاء الجديدة.", "اقسموا عدد نقط الفلاكون على مجموع الأجزاء، واضربوا كل جزء في الناتج."] },
+  { label: "٣: التذاكر", hints: ["كل تذكرة مخرومة في يوم وشهر ومحطة.", "فيه يوم وشهر بيتكرروا في سنين مختلفة.", "التذاكر اللي في اليوم ده كلها رايحة نفس المحطة."] },
+  { label: "٤: صندوق الموسيقى", hints: ["كل سنّة في المشط عليها رقم من ١ لـ ٨.", "الدبابيس المعووجة مابتضربش. اللحن بيتعاد مرتين.", "ابدأوا القراية من العلامة، مش من أول الأسطوانة."] },
+  { label: "٥: الطلبات", hints: ["سخّنوا كل جواب باللمبة: فيه كلام مكتوب بالليمون.", "قارنوا الاسم والتاريخ والرقم باللي لقيتوه في التذاكر وصندوق الموسيقى.", "جواب واحد بس التلات حاجات فيه صح."] },
+  { label: "٦: اللوحة", hints: ["الاسم الحقيقي في دفتر الملجأ.", "اكتبوه بالجدول: كل حرف عربي بحرفه اليوناني. «ى» زي «ي».", "الوريث هو صاحب الطلب اللي كان صح."] }
+];
+var perfumersWill = {
+  id: "perfumers-will",
+  openingPager: ["الأستاذ فهمي رزق، المحامي: الخواجة يني مات امبارح. الوصية في المحل ومحدش لاقيها، وقريبه ستافروس جاي من أثينا وعايز يبيع."],
+  createTeam: createTeam4,
+  view: view5,
+  act: act5,
+  progress: (s) => s.step >= CHAPTERS3 ? { stepId: "done", label: "الوصية اتقرت", hints: [] } : { stepId: `c${s.step}`, ...PROGRESS5[s.step] },
+  timeUp(s) {
+    if (!s.ending) s.ending = "late";
+  },
+  deviceOf: (raw) => {
+    const t = raw && typeof raw === "object" ? String(raw.type) : "";
+    return own3(DEVICE3, t) ? DEVICE3[t] : null;
+  }
+};
+
 // scenarios/catalog/server.ts
 var serverModules = {
   [blackVault.id]: blackVault,
-  [lastTrain.id]: lastTrain
+  [lastTrain.id]: lastTrain,
+  [goldenFace.id]: goldenFace,
+  [outOfRange.id]: outOfRange,
+  [perfumersWill.id]: perfumersWill
 };
 
 // apps/server/src/rooms.ts
@@ -1529,8 +2724,8 @@ var RoomStore = class {
   }
   teamPrivate(room, teamId) {
     const team = this.team(room, teamId);
-    const view3 = team.game ? this.module(room).view(team.game) : null;
-    return { view: view3, pager: team.pager };
+    const view6 = team.game ? this.module(room).view(team.game) : null;
+    return { view: view6, pager: team.pager };
   }
   monitor(room) {
     return room.teams.map((t) => {
