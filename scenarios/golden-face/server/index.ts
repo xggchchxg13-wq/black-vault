@@ -397,7 +397,31 @@ const PROGRESS: { label: string; hints: string[] }[] = [
   { label: 'الفصل ٧: التقرير', hints: ['كل خانة في التقرير اتجابت في فصل قبل كده: راجعوا ملف القضية.', 'الفاعل صاحب الجزمة بالمسامير اللي مقاسها اتطابق. والصندوق اللي وزنه زايد. والساعة من الظل. واللي خبّى الإيصال كان في جيبه.'] },
 ];
 
+const PERSON_NAME: Record<PersonId, string> = {
+  hartley: 'إدموند هارتلي', marcel: 'مارسيل دونوا', evelyn: 'إيفلين', hassan: 'حسن لبيب', reis: 'الريّس عبد الصمد', younis: 'يونس', bekheet: 'عم بخيت',
+};
+const REGION_NAME: Record<string, string> = {
+  brow: 'الحاجب', cheek: 'الخد', collar: 'العقد', lappet: 'طرف النمس', eye: 'العين',
+};
+
+function answers(s: TeamState) {
+  const region = (r: string) => `${REGION_NAME[r.slice(0, -2)]} ${r.endsWith('-l') ? 'الشمال' : 'اليمين'}`;
+  const { day, month } = s.receipt.answer;
+  const crate = `صندوق رقم ${s.crates.answer}`;
+  const t = s.tracks.answer;
+  return [
+    s.telegram.answer.map((id) => s.telegram.book.find((e) => e.id === id)!.meaning).join(' · '),
+    `علّموا: ${s.mask.answer.map(region).join('، ')}`,
+    crate,
+    (['a', 'b', 'c'] as const).map((k) => `الأثر ${k.toUpperCase()}: ${PERSON_NAME[t[k]]}`).join('، '),
+    `${day} ${month === 12 ? 'ديسمبر' : 'يناير'}`,
+    s.shadow.answer,
+    `الفاعل مارسيل دونوا، ${crate}، الساعة ${s.shadow.answer}، اللي خبّى الإيصال الريّس عبد الصمد`,
+  ].map((text, i) => ({ stepId: `c${i}`, label: PROGRESS[i]!.label, text }));
+}
+
 export const goldenFace: ScenarioServer<TeamState> = {
+  answers,
   id: 'golden-face',
   openingPager: ['مصلحة الآثار، مكتب قنا: المفتش حسن لبيب اتلقى في قاع بير المقبرة، عايش ومش بيتكلم. المركب بيقوم الضهر بالصناديق. محدش يتشمّع قبل ما توصلوا.'],
   createTeam,

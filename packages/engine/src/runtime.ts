@@ -36,6 +36,13 @@ export interface TeamProgress {
   hints: string[];
 }
 
+export interface StepAnswer {
+  /** Same id `progress` reports while the team is on this step. */
+  stepId: string;
+  label: string;
+  text: string;
+}
+
 /** `S` must be JSON-serializable: the engine persists it so a server restart loses nothing. */
 export interface ScenarioServer<S = unknown> {
   id: string;
@@ -48,6 +55,8 @@ export interface ScenarioServer<S = unknown> {
   /** Validate an untrusted action and mutate state. */
   act(state: S, action: unknown): ActionOutcome;
   progress(state: S): TeamProgress;
+  /** Host-only answer key for this team, one entry per step, in play order. */
+  answers?(state: S): StepAnswer[];
   /** Another team won: end this unfinished team's run with the scenario's time-up ending. */
   timeUp?(state: S): void;
   /** Which in-story device an action uses, so a locked device can refuse it. */
@@ -65,6 +74,8 @@ export interface TeamMonitor {
   teamId: string;
   label: string;
   hints: string[];
+  stepId: string;
+  answers: StepAnswer[];
   /** Elapsed game time when the current step began. */
   stepSinceMs: number;
   wrongOnStep: number;

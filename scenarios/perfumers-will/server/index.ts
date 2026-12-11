@@ -300,7 +300,20 @@ const PROGRESS: { label: string; hints: string[] }[] = [
   { label: '٦: اللوحة', hints: ['الاسم الحقيقي في دفتر الملجأ.', 'اكتبوه بالجدول: كل حرف عربي بحرفه اليوناني. «ى» زي «ي».', 'الوريث هو صاحب الطلب اللي كان صح.'] },
 ];
 
+function answers(s: TeamState) {
+  const { station, day, month } = s.tickets.answer;
+  return [
+    `إزازة ${s.note.answer}`,
+    FORMULA.map((name, i) => `${name} ${s.formula.answer[i]}`).join('، '),
+    `محطة ${STATIONS[station]}، يوم ${day} ${MONTHS[month - 1]}`,
+    s.musicbox.answer,
+    `الطلب رقم ${s.claims.answer}`,
+    `الاسم من أوله: ${labelAnswer(s).join(' ، ')} (ي ح ي ى)، والوريث مريم`,
+  ].map((text, i) => ({ stepId: `c${i}`, label: PROGRESS[i]!.label, text }));
+}
+
 export const perfumersWill: ScenarioServer<TeamState> = {
+  answers,
   id: 'perfumers-will',
   openingPager: ['الأستاذ فهمي رزق، المحامي: الخواجة يني مات امبارح. الوصية في المحل ومحدش لاقيها، وقريبه ستافروس جاي من أثينا وعايز يبيع.'],
   createTeam,

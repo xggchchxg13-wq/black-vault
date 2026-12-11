@@ -35,6 +35,19 @@ export function HostTeamLive({ data, elapsed }: { data: TeamMonitor | undefined;
         </span>
         <span>محاولات غلط {data.wrongOnStep}</span>
       </p>
+      {data.answers.length > 0 && (
+        <details>
+          <summary>الإجابات</summary>
+          <ol className="answer-key">
+            {data.answers.map((a) => (
+              <li key={a.stepId} aria-current={a.stepId === data.stepId ? 'step' : undefined}>
+                <strong>{a.label}</strong>
+                <span>{a.text}</span>
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
       <details>
         <summary>ابعت تلميح</summary>
         <ul className="hint-list">

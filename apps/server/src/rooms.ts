@@ -205,6 +205,8 @@ export class RoomStore {
         teamId: t.id,
         label: p?.label ?? '',
         hints: p?.hints ?? [],
+        stepId: p?.stepId ?? '',
+        answers: t.game ? (this.module(room).answers?.(t.game) ?? []) : [],
         stepSinceMs: t.stepSinceMs,
         wrongOnStep: t.wrongOnStep,
         pager: t.pager,

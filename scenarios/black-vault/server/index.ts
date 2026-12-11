@@ -4,7 +4,7 @@ import type { BlackVaultView, BookColor, BookPage, ShelfBook, Step, Strip } from
 import { BOOK_TITLE, CIPHERS, COLLATIONS, JOURNAL_1, PAGES, SHIFTS, WORDS } from './content.ts';
 import { actChapter2, createChapter2, viewChapter2, type Chapter2State } from './chapter2.ts';
 import { actChapter3, createChapter3, viewChapter3, type Chapter3State } from './chapter3.ts';
-import { actChapter4, createChapter4, viewChapter4, type Chapter4State } from './chapter4.ts';
+import { actChapter4, createChapter4, lamps, viewChapter4, type Chapter4State } from './chapter4.ts';
 import { COMPUTER, FAX, actFinale, createFinale, viewFinale, type FinaleState } from './finale.ts';
 import { pick, rng, shuffled, type Rng } from './random.ts';
 
@@ -376,7 +376,53 @@ const PROGRESS: Record<Step, { label: string; hints: string[] }> = {
   done: { label: 'خلّصوا القضية', hints: [] },
 };
 
+const OWNER_NAME = { watchmaker: 'الساعاتي', chemist: 'الكيميائي', silent: 'الصامت', bookbinder: 'الورّاق' } as const;
+const SHAPE_NAME = { triangle: 'المثلث', square: 'المربع', circle: 'الدايرة', cross: 'الصليب' } as const;
+const COLOR_NAME: Record<BookColor, string> = { green: 'أخضر', black: 'أسود', brown: 'بني', white: 'أبيض', olive: 'زيتي', red: 'أحمر' };
+
+/** Cellar and finale state is missing from rooms saved before those chapters existed. */
+function answers(s: TeamState) {
+  const { night, tapes, cellar, finale } = s;
+  if (!night || !tapes || !cellar || !finale) return [];
+  const shelf = s.shelves.findIndex((books) => books.some((b) => b.id === s.targetBook));
+  const target = s.shelves[shelf]!.find((b) => b.id === s.targetBook)!;
+  const cassette = tapes.cassettes.find((c) => c.id === tapes.target)!;
+  const fromLeft = (ids: string[], shown: { id: string }[]) => ids.map((id) => shown.findIndex((x) => x.id === id) + 1).join(' ← ');
+  const presses = Array.from({ length: 64 }, (_, k) => cellar.switches.map((_, i) => !!(k & (1 << i))))
+    .filter((p) => lamps(cellar.switches.map((v, i) => v !== p[i])).every(Boolean))
+    .map((p) => p.flatMap((on, i) => (on ? [i + 1] : [])))
+    .sort((a, b) => a.length - b.length)[0]!;
+  const session = finale.sessions.find((x) => x.pid === finale.mole)!;
+  const evidence = (id: string) => finale.evidence.find((e) => e.id === id)!;
+  const text: Record<Exclude<Step, 'done'>, string> = {
+    cipher: s.keyWord,
+    collate: `من فوق لتحت، بترتيب مكانهم الأول: ${fromLeft(s.order, s.strips)}`,
+    shelf: `الرف ${shelf + 1} من فوق، الكتاب ال${COLOR_NAME[target.color]}`,
+    drawer: s.drawerWord,
+    tags: night.owners.map((o, i) => `موبايل ${i + 1}: ${OWNER_NAME[o]}`).join('، '),
+    alarm: night.pin,
+    t9: night.t9Word,
+    tap: night.tapWord,
+    timeline: night.order.map((id) => night.cards.find((c) => c.id === id)!).map((c) => `${OWNER_NAME[c.from]} ${c.time}`).join(' ← '),
+    cassette: `شريط ${cassette.date}، وش ${cassette.side}، علامة ${SHAPE_NAME[cassette.shape]}`,
+    splice: `رقم القطعة من الشمال زي ما ظهرت أول مرة: ${fromLeft(tapes.order, tapes.pieces)}`,
+    deck: `SPEED ${tapes.speed.toFixed(2)}، TONE ${tapes.hiss}، الاتجاه ${tapes.reversed ? 'معكوس' : 'عادي'}`,
+    number: tapes.number,
+    pages: 'لمّوا التلات ورقات من البدروم (مفيش إجابة تتكتب)',
+    door: cellar.code,
+    power: `دوسوا المفاتيح ${presses.join('، ')} (العدّ من الشمال)`,
+    login: finale.password,
+    ledger: finale.reference,
+    trace: `اقطعوا الجلسة ${finale.mole} (${session.user}، تحويلة ${session.ext})`,
+    board: finale.claims.map((c) => `«${c.text}» ← ${evidence(finale.links[c.id]!).text}`).join(' | '),
+    vault: finale.code,
+    choice: 'ابعتوا الفاكس لمدير الأرشيف، مش للقائد',
+  };
+  return ORDER.flatMap((step) => (step === 'done' ? [] : [{ stepId: step, label: PROGRESS[step].label, text: text[step] }]));
+}
+
 export const blackVault: ScenarioServer<TeamState> = {
+  answers,
   id: 'black-vault',
   openingPager: ['الأرشيف: ابدأوا بالمحل. الورّاق كان بيخبّي كل حاجة جوه الكتب.'],
   createTeam,

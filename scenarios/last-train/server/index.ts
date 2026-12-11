@@ -282,7 +282,23 @@ const PROGRESS: { label: string; hints: string[] }[] = [
   { label: 'المرحلة 12: المكالمة', hints: ['فؤاد مش مسافر باسمه. بأنهي باسبور هيركب؟', 'اسم رشدي، ميناء سفاجا، الساعة ٧:٣٠.'] },
 ];
 
+const ANSWER_KEY = [
+  '١٨',
+  'المفتاح رقم ٧',
+  'ثبّتوا ٣ تناقضات: سلوى ١:٠٥، فوقية ٢:٤٠، صبري ٣:٤٢',
+  '٣:٣١',
+  'التلاتة: الجزمة (مقاس الرجل)، العملية القديمة، الإيد',
+  '٣٢٤',
+  '٥٥١٨٢',
+  '٤٦٨',
+  'KM468 0345 FIRST FERRY',
+  'ميناء سفاجا، الساعة ٧:٣٠',
+  'كتاب ليلى',
+  'الاسم رشدي عزمي، ميناء سفاجا، الساعة ٧:٣٠',
+];
+
 export const lastTrain: ScenarioServer<TeamState> = {
+  answers: () => ANSWER_KEY.map((text, i) => ({ stepId: `s${i}`, label: PROGRESS[i]!.label, text })),
   id: 'last-train',
   openingPager: ['النيابة: الكل متأكد إن رشدي قتل فؤاد وهرب. اتأكدوا بنفسكم.'],
   createTeam: () => ({ step: 0, pins: [], ending: null }),

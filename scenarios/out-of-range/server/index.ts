@@ -470,7 +470,21 @@ const PROGRESS: { label: string; hints: string[] }[] = [
   { label: '٦: البلاغ للطيارة', hints: ['كارت الطيار فيه تلات شروط. كل مكان غلط بيكسر شرط واحد.', 'الكنتور = خط ارتفاع. لو خط بيعدّي جوا الدايرة، الأرض مايلة.', 'الكهف فاتح للشمال (من صورة السما). المكان لازم يبقى شمال خط الجبل، وقريب: ٦٠٠ متر بحد أقصى.'] },
 ];
 
+function answers(s: TeamState) {
+  const post = s.ransom.archive.find((x) => x.id === s.ransom.answer)!;
+  const star = s.sky.sky.stars.find((x) => x.id === s.sky.answer)!;
+  return [
+    `بوست يوم ${post.date}: «${post.caption}»`,
+    `المربع ${s.towers.answer}`,
+    `${s.bell.answer} متر (مقبول ± ١٥٠)`,
+    `الرقمين الناقصين: ${s.sms.answer.e} (شرق) و ${s.sms.answer.n} (شمال)`,
+    `النجم القطبي: على بعد ${Math.round(star.x / 10)}% من شمال الصورة و ${Math.round(star.y / 6)}% من فوقها`,
+    `مكان النزول ${s.landing.answer}`,
+  ].map((text, i) => ({ stepId: `c${i}`, label: PROGRESS[i]!.label, text }));
+}
+
 export const outOfRange: ScenarioServer<TeamState> = {
+  answers,
   id: 'out-of-range',
   openingPager: ['غرفة عمليات سانت كاترين: نور كمال وسالم أبو عيد مارجعوش من امبارح. الطيارة جاهزة أول ما النور يطلع. محتاجين مكانهم.'],
   createTeam,
