@@ -42,6 +42,6 @@ Each chapter rules out a wrong story in turn: kidnapping, then "somewhere in the
 
 ## Art direction
 
-A night ops room: deep navy surfaces, pale map ink, cyan for measured data, and signal orange only for the one action or the signal itself. Readex Pro (SIL OFL) for a modern technical voice. Every evidence image is drawn in SVG from the team's seeded data, so what players see is exactly what the server validates: photos, tower map, waveform, zoomed grid, star field, contour map.
+A night ops room: deep navy surfaces, pale map ink, cyan for measured data, and signal orange only for the one action or the signal itself. Readex Pro (SIL OFL) for a modern technical voice. Evidence images follow the team's seeded data, so what players see is exactly what the server validates. The tower map, waveform, zoomed grid, star field and contour map are SVG; the photos stack layers rendered in Blender (`photo-render/`: 4 skylines, 9 scarf-and-hand poses of Nour built on MPFB CC0 assets, 1 cairn).
 
 The cover is an original SVG poster rendered with headless Edge (`design/out-of-range/cover-poster.html`): a December night over the ridges, the Plough with its pointer line to Polaris, topographic contours, and the orange inReach beacon.

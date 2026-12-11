@@ -60,62 +60,17 @@ function Answer({ children, busy, ready, note, wrong, device, onSubmit, label, w
 const fmtDate = (d: string) => arDigits(d.split('-').reverse().join('/'));
 
 // ───────── 1 · the ransom photo ─────────
-const RIDGES = [
-  'M0 122 L58 74 L104 104 L168 48 L226 98 L320 80 L320 220 L0 220 Z',
-  'M0 112 L84 98 L146 38 L204 96 L320 106 L320 220 L0 220 Z',
-  'M0 102 L48 62 L90 86 L130 54 L178 90 L238 44 L320 96 L320 220 L0 220 Z',
-  'M0 120 L72 118 L92 62 L228 62 L248 118 L320 120 L320 220 L0 220 Z',
-];
+// Layers rendered in Blender (design/out-of-range/photo-render): same frame, so they stack exactly.
+const LAYERS = import.meta.glob<string>('../assets/photo/*', { eager: true, query: '?url', import: 'default' });
+const layer = (name: string) => LAYERS[`../assets/photo/${name}`];
 
-/** A snapshot from Nour's feed, drawn from what is in it. */
+/** A snapshot from Nour's feed, composed from what is in it. */
 export function Photo({ scene, mono = false, label }: { scene: Scene; mono?: boolean; label: string }) {
-  const id = useId().replace(/:/g, '');
   return (
     <svg viewBox={mono ? '12 14 296 200' : '0 0 320 220'} className={`or-photo${mono ? ' is-mono' : ''}`} role="img" aria-label={label}>
-      <defs>
-        <linearGradient id={`${id}s`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="var(--or-photo-sky)" />
-          <stop offset="1" stopColor="var(--or-photo-sky-2)" />
-        </linearGradient>
-        <pattern id={`${id}st`} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
-          <rect width="8" height="8" fill="var(--or-scarf)" />
-          <rect width="4" height="8" fill="var(--or-scarf-2)" />
-        </pattern>
-        <pattern id={`${id}dt`} width="8" height="8" patternUnits="userSpaceOnUse">
-          <rect width="8" height="8" fill="var(--or-scarf)" />
-          <circle cx="4" cy="4" r="2.1" fill="var(--or-scarf-2)" />
-        </pattern>
-      </defs>
-      <rect width="320" height="220" fill={`url(#${id}s)`} />
-      <path d={RIDGES[scene.ridge]} fill="var(--or-rock-2)" />
-      <path d="M0 168 Q80 150 160 160 T320 156 L320 220 L0 220 Z" fill="var(--or-rock-1)" />
-      {scene.cairn && (
-        <g fill="var(--or-rock-3)" stroke="var(--or-rock-2)" strokeWidth="1" transform="translate(262 172) scale(1.45) translate(-256 -172)">
-          <ellipse cx="256" cy="166" rx="20" ry="7" />
-          <ellipse cx="255" cy="156" rx="15" ry="6" />
-          <ellipse cx="257" cy="147" rx="11" ry="5" />
-          <ellipse cx="256" cy="139" rx="7" ry="4" />
-        </g>
-      )}
-      {/* Nour, large in the frame so her scarf and hand read in a thumbnail */}
-      <g transform="translate(128 262) scale(1.5) translate(-150 -222)">
-      <path d="M128 220 L132 150 Q150 136 168 150 L172 220 Z" fill="var(--or-cloth)" />
-      <circle cx="150" cy="120" r="15" fill="var(--or-skin)" />
-      <path d="M134 116 Q150 96 166 116 Q166 104 150 101 Q134 104 134 116 Z" fill="var(--or-rock-2)" />
-      <path
-        d="M133 134 Q150 146 167 134 L169 146 Q150 158 131 146 Z M160 144 L166 178 L156 176 Z"
-        fill={scene.scarf === 'plain' ? 'var(--or-scarf)' : `url(#${id}${scene.scarf === 'stripes' ? 'st' : 'dt'})`}
-      />
-      <path d="M166 152 L190 130 L196 136 L172 160 Z" fill="var(--or-cloth)" />
-      <circle cx="194" cy="128" r="5" fill="var(--or-skin)" />
-      {scene.hand === 'rock' && <path d="M186 112 L200 106 L210 116 L204 126 L190 124 Z" fill="var(--or-rock-3)" stroke="var(--or-rock-2)" />}
-      {scene.hand === 'hammer' && (
-        <g transform="rotate(-20 194 128)">
-          <rect x="192" y="96" width="4.5" height="36" rx="1.5" fill="var(--or-rock-2)" />
-          <path d="M181 92 L207 90 L212 96 L207 100 L184 101 Z" fill="var(--or-steel)" />
-        </g>
-      )}
-      </g>
+      <image href={layer(`bg${scene.ridge}.jpg`)} width="320" height="220" />
+      {scene.cairn && <image href={layer('cairn.webp')} width="320" height="220" />}
+      <image href={layer(`nour-${scene.scarf}-${scene.hand}.webp`)} width="320" height="220" />
     </svg>
   );
 }
